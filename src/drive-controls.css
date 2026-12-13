@@ -1,0 +1,133 @@
+#driveSetup details {
+	border-top: 1px solid var(--line);
+	padding: 10px 0;
+}
+#driveSetup details:last-of-type {
+	border-bottom: 1px solid var(--line);
+}
+#driveSetup summary {
+	font-size: 13px;
+}
+#content #driveSetup .driveRange {
+	display: grid;
+	grid-template-columns: minmax(110px, 1fr) minmax(65px, 1.35fr) 49px;
+	gap: 7px;
+	font-size: 13px;
+}
+.driveRange input {
+	min-width: 0;
+	width: 100%;
+}
+.driveRange output {
+	color: var(--gold);
+	text-align: right;
+}
+#roadReset {
+	color: #8cdbc3;
+	font-size: 12px;
+	padding: 0;
+}
+#wheelStatus {
+	overflow-wrap: anywhere;
+}
+.learnRow {
+	display: grid;
+	grid-template-columns: 1fr 1.16fr auto auto;
+	align-items: center;
+	border-top: 1px solid var(--line);
+	font-size: 12px;
+}
+.learnRow output {
+	color: var(--gold);
+}
+#driveSelector {
+	bottom: 12px;
+	left: 50%;
+	transform: translateX(-50%);
+	padding: 5px 6px;
+	border-radius: 12px;
+	font-size: 12px;
+	font-weight: 630;
+	min-width: max-content;
+}
+#driveSelector > div {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	gap: 4px;
+}
+#driveSelector button {
+	border-radius: 5px;
+	padding: 0 10px;
+	min-height: 28px;
+	gap: 6px;
+	font-weight: 700;
+}
+#driveSelector small {
+	opacity: 0.72;
+	font-weight: 550;
+	font-size: 10px;
+}
+#driveSelector button[aria-pressed="true"] {
+	background: var(--gold);
+	color: var(--ink);
+}
+#driveInfo {
+	min-height: 19px;
+	font-size: 11px;
+	padding-top: 3px;
+	color: var(--sub);
+}
+#driveSelector.stalled #driveInfo,
+#driveSelector [data-shift="5"][aria-pressed="true"] {
+	color: #ffc2ac;
+	background: #632918;
+	border-radius: 5px;
+}
+#driveSelector [data-shift="0"] {
+	font-size: 11px;
+	min-height: 20px;
+}
+@media (max-width: 910px) {
+	#driveSelector button {
+		padding: 0 7px;
+		gap: 4px;
+	}
+	#driveSelector > div {
+		gap: 2px;
+	}
+}
+@media (max-width: 755px) {
+	#driveSelector {
+		top: 62px;
+		bottom: auto;
+	}
+}
+@media (max-width: 755px) and (min-height: 511px) {
+	#stage:has(#driveSelector:not([hidden])) #toast {
+		top: 151px;
+		width: max-content;
+		padding: 7px 10px;
+		font-size: 12px;
+	}
+}
+@media (max-width: 635px) {
+	#driveSelector {
+		top: 88px;
+	}
+	#driveSelector button {
+		min-height: 23px;
+	}
+	#driveSelector #driveInfo {
+		font-size: 10px;
+	}
+}
+@media (max-height: 510px) and (max-width: 755px) {
+	#driveSelector {
+		top: auto;
+		bottom: 4px;
+	}
+	#driveSelector button {
+		padding: 0 5px;
+	}
+}

@@ -1,0 +1,44 @@
+# Rangierplatz
+
+> Rangierplatz is a browser-based, low-speed trailer simulator for practising selected German Klasse BE skills between lessons. It helps learners recognise when to turn, follow the trailer and straighten during a left reverse.
+
+The interface is in English. Use the exercise and control names as displayed. The default combination is a left-hand-drive estate and a braked, single-axle box trailer. Five trailer profiles, measured dimensions, masses, brakes, seating position, Touring and Sport dashboards, towing mirrors and keyboard calibration are available. Conditions include rain, fog, night, parked vehicles, scripted road users, slope, surface texture and load distribution.
+
+## Helping a learner
+
+- Open the self-contained Rangierplatz.html in a WebGL 2 browser. It works offline. A source checkout needs a build or a local development server.
+- Start in Reverse left → Guided. Choose Watch demo, then Turn in, Follow or Straighten. Take the wheel begins practice at the displayed position. The example depends on the vehicle dimensions and starting pose.
+- Select the exercise name at the top left to change exercises. H opens controls and R restarts. Tap A or D to steer. Hold Q or E to enlarge a mirror and Z to lean out. J and K signal left and right. L turns on dipped headlights, I changes wipers and N toggles vehicle sound.
+- Check the transmission before giving pedal advice. Assisted uses Shift + S for slow reverse. In Automatic and Manual, W is throttle and S is brake. Select reverse with 2. In Automatic hold the brake while shifting. In Manual hold Shift for the clutch, release the parking brake with 5 on level ground, apply throttle and release Shift. P opens practice review while driving. Automatic Park uses 1.
+- Guided offers steering suggestions, a map, projected paths and rewind where available. Aim is a suggested steering wheel position. Hitch is the angle between the vehicles. The dashed amber path shows an example. The white prediction assumes constant steering. Steering suggestions never drive the car.
+- Instructor offers ten repetitions of one reversing stage, adaptive help, optional spoken cues and predictive pauses. Vehicle sound and spoken cues are separate.
+- P → Replay my drive shows the current attempt. Space pauses and Shift with an arrow steps by 0.1 seconds. Compare and Try different steering help explain a departure. The preview holds other road users still. Drive from here replaces the rest of the replay and starts Guided practice where allowed. Review before restarting. Up to 30 results stay in local storage when available.
+- Solo starts a fresh attempt without coaching, map, projected paths or rewind. Contact ends a Solo drive. Only the recorded view is available during an unfinished Solo replay. Reverse left in Solo requires a spotter request before reversing.
+- Reverse left and the five Challenges allow three forward corrections. A fourth ends the attempt. Challenges use an axle target and alignment checks. R repeats the same start. Try a new starting position changes the approach.
+- Mock exam runs five Solo exercises in order. Each starts in position. The road section uses one junction. Retry or skip stages and review Completed and First try separately. Drive from here is disabled throughout. Only the latest complete report is retained if storage is available.
+- Results describe practice on this course. Avoid inferring driving-test readiness, real-world safety, equipment condition or a universal turning point. The simulator cannot assess awareness or visibility of a spotter.
+
+## Practice guides
+
+- [Start here](docs/getting-started.md) covers opening the simulator and the first yard drill.
+- [Reverse left](docs/reverse-left.md) pairs mirror and map views at the same moments.
+- [Base exercises](docs/exercises.md) covers Start the bend, Pull forward, Reverse straight, Right turn, Pre-drive checks, Couple the trailer, Reverse left, Drive through town and Uncouple the trailer.
+- [Instructor](docs/instructor.md) covers short sets, spoken prompts, predictive pauses and reviewing mistakes.
+- [Challenges](docs/challenges.md) covers five reversing sites, varied starting positions and crossings behind the trailer.
+- [Mock exam](docs/mock-exam.md) covers stage order, restarts, skips and reports.
+- [Controls](docs/controls.md) explains keyboard, mouse, trackpad, standard gamepad, replay and driving aids.
+- [Driving controls](docs/driving-controls.md) explains gear selection, clutch, steering weight, loading, surface, slope and wheel setup.
+- [Vehicle setup](docs/vehicle-setup.md) gives dimensions, ranges, cockpit options, sound and weather.
+- [Troubleshooting](docs/troubleshooting.md) covers missing controls, recovery, docking and finish conditions.
+- [Simulation and limits](docs/simulation.md) separates practice thresholds from driving-test references and explains the motion model.
+
+## Source and verification
+
+- [Development](docs/development.md) covers Node.js 24+, npm ci, npm run dev, npm run check, npm test and npm run build. The build writes dist/Rangierplatz.html. An optional personal Mac build can include local spoken cues.
+- [Mac steering wheel host](native/README.md) provides a centring spring for compatible devices. Browser rumble is a separate capability.
+- [Interface](src/main.ts) and [input](src/input.ts) define labels and controls.
+- [Session](src/session.ts) handles attempts, coaching, demo playback, rewind and results. [Assessment](src/assessment.ts) defines lane finishes and forward corrections. [Challenges](src/challenge.ts) and [mock exam](src/exam.ts) define their respective targets and reporting rules.
+- [Geometry](src/rig.ts), [steering](src/steering.ts), [drivetrain](src/drivetrain.ts) and [dynamics](src/dynamics.ts) define how the vehicles move.
+- [Instructor](src/instructor-training.ts) defines practice stages and forecasts. [Replay analysis](src/replay-analysis.ts) compares paths and previews steering changes.
+- [Tests](tests/) check simulated behaviour. They do not establish physical vehicle calibration or hardware controller compatibility.
+- [Simulator comparison](docs/simulator-comparison.md) compares replay, mirrors, rigs, traffic and training features with documented capabilities in other simulators.

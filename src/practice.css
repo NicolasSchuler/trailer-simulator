@@ -1,0 +1,214 @@
+.segmented {
+	display: flex;
+	align-items: center;
+	gap: 3px;
+	border-radius: 9px;
+	padding: 3px;
+	background: #0d1216;
+}
+.segmented button {
+	flex: 1;
+	font-size: 13px;
+	color: var(--sub);
+	min-height: 32px;
+}
+.segmented [aria-pressed="true"] {
+	color: white;
+	background: #363f46;
+}
+dialog:has(#setup) {
+	width: min(665px, 96vw);
+}
+#setup .setupColumns {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	column-gap: 24px;
+}
+#content #setup label {
+	font-size: 13px;
+	gap: 5px;
+	margin: 5px 0;
+}
+#content #setup label.check {
+	justify-content: flex-start;
+}
+#measurements {
+	border-block: 1px solid var(--line);
+	padding-block: 9px;
+	margin-top: 8px;
+}
+#measurements span {
+	display: flex;
+	align-items: center;
+	color: var(--sub);
+	gap: 4px;
+	width: 103px;
+}
+#measurements input[type="number"] {
+	width: 78px;
+	text-align: right;
+	padding: 6px;
+	color: white;
+}
+#calibrate {
+	color: var(--gold);
+}
+#reference,
+#content .definitions {
+	padding: 10px 0;
+	border-block: 1px solid var(--line);
+	margin: 12px 0;
+	color: var(--sub);
+	font-size: 13px;
+}
+#content summary {
+	cursor: pointer;
+	color: var(--gold);
+}
+#engineRecording {
+	margin-block: 14px;
+	font-size: 14px;
+}
+#idleFile {
+	display: block;
+	width: 100%;
+	margin-bottom: 12px;
+}
+#idleRpm {
+	width: 6em;
+	padding: 6px;
+	color: white;
+	background: #15252c;
+	border: 1px solid var(--line);
+	border-radius: 6px;
+}
+#idleStatus {
+	overflow-wrap: anywhere;
+}
+#benchmarks {
+	padding: 8px 0;
+}
+#benchmarks span {
+	display: flex;
+	gap: 10px;
+	justify-content: space-between;
+	margin: 5px 0;
+}
+#benchmarks b {
+	color: #fff;
+}
+#setup .row {
+	gap: 4px;
+}
+#setup .row button {
+	padding-inline: 9px;
+	font-size: 13px;
+}
+#setup .action {
+	margin-left: auto;
+}
+#viewPanel {
+	margin-top: 9px;
+}
+#viewPanel input[type="range"] {
+	width: 100%;
+	margin: 0;
+	min-width: 40px;
+}
+#viewPanel label.adjust {
+	display: grid;
+	grid-template-columns: 97px 1fr 54px;
+	color: var(--sub);
+}
+#viewPanel output {
+	text-align: right;
+	color: var(--gold);
+}
+dialog:has(#viewPanel:not([hidden])) {
+	margin: auto auto 12px;
+	width: min(720px, 99vw);
+	padding: 12px 18px;
+	max-height: 46dvh;
+	background: #171e23f5;
+}
+dialog:has(#viewPanel:not([hidden]))::backdrop {
+	background: transparent;
+}
+dialog:has(#viewPanel:not([hidden])) #garageTabs {
+	margin-right: 38px;
+}
+dialog:has(#viewPanel:not([hidden])) h2 {
+	display: none;
+}
+body:has(dialog[open] #viewPanel:not([hidden])) #stage > :not(canvas) {
+	visibility: hidden;
+}
+#content #practiceForm .option {
+	display: block;
+	color: #bbc8d0;
+	margin: 8px 0 4px;
+	font-size: 13px;
+}
+#content #practiceForm > select {
+	padding-block: 6px;
+}
+#review span {
+	display: none;
+}
+@media (min-width: 1350px) {
+	#review span {
+		display: inline;
+	}
+}
+@media (max-width: 930px) {
+	#cockpitName {
+		display: none;
+	}
+}
+@media (max-width: 520px) {
+	dialog:has(#setup) {
+		padding: 16px;
+	}
+	#setup .setupColumns {
+		grid-template-columns: 1fr;
+	}
+	#setup .segmented button {
+		padding: 0 6px;
+		font-size: 11px;
+	}
+	#setup .row button {
+		padding: 0 5px;
+		font-size: 11px;
+	}
+	#setup #measurements label {
+		margin: 2px 0;
+	}
+	#setup #measurements span {
+		width: 111px;
+	}
+	#setup #measurements input[type="number"] {
+		width: 84px;
+	}
+}
+@media (max-width: 410px) {
+	.tools button {
+		padding: 0 2px;
+	}
+	.tools {
+		gap: 0;
+	}
+	header {
+		gap: 4px;
+	}
+	#lightControls button {
+		width: 21px;
+	}
+}
+@media (max-width: 364px) {
+	.tools #help {
+		display: none;
+	}
+	#choose {
+		max-width: 23vw;
+	}
+}

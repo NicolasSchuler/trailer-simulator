@@ -1,0 +1,170 @@
+#dialog:has(#activities) {
+	width: min(738px, 96vw);
+}
+#activities,
+.examStats {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 9px;
+	margin-block: 14px 5px;
+}
+#activities button,
+.examStats span {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	gap: 3px 12px;
+	justify-items: start;
+	align-content: center;
+	padding: 13px;
+	border: 1px solid #48545e;
+	background: linear-gradient(125deg, #2b3740, #1d262e);
+	border-radius: 11px;
+	font-size: 15px;
+	text-align: left;
+}
+#activities button:hover {
+	border-color: var(--gold);
+	background: #39434a;
+}
+#activities i {
+	grid-row: span 2;
+	color: #85dbc1;
+}
+#activities svg {
+	width: 24px;
+	height: 24px;
+}
+:where(#activities) small {
+	font-weight: 500;
+	color: #bdc9d3;
+}
+#activities #mockExam i,
+.examLabel {
+	color: var(--gold);
+}
+.practiceList {
+	display: grid;
+	gap: 2px 10px;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+:where(.practiceList) .choice {
+	align-content: start;
+	padding: 9px 10px;
+	gap: 4px;
+}
+:where(.practiceList) .choice b {
+	font-size: 14px;
+}
+:where(.practiceList) .choice small {
+	font-size: 11px;
+}
+:where(.practiceList) .choice span {
+	font-size: 12px;
+}
+#content .practiceList .separator {
+	grid-column: 1 / -1;
+	margin-block: 10px 0;
+	padding-top: 9px;
+}
+.examPlan {
+	list-style: none;
+	padding: 0;
+	margin: 16px 0;
+}
+.examPlan li {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	padding-block: 10px;
+	border-top: 1px solid var(--line);
+	font-size: 14px;
+}
+.examPlan small {
+	display: block;
+	color: var(--sub);
+	margin-top: 3px;
+	font-size: 13px;
+}
+.examPlan :where(li) > b {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	border-radius: 50%;
+	font-weight: 650;
+	color: var(--sub);
+	background: #293138;
+}
+.examPlan .current > b {
+	background: var(--gold);
+	color: var(--ink);
+}
+.examPlan .done > b {
+	color: #92e0c3;
+	background: #1a3b33;
+}
+.examPlan .revisit > b {
+	color: #fdab84;
+	background: #553327;
+}
+.examStats span {
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	font-size: 12px;
+	color: var(--sub);
+}
+#content .examStats b {
+	font-size: 19px;
+	color: white;
+}
+.examActions {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 4px;
+	margin-top: 18px;
+	flex-wrap: wrap;
+}
+#shuffle,
+#examProgress {
+	color: var(--gold);
+	padding-left: 0;
+}
+@media (max-width: 680px) {
+	#dialog:has(#activities) {
+		padding: 17px;
+	}
+	.practiceList {
+		grid-template-columns: 1fr;
+	}
+	#activities button {
+		grid-template-columns: 1fr;
+		justify-items: center;
+		padding: 9px 0;
+		gap: 4px;
+		font-size: 12px;
+	}
+	:where(#activities) small {
+		font-size: 10px;
+	}
+	#activities,
+	.examStats {
+		gap: 4px;
+	}
+	.examStats span {
+		padding: 9px;
+	}
+	#content .examActions button {
+		padding-inline: 6px;
+		font-size: 12px;
+	}
+	#dialog:has(#content .examPlan) {
+		padding: 17px;
+	}
+	#content:has(.examPlan) .row {
+		gap: 3px;
+		flex-wrap: wrap;
+	}
+}
