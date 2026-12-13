@@ -139,7 +139,7 @@ export function segment(r: Route, stage: Stage, rep: number) {
 }
 export function assessSegment(s: Session, end: number) {
 	const stoppedEarly = !!s.strikes || s.corrections > 0;
-	if (!stoppedEarly && -s.distance < end) return;
+	if (!stoppedEarly && -s.distance < end && !s.outcome) return;
 	const m = measure(s);
 	const delta = m.bend,
 		heading = Math.abs(m.heading),

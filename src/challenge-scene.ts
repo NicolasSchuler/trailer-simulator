@@ -329,7 +329,7 @@ function roadside(parent: T.Group, c: Challenge) {
 		if (!farm) house(parent, c.worldX(h + 10.2), z, (-c.side * Math.PI) / 2);
 	}
 	lamp(parent, c.worldX(-h - 1), -24, c.side);
-	lamp(parent, c.worldX(-13.8), h + 1, 1);
+	lamp(parent, c.worldX(-13.8), h + 1, c.side);
 	for (const side of [-1, 1]) {
 		if (!farm) {
 			// Leave room for the default walk-around camera on the approach.
@@ -483,13 +483,16 @@ export class ChallengeScene {
 		this.scene = scene;
 		this.asphalt = scene.getObjectByName(asphaltName) as T.Mesh;
 	}
-	update(c: Challenge | undefined, overhead: boolean) {
+	update(c: Challenge | undefined, overhead: boolean): boolean {
 		if (!c) {
+			const changed = Boolean(this.root?.visible);
 			if (this.root) this.root.visible = false;
-			return;
+			return changed;
 		}
+		let changed = false;
 		const key = [c.plan.site, c.plan.width, c.plan.radius, c.zone.x].join("/");
 		if (key !== this.layout) {
+			changed = true;
 			const old = this.root;
 			old?.removeFromParent();
 			this.layout = key;
@@ -516,8 +519,18 @@ export class ChallengeScene {
 			if (c.cars.length) parked(this.root, c);
 			if (old) retireModel(this.scene, [old]);
 		}
-		if (this.root) this.root.visible = true;
+		if (this.root) {
+			if (!this.root.visible) changed = true;
+			this.root.visible = true;
+		}
 		if (this.road) this.road.material = this.asphalt.material;
-		if (this.roof) this.roof.visible = !overhead;
+		if (this.roof) {
+			const showRoof = !overhead;
+			if (this.roof.visible !== showRoof) {
+				this.roof.visible = showRoof;
+				changed = true;
+			}
+		}
+		return changed;
 	}
 }

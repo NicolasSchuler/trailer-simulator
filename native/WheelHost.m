@@ -40,14 +40,19 @@ static id property(io_service_t service, CFStringRef key) {
     return CFBridgingRelease(IORegistryEntryCreateCFProperty(service, key, NULL, 0));
 }
 
+static NSInteger numberProperty(io_service_t service, CFStringRef key) {
+    id value = property(service, key);
+    return [value isKindOfClass:NSNumber.class] ? [value integerValue] : 0;
+}
+
 static io_service_t findWheel(void) {
     io_iterator_t iter;
     if (IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching(kIOHIDDeviceKey),
                                      &iter) != KERN_SUCCESS) return IO_OBJECT_NULL;
     io_service_t match = IO_OBJECT_NULL, service;
     while ((service = IOIteratorNext(iter))) {
-        NSInteger page = [property(service, CFSTR(kIOHIDPrimaryUsagePageKey)) integerValue];
-        NSInteger usage = [property(service, CFSTR(kIOHIDPrimaryUsageKey)) integerValue];
+        NSInteger page = numberProperty(service, CFSTR(kIOHIDPrimaryUsagePageKey));
+        NSInteger usage = numberProperty(service, CFSTR(kIOHIDPrimaryUsageKey));
         if (!isWheel(page, usage, property(service, CFSTR(kIOHIDProductKey)))) {
             IOObjectRelease(service);
             continue;
@@ -173,7 +178,10 @@ static FFCONDITION spring(LONG value) {
 
 - (void)windowDidResignKey:(NSNotification *)note { [self disable]; }
 - (void)applicationDidResignActive:(NSNotification *)note { [self disable]; }
-- (void)windowWillClose:(NSNotification *)note { [self disable]; }
+- (void)windowWillClose:(NSNotification *)note {
+    [self disable];
+    [_web.configuration.userContentController removeScriptMessageHandlerForName:@"wheelSpring"];
+}
 - (void)applicationWillTerminate:(NSNotification *)note { [self disable]; }
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)app { return YES; }
 - (void)webViewWebContentProcessDidTerminate:(WKWebView *)webView { [self disable]; }
@@ -190,14 +198,15 @@ static FFCONDITION spring(LONG value) {
 - (void)applicationDidFinishLaunching:(NSNotification *)note {
     NSURL *file = simulatorFile();
     NSString *html = [NSString stringWithContentsOfURL:file encoding:NSUTF8StringEncoding error:nil];
-    if (!html || ![html containsString:@"<head>"]) {
+    NSRange head = html ? [html rangeOfString:@"<head>"] : NSMakeRange(NSNotFound, 0);
+    if (!html || head.location == NSNotFound) {
         fprintf(stderr, "Missing simulator. Run npm run build first.\n");
         [NSApp terminate:nil];
         return;
     }
     // A single trusted in-memory document with no external fetches or navigation.
     NSString *policy = @"<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; form-action 'none'; base-uri 'none'\">";
-    html = [html stringByReplacingOccurrencesOfString:@"<head>" withString:policy];
+    html = [html stringByReplacingCharactersInRange:head withString:policy];
     WKWebViewConfiguration *config = [WKWebViewConfiguration new];
     [config.userContentController addScriptMessageHandler:self name:@"wheelSpring"];
     _window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0,0,1240,810)

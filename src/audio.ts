@@ -369,6 +369,7 @@ function mixer(ctx: AudioContext) {
 		};
 		source.start();
 	};
+	let faded = false;
 	return {
 		useRecording(recording?: IdleRecording) {
 			const previous = localIdle;
@@ -389,13 +390,17 @@ function mixer(ctx: AudioContext) {
 			}
 		},
 		fade(result: boolean) {
+			if (faded || ctx.state === "suspended") return;
+			faded = true;
 			const now = ctx.currentTime;
 			// Give the last contact or coupling sound room to decay on the results screen.
 			ramp(volume.gain, 0, now, result ? 0.095 : 0.012);
 			for (const source of active) source.stop(now + (result ? 0.45 : 0.07));
+			active.clear();
 			events = new SoundEvents();
 		},
 		update(frame: SoundFrame) {
+			faded = false;
 			const now = ctx.currentTime;
 			ramp(volume.gain, unit(frame.volume ?? 0.8), now, 0.035);
 			ramp(reflected.gain, frame.view === "driver" ? 0.092 : 0, now, 0.08);
@@ -476,11 +481,13 @@ export class Engine {
 		this.enabled = !this.enabled;
 		if (this.enabled) {
 			clearTimeout(this.sleep);
-			void this.context.resume();
+			void this.context.resume().catch(() => {
+				this.enabled = false;
+			});
 		} else {
 			this.pause();
 			this.sleep = setTimeout(() => {
-				if (!this.enabled) void this.context?.suspend();
+				if (!this.enabled) void this.context?.suspend().catch(() => {});
 			}, 170);
 		}
 	}

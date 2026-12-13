@@ -180,7 +180,7 @@ export class ExamDesk {
 		const listing = stages
 			.map(
 				(id, i) =>
-					`<li class="${i < index ? "done" : i === index ? "current" : ""}"><b>${i + 1}</b><div><strong>${courses[id].title}</strong><small>${i < index ? safe(current?.rows[i].reason ?? "") : brief[id]}</small></div></li>`,
+					`<li class="${i < index ? (current?.rows[i].status === "complete" ? "done" : "revisit") : i === index ? "current" : ""}"><b>${i + 1}</b><div><strong>${courses[id].title}</strong><small>${i < index ? safe(current?.rows[i].reason ?? "") : brief[id]}</small></div></li>`,
 			)
 			.join("");
 		this.actions.popup(

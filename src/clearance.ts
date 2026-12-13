@@ -35,7 +35,8 @@ function pointGap(p: Point, polygon: Point[]) {
 		const dx = b.x - a.x,
 			dz = b.z - a.z;
 		if (dx * z - dz * x < 0) inside = false;
-		const t = clamp((x * dx + z * dz) / (dx * dx + dz * dz), 0, 1);
+		const len2 = dx * dx + dz * dz;
+		const t = len2 ? clamp((x * dx + z * dz) / len2, 0, 1) : 0;
 		minimum = Math.min(minimum, (x - t * dx) ** 2 + (z - t * dz) ** 2);
 	}
 	return inside ? 0 : Math.sqrt(minimum);
@@ -91,7 +92,7 @@ export function clearance(s: Session, actors: readonly Actor[] = []) {
 		target = "";
 	function consider(value: number, name: string) {
 		if (value < distance) {
-			distance = Math.max(0, value);
+			distance = value;
 			target = name;
 		}
 	}
@@ -122,7 +123,7 @@ export function clearance(s: Session, actors: readonly Actor[] = []) {
 				Math.min(pointGap(cone, carMargin), pointGap(cone, boxMargin)),
 				"cone",
 			);
-		return { distance, target };
+		return { distance: Math.max(0, distance), target };
 	}
 	if (s.challenge) {
 		const tall = [
@@ -144,7 +145,7 @@ export function clearance(s: Session, actors: readonly Actor[] = []) {
 		!actors.length &&
 		s.course !== "straight"
 	)
-		return { distance, target };
+		return { distance: Math.max(0, distance), target };
 	const wings = mirrors(p, d),
 		tow = ball(p, d);
 	const frame = drawbar(a, d).map(({ pose, width, front, back }) =>
@@ -209,5 +210,5 @@ export function clearance(s: Session, actors: readonly Actor[] = []) {
 		for (const part of [...bodies, wings, ...frame])
 			consider(gap(part, shape), actor.kind);
 	}
-	return { distance, target };
+	return { distance: Math.max(0, distance), target };
 }

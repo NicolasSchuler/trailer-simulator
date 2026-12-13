@@ -8,6 +8,8 @@ import {
 	cylinder,
 	grain,
 	group,
+	keepShared,
+	paint as materialOf,
 	mesh,
 	panel,
 	randomSource,
@@ -121,6 +123,8 @@ function streets(s: T.Group) {
 			if (l > 1) box(frame, "#9b9b92", 1.07, 0.101, z, 1.8, 0.003, 0.008);
 		}
 	}
+	const sidewalkDisk = materialOf(sidewalk).clone();
+	sidewalkDisk.side = T.DoubleSide;
 	for (const sign of [-1, 1]) {
 		const center = h + cornerRadius;
 		const disk = mesh(
@@ -133,13 +137,12 @@ function streets(s: T.Group) {
 				sign < 0 ? -Math.PI / 2 : 0,
 				Math.PI / 2,
 			),
-			sidewalk,
+			sidewalkDisk,
 			-center,
 			0.1,
 			sign * center,
 		);
 		disk.rotation.x = -Math.PI / 2;
-		disk.material.side = T.DoubleSide;
 	}
 	const paint = "#eae6d9";
 	for (let z = 8; z < 45; z += 6) {
@@ -529,14 +532,17 @@ function sign(s: T.Group, x: number, z: number, rot: number, name: string) {
 	box(g, iron, 0, 3.17, 0, 1.64, 0.305, 0.066);
 	panel(g, new T.MeshBasicMaterial({ map: txt }), 0, 3.17, 0.036, 1.61, 0.28);
 }
+const coneRings = Array.from({ length: 5 }, (_, i) => {
+	const r = 0.148 - 0.024 * i;
+	return keepShared(new T.CylinderGeometry(r - 0.024, r, 0.105, 16));
+});
 export function cone(parent: T.Group, x: number, z: number) {
 	const g = group(parent, x, 0, z);
 	box(g, "#313437", 0, 0.041, 0, 0.35, 0.08, 0.35);
 	for (let i = 0; i < 5; i++) {
-		const r = 0.148 - 0.024 * i;
 		mesh(
 			g,
-			new T.CylinderGeometry(r - 0.024, r, 0.105, 16),
+			coneRings[i],
 			i % 2 ? "#f8f6e8" : "#fa5a16",
 			0,
 			0.129 + 0.105 * i,

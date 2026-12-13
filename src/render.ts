@@ -180,6 +180,11 @@ export class Renderer {
 	route: Route;
 	course: Course;
 	markers = group(this.world);
+	private probe: T.WebGLCubeRenderTarget;
+	private reflection: T.CubeCamera;
+	private contextLost = false;
+	private onContextLost: (e: Event) => void;
+	private onContextRestored: () => void;
 	width = 1;
 	height = 1;
 	constructor(canvas: HTMLCanvasElement, d: Dimensions, r: Route, c: Course) {
@@ -198,13 +203,27 @@ export class Renderer {
 		this.town = environment(this.world);
 		this.challengeScene = new ChallengeScene(this.world);
 		// Environment probe for clear-coat, glass and brushed metal highlights.
-		const probe = new T.WebGLCubeRenderTarget(256, { type: T.HalfFloatType });
-		const reflection = new T.CubeCamera(0.1, 340, probe);
-		reflection.position.set(2, 1.36, -12);
+		this.probe = new T.WebGLCubeRenderTarget(256, { type: T.HalfFloatType });
+		this.reflection = new T.CubeCamera(0.1, 340, this.probe);
+		this.reflection.position.set(2, 1.36, -12);
 		this.spotter.visible = false;
-		reflection.update(this.canvas, this.world);
-		this.world.environment = probe.texture;
+		this.reflection.update(this.canvas, this.world);
+		this.world.environment = this.probe.texture;
 		this.world.environmentIntensity = 0.53;
+		this.onContextLost = (e: Event) => {
+			e.preventDefault();
+			this.contextLost = true;
+		};
+		this.onContextRestored = () => {
+			this.contextLost = false;
+			const spotterVisible = this.spotter.visible;
+			this.spotter.visible = false;
+			this.reflection.update(this.canvas, this.world);
+			this.spotter.visible = spotterVisible;
+			this.canvas.shadowMap.needsUpdate = true;
+		};
+		canvas.addEventListener("webglcontextlost", this.onContextLost);
+		canvas.addEventListener("webglcontextrestored", this.onContextRestored);
 		this.conditions = new Conditions(this.world, canvas);
 		this.world.add(this.guides.group);
 		roadFurniture(this.roadSigns);
@@ -226,10 +245,23 @@ export class Renderer {
 	resize() {
 		const w = this.canvas.domElement.clientWidth,
 			h = this.canvas.domElement.clientHeight;
+		if (w <= 0 || h <= 0) return;
 		this.width = w;
 		this.height = h;
 		this.canvas.setSize(w, h, false);
 		this.updateProjection();
+	}
+	dispose() {
+		const dom = this.canvas.domElement;
+		dom.removeEventListener("webglcontextlost", this.onContextLost);
+		dom.removeEventListener("webglcontextrestored", this.onContextRestored);
+		this.probe.dispose();
+		for (const m of this.mirrors) {
+			m.tex.dispose();
+			m.surface.geometry.dispose();
+			(m.surface.material as T.Material).dispose();
+		}
+		this.canvas.dispose();
 	}
 	private updateProjection() {
 		const aspect = this.width / Math.max(1, this.height);
@@ -321,12 +353,18 @@ export class Renderer {
 		this.placeMarkers();
 	}
 	draw(state: Session, view: View) {
+		if (this.contextLost) return;
 		const p = state.pose,
 			renderer = this.canvas;
 		this.updateProjection();
-		this.challengeScene.update(state.challenge, !!view.overhead);
+		if (this.challengeScene.update(state.challenge, !!view.overhead))
+			renderer.shadowMap.needsUpdate = true;
 		this.markers.visible = !state.challenge;
 		this.town.visible = !state.challenge;
+		this.training.visible =
+			!state.challenge &&
+			(this.course === "point" || this.course === "recover");
+		this.roadSigns.visible = !state.challenge && this.course === "drive";
 		if (
 			this.conditions.location(
 				state.challenge ? 170 : state.inYard ? 80 : 0,

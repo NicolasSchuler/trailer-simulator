@@ -36,21 +36,24 @@ const notices = await Promise.all(
 		readFile(`node_modules/${p}/LICENSE`, "utf8"),
 	),
 );
+const escapeHtml = (text) =>
+	text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 const html = String(page.source)
-	.replace(
-		/<script[^>]+src="[^"]+\.js"[^>]*><\/script>/,
-		() =>
-			'<script type="module">' +
-			modules[0].code.replaceAll("</script", "<\\/script") +
-			"</script>",
-	)
 	.replace(
 		/<link[^>]+href="[^"]+\.css"[^>]*>/,
 		() => `<style>${css.source}</style>`,
 	)
 	.replace(
 		"</body>",
-		() => `<template id="licences">${notices.join("\n\n")}</template></body>`,
+		() =>
+			`<template id="licences">${escapeHtml(notices.join("\n\n"))}</template></body>`,
+	)
+	.replace(
+		/<script[^>]+src="[^"]+\.js"[^>]*><\/script>/,
+		() =>
+			'<script type="module">' +
+			modules[0].code.replace(/<\/script/gi, "<\\/script") +
+			"</script>",
 	);
 if (
 	!html.includes('<script type="module">') ||

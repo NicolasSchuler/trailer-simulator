@@ -1,7 +1,7 @@
 import * as T from "three";
 import type { Lamps } from "./lights.ts";
 import { body, type Dimensions } from "./rig.ts";
-import { box, cylinder, group, mesh, rod, vec } from "./shapes.ts";
+import { box, cylinder, group, keepShared, mesh, rod, vec } from "./shapes.ts";
 
 const black = "#18232c";
 const silver = new T.MeshStandardMaterial({
@@ -22,6 +22,7 @@ const canvas = new T.MeshStandardMaterial({
 	color: "#275168",
 	roughness: 0.63,
 });
+keepShared(silver, enamel, glazing, canvas);
 
 // All variants share the chassis, rear lighting board, reflectors and guards.
 // Local Z increases towards the back, measured from the virtual axle.

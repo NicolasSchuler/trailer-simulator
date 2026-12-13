@@ -20,6 +20,7 @@ import {
 	canvasTexture,
 	cylinder,
 	group,
+	keepShared,
 	mesh,
 	panel,
 	rod,
@@ -109,6 +110,19 @@ const shade = new T.MeshBasicMaterial({
 	transparent: true,
 	depthWrite: false,
 });
+keepShared(
+	rubber,
+	tread,
+	alloy,
+	chrome,
+	bodywork,
+	plastic,
+	red,
+	amber,
+	shade,
+	shadowTexture,
+);
+if (tread.map) keepShared(tread.map);
 function shadow(g: T.Group, x: number, z: number, w: number, l: number) {
 	panel(g, shade, x, 0.027, z, w, l).rotation.x = -Math.PI / 2;
 }

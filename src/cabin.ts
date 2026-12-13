@@ -569,9 +569,11 @@ function dashboard(root: T.Group, sport: boolean) {
 	const lip = path.map(([x, y]) => vec(x, y, -0.747 - 0.031 * Math.cos(x * 7)));
 	const edge = new T.CatmullRomCurve3(lip).getPoints(52);
 	const vertices: number[] = [],
+		uvs: number[] = [],
 		indices: number[] = [];
 	edge.forEach((v, i) => {
 		const row = i * 4;
+		const u = i / Math.max(1, edge.length - 1);
 		vertices.push(
 			v.x,
 			-0.394,
@@ -586,12 +588,14 @@ function dashboard(root: T.Group, sport: boolean) {
 			-0.317,
 			-1.149,
 		);
+		uvs.push(u, 0, u, 0.33, u, 0.67, u, 1);
 		if (i > 0)
 			for (let k = row; k < row + 3; k++)
 				indices.push(k - 4, k, k + 1, k - 4, k + 1, k - 3);
 	});
 	const cowling = new T.BufferGeometry();
 	cowling.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
+	cowling.setAttribute("uv", new T.Float32BufferAttribute(uvs, 2));
 	cowling.setIndex(indices);
 	cowling.computeVertexNormals();
 	const surface = plastic.clone();

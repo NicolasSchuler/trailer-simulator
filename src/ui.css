@@ -982,10 +982,10 @@ dt {
 #coach #steering > div {
 	font-size: 12px;
 }
-#coach .links:has(:not([hidden])) {
+#coach .links:has(> :not([hidden])) {
 	margin-top: 5px;
 }
-#coach .links:not(:has(:not([hidden]))) {
+#coach .links:not(:has(> :not([hidden]))) {
 	display: none;
 }
 #coach #scale {
@@ -1193,7 +1193,7 @@ input[type="checkbox"] {
 	#coach #steering {
 		padding: 3px 0;
 	}
-	#coach .links:has(:not([hidden])) {
+	#coach .links:has(> :not([hidden])) {
 		margin-top: 0;
 	}
 }

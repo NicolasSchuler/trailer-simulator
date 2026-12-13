@@ -314,11 +314,13 @@ export class DriveControls {
 		this.previous = state;
 		const gears = selector[d.transmission] as readonly string[];
 		const buttons = this.hud.querySelectorAll<HTMLButtonElement>("button");
-		for (const [i, b] of buttons.entries())
+		for (const [i, b] of buttons.entries()) {
+			if (i >= 5) continue;
 			b.setAttribute(
 				"aria-pressed",
 				String(i === 4 ? d.parkingBrake : gears[i] === d.gear),
 			);
+		}
 		const info = this.hud.querySelector("#driveInfo span") as HTMLElement;
 		info.textContent = d.stalled
 			? "Stalled"

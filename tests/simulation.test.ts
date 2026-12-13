@@ -315,6 +315,21 @@ test("standard gamepad uses analog axes, trigger direction, dead zone, brake and
 	assert.equal(input.brake, true);
 	assert.equal(input.focus, -1);
 	assert.ok(input.steer > 0.5 && input.steer < 0.61);
-	assert.equal(input.look, 0);
+	assert.ok(input.look === 0);
 	assert.ok(input.pitch > 0.9);
+});
+test("entering a demo clears stale contact, blocked direction and instructor brake", () => {
+	const s = new Session("corner", standard);
+	s.contact = "Trailer at the kerb";
+	s.blockedDirection = -1;
+	s.direction = 1;
+	s.instructorBrake = true;
+	s.pauseAt("turnIn");
+	assert.equal(s.contact, "");
+	assert.equal(s.blockedDirection, 0);
+	assert.equal(s.direction, -1);
+	assert.equal(s.instructorBrake, false);
+	s.takeOver();
+	s.tick({ ...neutral, pedal: -1 });
+	assert.ok(s.speed < 0);
 });

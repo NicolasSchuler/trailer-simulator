@@ -96,40 +96,70 @@ export class Instructor {
 	private scanTime = -Infinity;
 	private pausedRisk?: string;
 	private speaking = false;
+	private utterance?: SpeechSynthesisUtterance;
+	private speechToken = 0;
+	private speechTimer?: ReturnType<typeof setTimeout>;
 	private clip?: HTMLAudioElement;
 	private persisted = true;
 
 	constructor(controls: Controls) {
 		this.controls = controls;
+		if (typeof speechSynthesis !== "undefined") speechSynthesis.getVoices();
 	}
 	silence() {
+		this.speechToken++;
+		clearTimeout(this.speechTimer);
 		this.clip?.pause();
-		if (this.speaking && typeof speechSynthesis !== "undefined")
+		if (
+			typeof speechSynthesis !== "undefined" &&
+			(this.speaking || speechSynthesis.speaking || speechSynthesis.pending)
+		)
 			speechSynthesis.cancel();
+		this.utterance = undefined;
 		this.speaking = false;
 	}
-	private say(text: string) {
+	private say(text: string): boolean {
 		const voice = englishVoice();
 		if (!voice) {
 			const key = cueFor(text);
 			const source = key && bank?.[key];
-			if (!source?.startsWith("data:audio/mp4;base64,")) return;
+			if (!source?.startsWith("data:audio/mp4;base64,")) return false;
+			this.silence();
 			this.clip ??= new Audio();
 			this.clip.src = source;
-			void this.clip.play().catch(() => {
+			void this.clip.play().catch((err) => {
+				if (err instanceof DOMException && err.name === "AbortError") return;
 				const info = get("voiceInfo");
 				if (info)
 					info.textContent =
 						"Audio could not start. Press Test voice to retry.";
 			});
-			return;
+			return true;
 		}
+		const hadSpeech =
+			this.speaking || speechSynthesis.speaking || speechSynthesis.pending;
 		this.silence();
+		const token = this.speechToken;
 		const utterance = new SpeechSynthesisUtterance(text);
 		utterance.voice = voice;
 		utterance.lang = voice.lang;
+		const done = () => {
+			if (this.utterance === utterance) {
+				this.utterance = undefined;
+				this.speaking = false;
+			}
+		};
+		utterance.onend = done;
+		utterance.onerror = done;
+		this.utterance = utterance;
 		this.speaking = true;
-		speechSynthesis.speak(utterance);
+		const speak = () => {
+			if (token !== this.speechToken) return;
+			speechSynthesis.speak(utterance);
+		};
+		if (hadSpeech) this.speechTimer = setTimeout(speak, 0);
+		else speak();
+		return true;
 	}
 
 	private remember(row: Performance) {
@@ -250,12 +280,26 @@ export class Instructor {
 			id = text;
 		if (id === this.voiced || (!urgent && s.elapsed - this.voiceTime < 1.6))
 			return;
+		if (!this.say(text)) return;
 		this.voiced = id;
 		this.voiceTime = s.elapsed;
-		this.say(text);
 	}
 
 	update(s: Session, record: Recording, _challenge?: boolean) {
+		if (
+			this.drill &&
+			s.outcome &&
+			!s.assessed &&
+			!s.watching &&
+			!s.rigWork &&
+			!s.inspecting
+		) {
+			const result = assessSegment(s, this.drill.end);
+			if (result) {
+				this.completed(s, this.drill, result);
+				return;
+			}
+		}
 		if (!live(s)) return;
 		if (s.elapsed < this.scanTime) this.clearAlerts();
 		if (this.drill) {

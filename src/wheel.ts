@@ -67,7 +67,7 @@ export function wheelAxes(axes: readonly number[], wheel: Wheel) {
 export class Feedback {
 	private next = 0;
 	private enabled = true;
-	private last?: Gamepad;
+	private last?: string;
 	get unsupported() {
 		return !this.enabled;
 	}
@@ -78,9 +78,10 @@ export class Feedback {
 		rough: number,
 		impact: boolean,
 	) {
-		if (device !== this.last) {
+		const id = device ? `${device.index}:${device.id}` : undefined;
+		if (id !== this.last) {
 			this.enabled = true;
-			this.last = device;
+			this.last = id;
 		}
 		const actuator = device?.vibrationActuator;
 		if (!this.enabled || !actuator?.playEffect || now < this.next) return;
@@ -89,7 +90,7 @@ export class Feedback {
 		if (strong + weak < 0.035) return;
 		this.next = now + 85;
 		const fail = () => {
-			if (this.last === device) this.enabled = false;
+			if (this.last === id) this.enabled = false;
 		};
 		try {
 			void actuator

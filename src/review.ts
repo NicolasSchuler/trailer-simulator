@@ -338,9 +338,14 @@ export class Replay {
 		this.dirty = true;
 	}
 	key(e: KeyboardEvent) {
+		const target = e.target as HTMLElement | null;
+		if (target?.id === "trialWheel" && e.code.startsWith("Arrow")) return;
+		if (e.code === "Escape" && target instanceof HTMLSelectElement) return;
 		if (
-			(e.target as HTMLElement | null)?.id === "trialWheel" &&
-			e.code.startsWith("Arrow")
+			e.code === "Space" &&
+			((target instanceof HTMLButtonElement && target.id !== "runPlay") ||
+				target instanceof HTMLSelectElement ||
+				target?.tagName === "SUMMARY")
 		)
 			return;
 		if (e.code === "Escape" || e.code === "KeyP") this.close();

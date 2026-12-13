@@ -29,6 +29,10 @@ export class Gearbox {
 
 	setupTransmission(mode: Transmission) {
 		this.transmission = mode;
+		this.stalled = false;
+		this.startTime = 0;
+		this.clutch = 0;
+		this.rpm = idle;
 		this.pauseDrive();
 	}
 	pauseDrive() {

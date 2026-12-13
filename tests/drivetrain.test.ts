@@ -290,6 +290,18 @@ test("supported rumble is brief and rate limited, and a rejected actuator is ret
 	feedback.pulse(device, 120, 1, 1, false);
 	await Promise.resolve();
 	assert.ok(feedback.unsupported);
-	feedback.pulse(device, 250, 1, 1, false);
+	feedback.pulse({ ...device } as Gamepad, 250, 1, 1, false);
+	assert.ok(feedback.unsupported);
 	assert.equal(effects.length, 2);
+});
+test("switching transmission clears a stalled manual engine", () => {
+	const s = new Session("corner", standard);
+	s.dynamics.setupTransmission("manual");
+	s.dynamics.select(5, 0, true, true);
+	s.dynamics.select(2, 0, true, true);
+	s.dynamics.stalled = true;
+	s.dynamics.rpm = 0;
+	s.dynamics.setupTransmission("automatic");
+	assert.equal(s.dynamics.stalled, false);
+	assert.ok(s.dynamics.rpm > 0);
 });

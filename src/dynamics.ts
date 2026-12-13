@@ -278,7 +278,7 @@ export class Dynamics extends Gearbox {
 			// Forward compression builds the trailer's overrun brake with a
 			// delay. The reverse release leaves the braking to the car.
 			const demand = Math.min(
-				friction * trailerMass * gravity,
+				friction * (trailerMass - tongue) * gravity,
 				0.82 * Math.max(0, trailerMass * rate * ratio - boxDrag),
 			);
 			this.overrun =
@@ -291,7 +291,7 @@ export class Dynamics extends Gearbox {
 			const carBrake = clamp(
 				rate * effectiveMass - passive,
 				0,
-				friction * carMass * gravity,
+				friction * (carMass + tongue) * gravity,
 			);
 			next = towards(
 				speed,
@@ -462,6 +462,8 @@ export class Dynamics extends Gearbox {
 		// Constrain the height at the tow ball while the two axles bounce
 		// independently. The trailer pivots about its axle.
 		const ball = this.heave - d.overhang * Math.sin(this.pitch);
-		this.trailerPitch = Math.asin((ball - this.trailerHeave) / d.drawbar);
+		this.trailerPitch = Math.asin(
+			clamp((ball - this.trailerHeave) / d.drawbar, -1, 1),
+		);
 	}
 }

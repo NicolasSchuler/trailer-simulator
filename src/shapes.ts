@@ -2,6 +2,16 @@ import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
 export type Paint = string | T.Material;
+type SharedResource = T.BufferGeometry | T.Material | T.Texture;
+const shared = new WeakSet<SharedResource>();
+export function keepShared<Item extends SharedResource>(
+	first: Item,
+	...rest: SharedResource[]
+) {
+	shared.add(first);
+	for (const item of rest) shared.add(item);
+	return first;
+}
 // Models share primitives, lamp materials and canvas textures. Only retire GPU
 // resources that are no longer in the scene after replacing a vehicle.
 export function retireModel(scene: T.Scene, removed: T.Object3D[]) {
@@ -12,7 +22,12 @@ export function retireModel(scene: T.Scene, removed: T.Object3D[]) {
 		if (!(o instanceof T.Mesh || o instanceof T.Sprite)) return;
 		const mark = (
 			item: T.BufferGeometry | T.Material | T.Texture | T.InstancedMesh,
-		) => (keep ? unused.delete(item) : unused.add(item));
+		) => {
+			if (!keep && !(item instanceof T.InstancedMesh) && shared.has(item))
+				return;
+			if (keep) unused.delete(item);
+			else unused.add(item);
+		};
 		if (o instanceof T.InstancedMesh) mark(o);
 		mark(o.geometry);
 		for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
@@ -25,14 +40,14 @@ export function retireModel(scene: T.Scene, removed: T.Object3D[]) {
 	for (const item of unused) item.dispose();
 }
 const materials = new Map<string, T.Material>();
-const cube = new T.BoxGeometry();
+const cube = keepShared(new T.BoxGeometry());
 export const vec = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
 
 export function paint(p: Paint) {
 	if (typeof p !== "string") return p;
 	let m = materials.get(p);
 	if (!m) {
-		m = new T.MeshStandardMaterial({ color: p, roughness: 0.83 });
+		m = keepShared(new T.MeshStandardMaterial({ color: p, roughness: 0.83 }));
 		materials.set(p, m);
 	}
 	return m;
@@ -93,7 +108,7 @@ export function cylinder(
 ) {
 	let geo = tubes.get(n);
 	if (!geo) {
-		geo = new T.CylinderGeometry(1, 1, 1, n);
+		geo = keepShared(new T.CylinderGeometry(1, 1, 1, n));
 		tubes.set(n, geo);
 	}
 	const m = mesh(parent, geo, col, x, y, z);

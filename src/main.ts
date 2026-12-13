@@ -241,7 +241,7 @@ function popup(heading: string, html: string) {
 	input.release();
 	label("modalHeading", heading);
 	el("content").innerHTML = html;
-	dialog.showModal();
+	if (!dialog.open) dialog.showModal();
 	dialog.scrollTop = 0;
 	audio.pause(!!s.outcome);
 }
@@ -271,8 +271,25 @@ dialog.addEventListener("cancel", (e) => {
 	e.preventDefault();
 	close();
 });
+let backdropDown = false;
+dialog.addEventListener("pointerdown", (e) => {
+	if (e.target !== dialog) {
+		backdropDown = false;
+		return;
+	}
+	const b = dialog.getBoundingClientRect();
+	backdropDown =
+		e.clientX < b.left ||
+		e.clientX > b.right ||
+		e.clientY < b.top ||
+		e.clientY > b.bottom;
+});
 dialog.addEventListener("click", (e) => {
-	if (e.target !== dialog) return;
+	if (!backdropDown || e.target !== dialog) {
+		backdropDown = false;
+		return;
+	}
+	backdropDown = false;
 	const b = dialog.getBoundingClientRect();
 	if (
 		e.clientX < b.left ||
@@ -760,7 +777,18 @@ function procedure() {
 	items.forEach((item, i) => {
 		bind(`task${i}`, () => {
 			s.handleProcedure(item);
-			if (s.rigWork) procedure();
+			if (s.rigWork) {
+				procedure();
+				const same = document.getElementById(
+					`task${i}`,
+				) as HTMLButtonElement | null;
+				const next =
+					(same && !same.disabled ? same : null) ??
+					el("checklist").querySelector<HTMLButtonElement>(
+						"button:not(:disabled)",
+					);
+				next?.focus();
+			}
 		});
 	});
 }
@@ -889,6 +917,7 @@ const keys = [
 // Honour the printed Z on German QWERTZ as well as US QWERTY keyboards.
 const drivingKey = (e: KeyboardEvent) =>
 	e.code === "KeyY" && e.key.toLowerCase() === "z" ? "KeyZ" : e.code;
+const pressedKeys = new Map<string, string>();
 window.addEventListener("keydown", (e) => {
 	if (e.metaKey || e.ctrlKey || e.altKey) return;
 	if (replay) {
@@ -909,15 +938,22 @@ window.addEventListener("keydown", (e) => {
 		e.code === "Space" &&
 		e.target instanceof HTMLButtonElement &&
 		e.target.matches(":focus-visible") &&
-		!s.dynamics.gear &&
-		!s.watching &&
-		!s.speed
+		(s.rigWork ||
+			s.inspecting ||
+			!!s.outcome ||
+			(s.watching && e.target.id !== "playback") ||
+			(!s.speed &&
+				(!s.dynamics.gear ||
+					s.dynamics.gear === "P" ||
+					s.dynamics.gear === "N" ||
+					s.dynamics.parkingBrake)))
 	)
 		return;
 	const key = drivingKey(e);
 	if (keys.includes(key)) {
 		e.preventDefault();
 		if (e.repeat && !input.keys.has(key)) return;
+		pressedKeys.set(e.code, key);
 		input.setKey(key, true, e.timeStamp);
 		dirty = true;
 		if (e.code === "Space" && s.watching && !e.repeat) setPlaying(!s.playing);
@@ -978,24 +1014,38 @@ window.addEventListener("keydown", (e) => {
 	}
 });
 window.addEventListener("keyup", (e) => {
-	input.setKey(drivingKey(e), false, e.timeStamp);
+	const key = pressedKeys.get(e.code) ?? drivingKey(e);
+	pressedKeys.delete(e.code);
+	input.setKey(key, false, e.timeStamp);
 	dirty = true;
 });
 const keyButtons = document.querySelectorAll<HTMLButtonElement>("[data-key]");
 for (const b of keyButtons) {
-	b.onpointerdown = (e) => {
-		e.preventDefault();
-		input.setKey(b.dataset.key ?? "", true, e.timeStamp);
-		b.setPointerCapture(e.pointerId);
-		dirty = true;
-	};
-	b.onlostpointercapture = (e) => {
+	let activePointer: number | undefined;
+	const release = (e: PointerEvent) => {
+		if (activePointer !== e.pointerId) return;
+		activePointer = undefined;
 		input.setKey(b.dataset.key ?? "", false, e.timeStamp);
 		dirty = true;
 	};
+	b.onpointerdown = (e) => {
+		if (e.pointerType === "mouse" && e.button !== 0) return;
+		if (activePointer !== undefined) return;
+		e.preventDefault();
+		activePointer = e.pointerId;
+		try {
+			b.setPointerCapture(e.pointerId);
+		} catch {}
+		input.setKey(b.dataset.key ?? "", true, e.timeStamp);
+		dirty = true;
+	};
+	b.onlostpointercapture = release;
+	b.onpointerup = release;
+	b.onpointercancel = release;
 }
 function suspendControls() {
 	wheelSpring.stop();
+	pressedKeys.clear();
 	input.release();
 	dirty = true;
 	if (replay) {

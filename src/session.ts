@@ -303,6 +303,10 @@ export class Session {
 	demo(index: number) {
 		if (!this.canDemo) return;
 		this.watching = true;
+		this.contact = "";
+		this.blockedDirection = 0;
+		this.instructorBrake = false;
+		this.direction = this.route.direction;
 		this.playhead = clamp(index, 0, this.end);
 		const i = Math.round(this.playhead);
 		// Cache the wheel readings at each visited point for arbitrary seeks.
@@ -477,16 +481,27 @@ export class Session {
 			this.challenge.tick(this);
 			if (this.outcome) return;
 		}
-		if (this.contact && Math.sign(c.pedal) === this.blockedDirection) {
-			this.dynamics.step(
-				0,
-				{ ...c, pedal: 0, brake: true },
-				this.steer,
-				this.bend,
-				this.d,
-				this.attached,
-			);
-			return;
+		if (this.contact) {
+			const gearDirection =
+				this.dynamics.gear === "R"
+					? -1
+					: this.dynamics.gear === "D" ||
+							this.dynamics.gear === "1" ||
+							this.dynamics.gear === "2"
+						? 1
+						: 0;
+			const intent = Math.sign(c.pedal) || (c.brake ? 0 : gearDirection);
+			if (intent === this.blockedDirection) {
+				this.dynamics.step(
+					0,
+					{ ...c, pedal: 0, brake: true },
+					this.steer,
+					this.bend,
+					this.d,
+					this.attached,
+				);
+				return;
+			}
 		}
 		if (this.brakeTest) {
 			if (!c.brake) this.brakeStarted = false;
@@ -510,10 +525,11 @@ export class Session {
 		if (!this.attached) p.trailer = this.route.target.yaw;
 		const impact = this.contactAt(p);
 		if (impact) {
-			if (!this.contact) this.strikes++;
+			const fresh = !this.contact;
+			if (fresh) this.strikes++;
 			this.blockedDirection = Math.sign(step);
 			this.contact = impact;
-			this.dynamics.impact(this.speed);
+			if (fresh) this.dynamics.impact(this.speed);
 			this.speed = 0;
 			if (this.assessed || impact.startsWith("Contact with "))
 				this.fail(impact);
