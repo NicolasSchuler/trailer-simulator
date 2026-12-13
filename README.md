@@ -4,6 +4,8 @@
 
 [**Drive online**](https://nicolasschuler.github.io/trailer-simulator/) · [Practice guide](docs/README.md) · [Nine base exercises](docs/exercises.md) · [Controls](docs/controls.md) · [Build from source](docs/development.md#build-the-offline-file)
 
+[![GitHub Pages deployment](https://github.com/NicolasSchuler/trailer-simulator/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/NicolasSchuler/trailer-simulator/actions/workflows/pages.yml)
+
 [![The demo paused at Follow. The left mirror shows the side of the trailer, the map shows the bend, and Take the wheel sits below the steering wheel.](docs/images/cockpit.webp)](docs/images/cockpit.webp)
 
 ## Try a left reverse

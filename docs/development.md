@@ -24,25 +24,19 @@ Look for **Simulator written to dist/Rangierplatz.html**. Open `dist/Rangierplat
 
 ## Publish the GitHub Pages build
 
-The [public simulator](https://nicolasschuler.github.io/trailer-simulator/) uses a [separate deployment repository](https://github.com/NicolasSchuler/trailer-simulator). The source checkout stays local. The site serves one self-contained page from the root of `main`. The empty `.nojekyll` file keeps GitHub from processing the page as a template. See [GitHub’s publishing settings](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
+Every push to `main` in [NicolasSchuler/trailer-simulator](https://github.com/NicolasSchuler/trailer-simulator) starts the [Pages workflow](../.github/workflows/pages.yml). GitHub Actions installs the locked dependencies on Linux with Node.js 24, checks formatting and types, runs the test suite and builds the [public simulator](https://nicolasschuler.github.io/trailer-simulator/). Only the separate deployment job has permission to publish. A failed build leaves the current site online.
 
-Run `npm run build:pages` to create `dist/pages/index.html`. This build excludes personal voice clips even if you have run `npm run voice`. It includes the three-dimensional scene, browser audio, fonts and licence notices. Browser speech still requires an on-device English voice. Open the generated page and check the controls, mirrors and a replay before publishing.
-
-For a new deployment checkout, run `gh repo clone NicolasSchuler/trailer-simulator output/pages` once. To publish an update from the source directory, run the following commands with a GitHub account that can write to the deployment repository.
+To check the public build locally after `npm ci`, run
 
 ```sh
 npm run check
 npm test
 npm run build:pages
-git -C output/pages pull --ff-only
-cp dist/pages/index.html output/pages/index.html
-git -C output/pages add index.html
-git -C output/pages diff --cached --stat
-git -C output/pages commit -m "Update the simulator"
-git -C output/pages push origin main
 ```
 
-Check the [Pages build](https://github.com/NicolasSchuler/trailer-simulator/actions) and reload the public URL. A local source commit leaves the live site unchanged.
+Open `dist/pages/index.html` and check the controls, mirrors and a replay. The workflow uploads only `dist/pages`. Its self-contained page includes the scene, vehicle audio, fonts and licence notices. It excludes personal voice clips even if you ran `npm run voice` locally. Online speech uses the browser’s on-device English voice when available. Keep generated files in the ignored `dist/` directory and commit your source changes.
+
+After pushing to `main`, follow the [deployment run](https://github.com/NicolasSchuler/trailer-simulator/actions/workflows/pages.yml) and open the site link in the deployment summary. To rebuild the same revision, choose **Run workflow** on `main`. Keep **Settings → Pages → Source** set to **GitHub Actions**. See [GitHub’s publishing settings](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
 
 ## Run locally
 
