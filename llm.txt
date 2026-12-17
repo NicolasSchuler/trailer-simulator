@@ -34,8 +34,8 @@ The interface is in English. Use the exercise and control names as displayed. Th
 
 ## Source and verification
 
-- [Development](docs/development.md) covers Node.js 24+, npm ci, npm run dev, npm run check, npm test and npm run build. The build writes dist/Rangierplatz.html. An optional personal Mac build can include local spoken cues.
-- [Mac steering wheel host](native/README.md) provides a centring spring for compatible devices. Browser rumble is a separate capability.
+- [Development](docs/development.md) covers Node.js 24+, npm ci, npm run dev, npm run check, npm test, npm run build, PWA Pages builds, Tauri desktop builds and tagged GitHub Releases. The offline build writes dist/Rangierplatz.html. An optional personal Mac build can include local spoken cues.
+- [Mac steering wheel host](native/README.md) packages a universal Rangierplatz.app / .dmg (also installable via Homebrew Cask) providing a centring spring for compatible devices. Browser rumble is a separate capability.
 - [Interface](src/main.ts) and [input](src/input.ts) define labels and controls.
 - [Session](src/session.ts) handles attempts, coaching, demo playback, rewind and results. [Assessment](src/assessment.ts) defines lane finishes and forward corrections. [Challenges](src/challenge.ts) and [mock exam](src/exam.ts) define their respective targets and reporting rules.
 - [Geometry](src/rig.ts), [steering](src/steering.ts), [drivetrain](src/drivetrain.ts) and [dynamics](src/dynamics.ts) define how the vehicles move.

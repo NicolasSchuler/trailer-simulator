@@ -10,7 +10,13 @@
 
 ## Try a left reverse
 
-[Open the simulator](https://nicolasschuler.github.io/trailer-simulator/) in a desktop browser with WebGL 2, or use `Rangierplatz.html` for offline practice. On a Mac, double-click it in Finder. The file runs offline and needs no installation. In a source checkout, look in `dist/` or [build the HTML file](docs/development.md#build-the-offline-file).
+[Open the simulator](https://nicolasschuler.github.io/trailer-simulator/) in a desktop browser with WebGL 2—you can also install it as an offline web app (PWA) from the browser address bar. Alternatively, download `Rangierplatz.html` or a desktop package for macOS, Windows or Linux from [GitHub Releases](https://github.com/NicolasSchuler/trailer-simulator/releases), or install on macOS via Homebrew:
+
+```sh
+brew install --cask NicolasSchuler/tap/rangierplatz
+```
+
+`Rangierplatz.html` runs offline with no installation; on a Mac, double-click it in Finder. In a source checkout, look in `dist/` or [build the offline file](docs/development.md#build-the-offline-file).
 
 1. Leave **Reverse left**, **Guided** and **Assisted** selected. Choose **Watch demo**, then **Follow**.
 2. Hold <kbd>Q</kbd> to enlarge the left mirror. The trailer is already pointing into the side street, yet the steering wheel is almost straight.

@@ -59,4 +59,4 @@ Press **P** to [review your attempt](controls.md#replay-your-drive). Replay pres
 
 These are low-speed training approximations. The engine, clutch, traction, slope and suspension parameters have not been calibrated to a specific school vehicle. Slider limits are simulation settings and give no loading or towing recommendation for a real trailer. See [simulation limits](simulation.md).
 
-[Practice guide](README.md) · [Vehicle setup](vehicle-setup.md) · [Driving controls](controls.md)
+[Practice guide](README.md) · [Vehicle setup](vehicle-setup.md) · [Controls](controls.md)

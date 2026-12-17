@@ -32,8 +32,10 @@ static BOOL supportsSpring(FFCAPABILITIES caps) {
 }
 
 static NSURL *simulatorFile(void) {
-    return [NSBundle.mainBundle.executableURL.URLByDeletingLastPathComponent
+    NSURL *bundled = [NSBundle.mainBundle URLForResource:@"Rangierplatz" withExtension:@"html"];
+    NSURL *file = bundled ?: [NSBundle.mainBundle.executableURL.URLByDeletingLastPathComponent
             URLByAppendingPathComponent:@"Rangierplatz.html"];
+    return file.standardizedURL.absoluteURL;
 }
 
 static id property(io_service_t service, CFStringRef key) {
@@ -190,7 +192,8 @@ static FFCONDITION spring(LONG value) {
     decisionHandler:(void (^)(WKNavigationActionPolicy))handler {
     NSURL *url = action.request.URL;
     BOOL local = action.targetFrame.isMainFrame && !_loaded &&
-        ([url.absoluteString isEqualToString:@"about:blank"] || [url isEqual:simulatorFile()]);
+        ([url.absoluteString isEqualToString:@"about:blank"] ||
+         [url.standardizedURL.absoluteString isEqualToString:simulatorFile().absoluteString]);
     if (local) _loaded = YES;
     handler(local ? WKNavigationActionPolicyAllow : WKNavigationActionPolicyCancel);
 }
@@ -239,7 +242,8 @@ static FFCONDITION spring(LONG value) {
 @end
 
 static int test(void) {
-    assert(simulatorFile().isFileURL);
+    NSURL *file = simulatorFile();
+    assert(file.isFileURL && !file.baseURL && [file isEqual:[NSURL URLWithString:file.absoluteString]]);
     assert(strength(@1) == 500 && strength(@0.5) == 250 && strength(@0) == 0);
     assert(!strength(@YES) && !strength(@(-1)) && !strength(@2) && !strength(@(NAN)));
     assert(!strength(@"1") && !strength(@[]) && !strength(NSNull.null));

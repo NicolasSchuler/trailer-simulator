@@ -4,7 +4,8 @@ Start with a small bend in the open yard. You can try the steering and watch the
 
 ## Open the simulator
 
-- **To practise online**, [open Rangierplatz](https://nicolasschuler.github.io/trailer-simulator/) in a desktop browser with WebGL 2. Your browser keeps separate practice histories for the website and the local file.
+- **To practise online (or install as a web app)**, [open Rangierplatz](https://nicolasschuler.github.io/trailer-simulator/) in a desktop browser with WebGL 2. Supported browsers offer an **Install** option so the simulator can run offline in its own window. Your browser keeps separate practice histories for the website and a local HTML file.
+- **To install a desktop package**, download the macOS `.dmg`, Windows installer, Linux package or standalone `Rangierplatz.html` from [GitHub Releases](https://github.com/NicolasSchuler/trailer-simulator/releases). On macOS you can also run `brew install --cask NicolasSchuler/tap/rangierplatz`.
 - **If you have `Rangierplatz.html`**, open it in a browser with WebGL 2. On a Mac, double-click the file in Finder. Graphics, fonts and sound are included. You can practise offline.
 - **If you have the source code**, [build the offline file](development.md#build-the-offline-file). The file to open is `dist/Rangierplatz.html`.
 

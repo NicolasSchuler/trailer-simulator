@@ -33,7 +33,7 @@ If a tap turns the wheel too far, try the [keyboard calibration drill](vehicle-s
 | --- | --- |
 | <kbd>Q</kbd> / <kbd>E</kbd> | Hold to enlarge the left / right mirror. |
 | <kbd>B</kbd> / <kbd>X</kbd> | Hold to look left / right across a junction. |
-| <kbd>Z</kbd> | Hold to lean out and look back along the trailer. |
+| <kbd>Z</kbd> | Hold to lean out and look back along the trailer (works with the printed Z key on QWERTZ keyboards too). |
 | <kbd>F</kbd> | Return to the forward **Driver** view. |
 | <kbd>V</kbd> | Toggle **Walk around** to inspect both vehicles from outside. |
 

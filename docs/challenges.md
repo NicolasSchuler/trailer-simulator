@@ -31,4 +31,4 @@ Choose **Pedestrian** or **Cyclist** under **Crossing behind you**. As the trail
 
 These crossings follow scripted paths. The challenges are practice drills with simulator-specific targets, separate from the mock exam.
 
-[Practice guide](README.md) · [Driving controls](controls.md) · [What the model can assess](simulation.md)
+[Practice guide](README.md) · [Controls](controls.md) · [What the model can assess](simulation.md)

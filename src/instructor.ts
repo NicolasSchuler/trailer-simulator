@@ -23,7 +23,9 @@ import { coaching, type Session } from "./session.ts";
 
 type Cue = ReturnType<typeof coaching>;
 const bank =
-	import.meta.env && import.meta.env.MODE !== "pages"
+	import.meta.env &&
+	import.meta.env.MODE !== "pages" &&
+	import.meta.env.MODE !== "desktop"
 		? Object.values(
 				import.meta.glob<Record<string, string>>(
 					"../output/coach-voice/local.json",

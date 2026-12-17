@@ -1,5 +1,12 @@
 node_modules/
 dist/
 output/
+src-tauri/target/
+src-tauri/gen/
 .playwright-cli/
+.impeccable/
+.env
+.env.*
+!.env.example
+*.log
 .DS_Store

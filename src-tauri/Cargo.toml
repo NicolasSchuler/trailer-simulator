@@ -1,0 +1,17 @@
+[package]
+name = "rangierplatz"
+version = "0.1.0"
+description = "First-person trailer simulator for German Klasse BE learners"
+authors = ["Nicolas Schuler"]
+homepage = "https://nicolasschuler.github.io/trailer-simulator/"
+edition = "2021"
+
+[lib]
+name = "rangierplatz_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }

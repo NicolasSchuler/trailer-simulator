@@ -1424,3 +1424,13 @@ function frame(now: number) {
 	requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
+if (
+	import.meta.env?.MODE === "pages" &&
+	"serviceWorker" in navigator &&
+	location.protocol.startsWith("http")
+) {
+	window.addEventListener("load", () => {
+		navigator.serviceWorker.register("./sw.js").catch(() => {});
+	});
+}
