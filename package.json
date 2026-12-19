@@ -24,7 +24,7 @@
   "devDependencies": {
     "@biomejs/biome": "^2",
     "@tauri-apps/cli": "^2.13.1",
-    "@types/node": "^24",
+    "@types/node": "^26",
     "@types/three": "^0.187.0",
     "typescript": "^6",
     "vite": "^8"
