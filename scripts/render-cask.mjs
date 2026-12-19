@@ -19,14 +19,19 @@ export function renderCask({ version, sha256 }) {
   desc "First-person trailer simulator for German Klasse BE learners"
   homepage "https://nicolasschuler.github.io/trailer-simulator/"
 
-  depends_on macos: ">= :monterey"
+  livecheck do
+    url :url
+    strategy :github_latest
+  end
+
+  depends_on macos: :monterey
 
   app "Rangierplatz.app"
 
   zap trash: [
-    "~/Library/WebKit/io.github.nicolasschuler.rangierplatz",
     "~/Library/Caches/io.github.nicolasschuler.rangierplatz",
     "~/Library/Preferences/io.github.nicolasschuler.rangierplatz.plist",
+    "~/Library/WebKit/io.github.nicolasschuler.rangierplatz",
   ]
 
   caveats <<~EOS

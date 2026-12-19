@@ -50,7 +50,17 @@ test("Homebrew cask renderer validates inputs and emits the universal DMG cask",
 		/verified: "github\.com\/NicolasSchuler\/trailer-simulator\/"/,
 	);
 	assert.match(cask, /app "Rangierplatz\.app"/);
-	assert.match(cask, /depends_on macos: ">= :monterey"/);
+	assert.ok(
+		cask.includes(
+			"  livecheck do\n    url :url\n    strategy :github_latest\n  end",
+		),
+	);
+	assert.match(cask, /depends_on macos: :monterey/);
+	assert.ok(
+		cask.includes(
+			'  zap trash: [\n    "~/Library/Caches/io.github.nicolasschuler.rangierplatz",\n    "~/Library/Preferences/io.github.nicolasschuler.rangierplatz.plist",\n    "~/Library/WebKit/io.github.nicolasschuler.rangierplatz",\n  ]',
+		),
+	);
 	assert.ok(cask.indexOf("zap trash:") < cask.indexOf("caveats <<~EOS"));
 	assert.throws(() => render("bad", sha));
 	assert.throws(() => render("0.1.0", "short"));

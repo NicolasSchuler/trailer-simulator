@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   verify-and-offline:
     runs-on: ubuntu-latest
@@ -22,29 +26,29 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-          cache: npm
+          package-manager-cache: false
       - name: Verify package versions match tag
         id: version
         env:
           GITHUB_REF_NAME: ${{ github.ref_name }}
           GITHUB_REF: ${{ github.ref }}
         run: |
-          node -e '
-            const fs = require("node:fs");
-            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8")).version;
-            const tauri = JSON.parse(fs.readFileSync("src-tauri/tauri.conf.json", "utf8")).version;
-            const cargo = fs.readFileSync("src-tauri/Cargo.toml", "utf8").match(/^version\s*=\s*"([^"]+)"/m)?.[1];
-            if (!pkg || pkg !== tauri || pkg !== cargo) {
-              throw new Error(`Version mismatch: package.json=${pkg}, tauri.conf.json=${tauri}, Cargo.toml=${cargo}`);
+          node <<'EOF'
+          const fs = require("node:fs");
+          const pkg = JSON.parse(fs.readFileSync("package.json", "utf8")).version;
+          const tauri = JSON.parse(fs.readFileSync("src-tauri/tauri.conf.json", "utf8")).version;
+          const cargo = fs.readFileSync("src-tauri/Cargo.toml", "utf8").match(/^version\s*=\s*"([^"]+)"/m)?.[1];
+          if (!pkg || pkg !== tauri || pkg !== cargo) {
+            throw new Error(`Version mismatch: package.json=${pkg}, tauri.conf.json=${tauri}, Cargo.toml=${cargo}`);
+          }
+          if (process.env.GITHUB_REF.startsWith("refs/tags/v")) {
+            const tag = process.env.GITHUB_REF_NAME.slice(1);
+            if (tag !== pkg) {
+              throw new Error(`Tag v${tag} does not match package version ${pkg}`);
             }
-            if (process.env.GITHUB_REF.startsWith("refs/tags/v")) {
-              const tag = process.env.GITHUB_REF_NAME.slice(1);
-              if (tag !== pkg) {
-                throw new Error(`Tag v${tag} does not match package version ${pkg}`);
-              }
-            }
-            fs.appendFileSync(process.env.GITHUB_OUTPUT, `version=${pkg}\n`);
-          '
+          }
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `version=${pkg}\n`);
+          EOF
       - run: npm ci
       - run: npm run check
       - run: npm test
@@ -67,7 +71,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-          cache: npm
+          package-manager-cache: false
       - run: npm ci
       - run: npm run package:mac
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -87,7 +91,7 @@ jobs:
           - os: windows-latest
             bundles: msi,nsis
             artifact: tauri-windows
-          - os: ubuntu-22.04
+          - os: ubuntu-24.04
             bundles: appimage,deb
             artifact: tauri-linux
     runs-on: ${{ matrix.os }}
@@ -99,11 +103,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-          cache: npm
+          package-manager-cache: false
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
-      - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          workspaces: src-tauri -> target
       - name: Install Linux WebKitGTK dependencies
         if: runner.os == 'Linux'
         run: |
@@ -112,12 +113,16 @@ jobs:
       - run: npm ci
       - name: Build Tauri desktop packages
         shell: bash
-        run: npm run tauri:build -- --bundles "${{ matrix.bundles }}"
+        env:
+          BUNDLES: ${{ matrix.bundles }}
+        run: npm run tauri:build -- --bundles "${BUNDLES}"
       - name: Verify expected Tauri bundles exist
         shell: bash
+        env:
+          RUNNER_OS_NAME: ${{ runner.os }}
         run: |
           shopt -s nullglob
-          if [ "${{ runner.os }}" = "Windows" ]; then
+          if [ "${RUNNER_OS_NAME}" = "Windows" ]; then
             msi=(src-tauri/target/release/bundle/msi/*.msi)
             nsis=(src-tauri/target/release/bundle/nsis/*-setup.exe)
             [ "${#msi[@]}" -gt 0 ] || { echo "Missing .msi installer" >&2; exit 1; }
@@ -145,6 +150,8 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     outputs:
       dmg_sha256: ${{ steps.checksums.outputs.dmg_sha256 }}
       version: ${{ needs.verify-and-offline.outputs.version }}
@@ -155,28 +162,36 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
+          package-manager-cache: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: downloaded
-      - name: Collect assets and generate checksums
+      - name: Collect assets, validate cask, and generate checksums
         id: checksums
         env:
           VERSION: ${{ needs.verify-and-offline.outputs.version }}
         run: |
+          set -euo pipefail
           mkdir -p release-assets
           find downloaded -type f -exec cp {} release-assets/ \;
           DMG_SHA=$(sha256sum release-assets/Rangierplatz-macOS-universal.dmg | awk '{print $1}')
           echo "dmg_sha256=$DMG_SHA" >> "$GITHUB_OUTPUT"
           node scripts/render-cask.mjs --version "$VERSION" --sha256 "$DMG_SHA" --out release-assets/rangierplatz.rb
+          ruby -c release-assets/rangierplatz.rb
           (cd release-assets && sha256sum -- * | sort -k2) > SHA256SUMS.txt
           mv SHA256SUMS.txt release-assets/SHA256SUMS.txt
           ls -lh release-assets/
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: "release-assets/*"
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
           VERSION: ${{ needs.verify-and-offline.outputs.version }}
         run: |
+          set -euo pipefail
           cat > release-notes.md <<'EOF'
           ## Rangierplatz v__VERSION__
 
@@ -226,31 +241,49 @@ jobs:
         with:
           path: source
           persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: steps.check.outputs.enabled == 'true'
-        with:
-          repository: NicolasSchuler/homebrew-tap
-          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
-          path: tap
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: steps.check.outputs.enabled == 'true'
         with:
           node-version: 24
-      - name: Update Casks/rangierplatz.rb in homebrew-tap
+          package-manager-cache: false
+      - name: Open Homebrew tap PR for Casks/rangierplatz.rb
         if: steps.check.outputs.enabled == 'true'
         env:
+          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          GIT_CONFIG_COUNT: "2"
+          GIT_CONFIG_KEY_0: credential.https://github.com.helper
+          GIT_CONFIG_VALUE_0: ""
+          GIT_CONFIG_KEY_1: credential.https://github.com.helper
+          GIT_CONFIG_VALUE_1: "!gh auth git-credential"
           VERSION: ${{ needs.publish.outputs.version }}
           DMG_SHA: ${{ needs.publish.outputs.dmg_sha256 }}
         run: |
-          mkdir -p tap/Casks
-          node source/scripts/render-cask.mjs --version "$VERSION" --sha256 "$DMG_SHA" --out tap/Casks/rangierplatz.rb
-          cd tap
-          if git diff --quiet && [ -z "$(git ls-files --others --exclude-standard)" ]; then
+          set -euo pipefail
+          tap_dir="$(mktemp -d)"
+          trap 'rm -rf "${tap_dir}"' EXIT
+          git clone --depth 1 --branch main "https://github.com/NicolasSchuler/homebrew-tap.git" "${tap_dir}"
+          mkdir -p "${tap_dir}/Casks"
+          node source/scripts/render-cask.mjs --version "$VERSION" --sha256 "$DMG_SHA" --out "${tap_dir}/Casks/rangierplatz.rb"
+          ruby -c "${tap_dir}/Casks/rangierplatz.rb"
+          cd "${tap_dir}"
+          if git diff --quiet -- Casks/rangierplatz.rb && git ls-files --error-unmatch Casks/rangierplatz.rb >/dev/null 2>&1; then
             echo "Cask is already up to date."
             exit 0
           fi
+          branch="rangierplatz-v${VERSION}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --depth 1 origin "refs/heads/${branch}:refs/remotes/origin/${branch}" 2>/dev/null || true
+          git checkout -B "$branch"
           git add Casks/rangierplatz.rb
-          git commit -m "Update rangierplatz cask to ${VERSION}"
-          git push
+          git commit -m "rangierplatz ${VERSION}"
+          git push --force-with-lease origin "$branch"
+          open_prs="$(gh pr list --repo NicolasSchuler/homebrew-tap --head "$branch" --state open --json number --jq 'length')"
+          if [ "$open_prs" = "0" ]; then
+            gh pr create \
+              --repo NicolasSchuler/homebrew-tap \
+              --base main \
+              --head "$branch" \
+              --title "rangierplatz ${VERSION}" \
+              --body "Automated Homebrew cask update for Rangierplatz v${VERSION}."
+          fi
