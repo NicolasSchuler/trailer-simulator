@@ -142,12 +142,16 @@ test("instructor braking ignores a held analogue brake until it is released and 
 });
 
 test("the same lower-screen drag steers in the cockpit and looks around at the window", () => {
-	const { input, drag, scroll } = controls();
+	const { input, pointer, drag, scroll } = controls();
 	let window = false;
 	input.canSteerFromView = () => !window;
-	drag();
+	pointer("pointerdown", 600);
+	pointer("pointermove", 750, 640);
 	assert.equal(input.command().steerTo, Math.PI / 2 / steeringRatio);
 	assert.equal(input.look().yaw, 0);
+	pointer("pointerup", 750, 640);
+	// Releasing a rim drag clears steerTo so the wheel holds at rest and unwinds when rolling.
+	assert.equal(input.command().steerTo, undefined);
 	window = true;
 	drag();
 	scroll();
@@ -203,7 +207,7 @@ test("a wheel drag cannot resume after switching away from the driving view", ()
 });
 
 test("pointer steering takes over after a controller disconnects or while a stick is held", () => {
-	const { input, drag, scroll } = controls();
+	const { input, pointer, scroll } = controls();
 	input.pad = controller({ axes: [0.75], buttons: [] });
 	assert.ok((input.command().steerTo ?? 0) > 0);
 	input.pad = controller();
@@ -212,14 +216,57 @@ test("pointer steering takes over after a controller disconnects or while a stic
 	assert.equal(input.command().steerTo, 200 * rad * 0.038);
 	input.pad = controller({ axes: [-0.75], buttons: [] });
 	assert.ok((input.command().steerTo ?? 0) < 0);
-	drag();
+	pointer("pointerdown", 600);
+	pointer("pointermove", 750, 640);
 	assert.equal(input.command().steerTo, Math.PI / 2 / steeringRatio);
+	pointer("lostpointercapture", 750, 640);
+	assert.equal(input.command().steerTo, undefined);
 	input.pad.steer = 0;
-	assert.equal(input.command().steerTo, Math.PI / 2 / steeringRatio);
+	assert.equal(input.command().steerTo, undefined);
 	input.pad.steer = -0.5;
 	assert.ok((input.command().steerTo ?? 0) < 0);
 	input.pad.steer = 0;
 	assert.equal(input.command().steerTo, 0);
+});
+
+test("releasing a pointer rim drag lets rolling self-centring unwind and physical wheels use wheel source and rotation", (t) => {
+	const { input, pointer } = controls();
+	const rack = new Steering();
+	input.getSteering = () => rack.angle;
+	pointer("pointerdown", 600);
+	pointer("pointermove", 750, 640);
+	for (let i = 0; i < 15; i++) rack.step(input.command(), 0, 0);
+	const dragged = rack.angle;
+	assert.ok(Math.abs(dragged - Math.PI / 2 / steeringRatio) < 1e-4);
+	pointer("pointerup", 750, 640);
+	assert.equal(input.command().steerTo, undefined);
+	// Holds at rest, then unwinds while rolling forward.
+	for (let i = 0; i < 60; i++) rack.step(input.command(), 0, 0);
+	assert.equal(rack.angle, dragged);
+	for (let i = 0; i < 120; i++) rack.step(input.command(), 2, 0);
+	assert.ok(rack.angle < dragged * 0.8);
+
+	// Mapped hardware wheel uses source: "wheel" and 1:1 rotation range.
+	const pad = mockGamepad(t);
+	input.wheel = {
+		index: 0,
+		rotation: 900,
+		steer: { axis: 0, rest: 0, end: 1 },
+	};
+	pad.axes[0] = 0;
+	input.poll();
+	// 20% of ±450° (accounting for 0.8% deadzone) = 90° rim angle = 6° road angle.
+	pad.axes[0] = 0.008 + 0.992 * 0.2;
+	input.poll();
+	const cmd = input.command();
+	assert.equal(cmd.source, "wheel");
+	assert.ok(Math.abs((cmd.steerTo ?? 0) - (90 * rad) / steeringRatio) < 1e-6);
+	pad.axes[0] = 1;
+	input.poll();
+	assert.ok(
+		Math.abs((input.command().steerTo ?? 0) - (450 * rad) / steeringRatio) <
+			1e-6,
+	);
 });
 
 test("a keyboard driver can check both directions from the stop line and move off", () => {

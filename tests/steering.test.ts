@@ -95,6 +95,32 @@ test("stick, centre key and pointer follow bounded angle targets without crossin
 	}
 });
 
+test("physical wheel tracks angle targets directly in one step and forward caster unwinds naturally above creep", () => {
+	const wheel = new Steering();
+	wheel.reset(-lock);
+	const target = 18 * rad;
+	const next = wheel.step({ ...idle, steerTo: target, source: "wheel" }, 0, 0);
+	assert.equal(next, target);
+	assert.equal(wheel.angle, target);
+	wheel.step({ ...idle, steerTo: target, source: "wheel" }, 0, 0);
+	assert.equal(wheel.rate, 0);
+	// Clamps out-of-range hardware targets to physical lock.
+	assert.equal(
+		wheel.step({ ...idle, steerTo: 2 * lock, source: "wheel" }, 0, 0),
+		lock,
+	);
+	// Stationary hold stays exact; 8.5 km/h forward travel unwinds most lock within ~4-5 m.
+	const held = wheel.copy();
+	run(held, 2, idle, 0);
+	assert.equal(held.angle, lock);
+	const fast = wheel.copy();
+	run(fast, 5 / 2.36, idle, 2.36);
+	assert.ok(fast.angle < 0.4 * lock && fast.angle > 0.15 * lock);
+	const rev = wheel.copy();
+	run(rev, 5 / 2.36, idle, -1.08);
+	assert.ok(rev.angle > 0.9 * lock);
+});
+
 test("restoring a steering snapshot preserves take-up, while a reset cancels it", () => {
 	const wheel = new Steering();
 	run(wheel, 0.15, right);

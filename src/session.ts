@@ -45,7 +45,7 @@ export interface Command {
 	slow: boolean;
 	turn: number;
 	steerTo?: number;
-	source?: "pointer" | "stick" | "centre";
+	source?: "pointer" | "stick" | "centre" | "wheel";
 }
 interface Snapshot {
 	elapsed: number;
@@ -122,6 +122,7 @@ export class Session {
 	blockedDirection = 0;
 	strikes = 0;
 	attached = true;
+	couplingProgress = 1;
 	watching = false;
 	playhead = 0;
 	playing = false;
@@ -247,6 +248,20 @@ export class Session {
 	}
 	get parked() {
 		return this.attached ? axle(this.pose, this.d) : this.route.target;
+	}
+	// Smoothly ease the trailer onto the tow ball over 0.4 s after coupling.
+	get trailerPose() {
+		if (!this.attached) return this.route.target;
+		const coupled = axle(this.pose, this.d);
+		if (this.couplingProgress >= 1) return coupled;
+		const u = clamp(this.couplingProgress, 0, 1);
+		const t = u * u * (3 - 2 * u);
+		const start = this.route.target;
+		return {
+			x: start.x + (coupled.x - start.x) * t,
+			z: start.z + (coupled.z - start.z) * t,
+			yaw: start.yaw + angle(coupled.yaw - start.yaw) * t,
+		};
 	}
 	get nearHitch() {
 		return (
@@ -387,16 +402,19 @@ export class Session {
 				this.procedure.feedback = "Check the sequence and try again.";
 			return;
 		}
-		if (this.procedure.done.has("Engage coupling")) {
+		if (!this.attached && this.procedure.done.has("Engage coupling")) {
 			this.attached = true;
+			this.couplingProgress = 0;
 			this.pose = { ...this.pose, trailer: this.route.target.yaw };
 		}
 		if (!this.procedure.complete) return;
 		this.rigWork = false;
 		if (this.course === "uncouple") {
 			this.attached = false;
+			this.couplingProgress = 1;
 			this.outcome = "Trailer disconnected";
 		} else {
+			this.couplingProgress = 1;
 			this.brakeTest = true;
 			this.dynamics.pauseDrive();
 			this.direction = 1;
@@ -426,6 +444,8 @@ export class Session {
 	tick(c: Command) {
 		if (this.outcome) return this.settle();
 		if (!this.watching) this.elapsed += dt;
+		if (this.couplingProgress < 1)
+			this.couplingProgress = Math.min(1, this.couplingProgress + dt / 0.4);
 		if (this.rigWork || this.inspecting) return;
 		if (this.instructorBrake) {
 			if (c.brake || c.pedal) this.instructorBrake = false;
@@ -491,7 +511,15 @@ export class Session {
 						? 1
 						: 0;
 			const intent = Math.sign(c.pedal) || (c.brake ? 0 : gearDirection);
-			if (intent === this.blockedDirection) {
+			let isBlocked = intent === this.blockedDirection;
+			if (this.contact === "Hitch angle limit" && intent) {
+				const probe = advance(this.pose, this.steer, intent * 0.005, this.d);
+				const probeBend = Math.abs(angle(probe.trailer - probe.yaw));
+				isBlocked =
+					probeBend >= Math.abs(this.bend) - 1e-9 &&
+					this.contactAt(probe) === "Hitch angle limit";
+			}
+			if (isBlocked) {
 				this.dynamics.step(
 					0,
 					{ ...c, pedal: 0, brake: true },

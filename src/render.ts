@@ -18,7 +18,6 @@ import { parkedCars, type Traffic } from "./parking.ts";
 import type { Setup } from "./preferences.ts";
 import type { Dimensions } from "./rig.ts";
 import {
-	axle,
 	ball,
 	carTyreRadius,
 	offset,
@@ -385,7 +384,7 @@ export class Renderer {
 			this.canvas.shadowMap.needsUpdate = true;
 			this.hadActors = actors.length > 0;
 		}
-		const a = state.attached ? axle(p, this.d) : this.route.target;
+		const a = state.trailerPose;
 		const { tractor, boxTrailer, carBody, trailerBody, bonnet } = this.cars;
 		tractor.position.set(p.x, 0, p.z);
 		tractor.rotation.y = -p.yaw;

@@ -73,6 +73,11 @@ export class Dynamics extends Gearbox {
 	private rollRate = 0;
 	private trailerVerticalRate = 0;
 	private trailerRollRate = 0;
+	private eqHeave = 0;
+	private eqPitch = 0;
+	private eqRoll = 0;
+	private eqTrailerHeave = 0;
+	private eqTrailerRoll = 0;
 
 	// Continue rendering the brief suspension and engine run-down at rest.
 	get active() {
@@ -80,15 +85,12 @@ export class Dynamics extends Gearbox {
 			(!this.stalled && Math.abs(this.rpm - idle) > 0.5) ||
 			this.load > 0.001 ||
 			this.roughness > 0.001 ||
-			(this.noseWeight === 0.05 &&
-				this.offset === 0 &&
-				this.grade === 0 &&
-				Math.abs(this.heave) +
-					Math.abs(this.pitch) +
-					Math.abs(this.roll) +
-					Math.abs(this.trailerHeave) +
-					Math.abs(this.trailerRoll) >
-					0.00003) ||
+			Math.abs(this.heave - this.eqHeave) +
+				Math.abs(this.pitch - this.eqPitch) +
+				Math.abs(this.roll - this.eqRoll) +
+				Math.abs(this.trailerHeave - this.eqTrailerHeave) +
+				Math.abs(this.trailerRoll - this.eqTrailerRoll) >
+				0.00003 ||
 			Math.abs(this.verticalRate) +
 				Math.abs(this.pitchRate) +
 				Math.abs(this.rollRate) +
@@ -164,10 +166,12 @@ export class Dynamics extends Gearbox {
 		const defaults = trailerProfiles[d.trailerType ?? "box"].d;
 		const carMass = d.carMass ?? defaults.carMass;
 		const trailerMass = attached ? (d.mass ?? defaults.mass) : 0;
-		const tongue = trailerMass * (this.noseWeight - 0.05);
+		const tongue = trailerMass * this.noseWeight;
 		const slope = Math.sin(Math.atan(this.grade / 100));
 		const climbing = gravity * slope * Math.cos(this.heading);
 		const trailerClimbing = gravity * slope * Math.cos(this.heading + bend);
+		const crossSlope = -gravity * slope * Math.sin(this.heading);
+		const trailerCrossSlope = -gravity * slope * Math.sin(this.heading + bend);
 		const gradeForce =
 			carMass * climbing + trailerMass * trailerClimbing * ratio;
 		const braked = attached && (d.braked ?? defaults.braked);
@@ -181,14 +185,31 @@ export class Dynamics extends Gearbox {
 			trailerMass *
 				((ratio - this.offset * boxTurn) ** 2 +
 					(boxYawRadius * boxTurn) ** 2 +
-					((this.noseWeight - 0.05) * d.drawbar * boxTurn) ** 2);
+					(this.noseWeight * d.drawbar * boxTurn) ** 2);
+		const ratioDeriv = -Math.sin(bend) - d.overhang * k * Math.cos(bend);
+		const turnDeriv = -ratio / d.drawbar;
+		const massDeriv =
+			2 *
+			trailerMass *
+			((ratio - this.offset * boxTurn) *
+				(ratioDeriv - this.offset * turnDeriv) +
+				boxYawRadius ** 2 * boxTurn * turnDeriv +
+				(this.noseWeight * d.drawbar) ** 2 * boxTurn * turnDeriv);
+		// Nonholonomic kinetic-energy coupling: 1/2 (dM_eff/ds) v^2 resists
+		// acceleration as straightening raises the trailer's reflected inertia.
+		const inertialForce = 0.5 * massDeriv * (boxTurn - k) * speed * speed;
 		const grip = clamp(this.grip, 0.35, 1);
 		const friction = 0.81 * grip;
 		// A balanced tandem has one effective steering centre. The two
 		// axles scrub in opposite directions during a turn. Project the work
 		// lost to scrub back onto the tow car's direction of travel.
-		const slip = Math.abs(axleOffset(d) * boxTurn);
-		const scrub = trailerMass * gravity * slip * Math.min(friction, 2.4 * slip);
+		const tandemSpeed = Math.abs(axleOffset(d) * boxTurn);
+		const slipAngle = tandemSpeed / Math.max(0.25, Math.abs(ratio));
+		const scrub =
+			(trailerMass - tongue) *
+			gravity *
+			tandemSpeed *
+			Math.min(friction, 9 * slipAngle);
 		const resistance = 1 + 0.12 * (this.texture - 1);
 		const boxDrag = (trailerMass - tongue) * gravity * 0.016 * resistance;
 		const rolling =
@@ -202,6 +223,31 @@ export class Dynamics extends Gearbox {
 		const frontLoad =
 			0.55 * carMass * gravity - (tongue * gravity * d.overhang) / d.wheelbase;
 		const driveLimit = Math.max(0, friction * frontLoad);
+		const carMaxBrakeForce = carMass * brakingDeceleration * 1.06;
+		const brakeAdhesion = Math.min(
+			friction * gravity,
+			(brakingDeceleration - 0.013 * gravity) * grip,
+		);
+		const carBrakeLimit = brakeAdhesion * (carMass + tongue);
+		const trailerBrakeLimit =
+			Math.min(friction * gravity, brakingDeceleration * 1.2 * grip) *
+			(trailerMass - tongue);
+		const applyOverrun = (unbrakedAccel: number) => {
+			const unbrakedReaction =
+				trailerMass * (unbrakedAccel * ratio + trailerClimbing) +
+				Math.sign(speed * ratio) * boxDrag;
+			const overrunGain = 24;
+			const overrunThreshold = 80;
+			const demand = Math.min(
+				trailerBrakeLimit,
+				(overrunGain * Math.max(0, -unbrakedReaction - overrunThreshold)) /
+					(1 + overrunGain * (carMass / effectiveMass) * ratio * ratio),
+			);
+			this.overrun =
+				braked && speed * ratio > 0
+					? this.overrun + ((demand - this.overrun) * dt) / 0.1
+					: 0;
+		};
 		let next = speed;
 
 		if (this.gear) {
@@ -213,94 +259,88 @@ export class Dynamics extends Gearbox {
 				gradeForce,
 				rolling,
 			);
-			this.traction = Math.abs(power);
+			const driveDir =
+				this.gear === "R"
+					? -1
+					: this.gear === "D" || this.gear === "1" || this.gear === "2"
+						? 1
+						: 0;
+			// Only positive driving work loads the engine; engine braking does not.
+			this.traction = Math.max(0, power * driveDir);
 			const service = cmd.brake ? clamp(cmd.brakePedal ?? 1, 0, 1) : 0;
-			const rate = brakingDeceleration * grip * service;
-			const demand = Math.min(
-				friction * (trailerMass - tongue) * gravity,
-				Math.max(0, trailerMass * rate * ratio - boxDrag) * 0.82,
-			);
-			this.overrun =
-				braked && speed > 0
-					? this.overrun + ((demand - this.overrun) * dt) / 0.1
-					: 0;
-			const carBrake = Math.min(
-				friction * (carMass + tongue) * gravity,
-				Math.max(0, rate * effectiveMass - this.overrun * ratio),
-			);
+			const carBrake = Math.min(service * carMaxBrakeForce, carBrakeLimit);
 			const stalledResistance =
 				this.stalled && this.gear !== "N" ? 2000 * (1 - this.clutch) : 0;
+			let holdBrake = 0;
+			if (this.transmission === "automatic") {
+				if (!driveDir) {
+					this.hillHold = 0;
+				} else if (speed === 0 && (cmd.brake || this.parkingBrake)) {
+					this.hillHold = 1.8;
+				} else if (speed * driveDir > 0.01) {
+					this.hillHold = 0;
+				} else if (this.hillHold > 0 && speed * driveDir >= 0) {
+					this.hillHold = Math.max(0, this.hillHold - dt);
+					const holdFraction = clamp(this.hillHold / 0.35, 0, 1);
+					const opposing = driveDir * gradeForce - power * driveDir;
+					if (opposing > 0)
+						holdBrake = Math.min(carBrakeLimit, holdFraction * opposing);
+				}
+			}
 			// Static friction must hold at rest without reversing the rig.
 			// In neutral, hills can overcome it and the wheels roll freely.
-			const free = speed + (dt * (power - gradeForce)) / effectiveMass;
-			const drag =
-				rolling + this.overrun * ratio + carBrake + stalledResistance;
-			// A shift from second into neutral must not instantly remove speed.
-			const maximum = Math.max(Math.abs(speed), this.gear === "2" ? 3.8 : 2.36);
+			const free =
+				speed + (dt * (power - gradeForce - inertialForce)) / effectiveMass;
+			const baseDrag = rolling + carBrake + stalledResistance + holdBrake;
+			const unbrakedNext =
+				this.gear === "P" || this.parkingBrake
+					? 0
+					: towards(free, 0, (dt * baseDrag) / effectiveMass);
+			applyOverrun((unbrakedNext - speed) / dt);
+			const drag = baseDrag + this.overrun * Math.abs(ratio);
 			next =
 				this.gear === "P" || this.parkingBrake
 					? 0
-					: clamp(
-							towards(free, 0, (dt * drag) / effectiveMass),
-							-maximum,
-							maximum,
-						);
+					: towards(free, 0, (dt * drag) / effectiveMass);
 			if (
 				this.transmission === "automatic" &&
-				(this.gear === "D" || this.gear === "R") &&
-				pedal
+				next === 0 &&
+				(cmd.brake || this.parkingBrake) &&
+				driveDir
 			) {
-				const direction = this.gear === "D" ? 1 : -1;
-				// Retain the brake on a hill start until the converter can
-				// carry the load, within the available tyre force.
-				if (
-					speed * direction >= 0 &&
-					next * direction < 0 &&
-					direction * gradeForce + rolling <= driveLimit
-				)
-					next = 0;
+				this.hillHold = 1.8;
+			}
+			if (this.transmission === "automatic" && driveDir && pedal) {
 				// Prevent converter lag causing overspeed downhill. Engaging
 				// the limiter on the move must still decelerate gradually.
-				const limit = cmd.slow ? 0.42 : direction < 0 ? 1.08 : 2.36;
-				const permitted = Math.max(limit, speed * direction - 1.55 * dt);
-				if (next * direction > permitted) next = direction * permitted;
+				const limit = cmd.slow ? 0.42 : driveDir < 0 ? 1.08 : 2.36;
+				const permitted = Math.max(limit, speed * driveDir - 1.55 * dt);
+				if (next * driveDir > permitted) next = driveDir * permitted;
 			}
 		} else if (stop || !pedal || margin < 0 || this.parkingBrake) {
 			this.traction = 0;
+			this.driveLoad = 0;
 			// A direction change first brakes to a true stop. Releasing
 			// the drive key retains a gentler parking-speed automatic brake.
-			// A lower grip budget limits firm braking. Gentle automatic
-			// braking on lift-off is unchanged until it meets that limit.
-			const limit = brakingDeceleration * grip;
-			const rate = stop
-				? limit * clamp(cmd.brakePedal ?? 1, 0, 1)
-				: Math.min(limit, !pedal ? 1.85 : 1.55);
-			// Forward compression builds the trailer's overrun brake with a
-			// delay. The reverse release leaves the braking to the car.
-			const demand = Math.min(
-				friction * (trailerMass - tongue) * gravity,
-				0.82 * Math.max(0, trailerMass * rate * ratio - boxDrag),
-			);
-			this.overrun =
-				braked && speed > 0
-					? this.overrun + ((demand - this.overrun) * dt) / 0.1
-					: 0;
-			// The driver modulates the tow car's brake to maintain the
-			// requested deceleration, limited by available tyre force.
-			const passive = rolling + this.overrun * ratio;
-			const carBrake = clamp(
-				rate * effectiveMass - passive,
-				0,
-				friction * (carMass + tongue) * gravity,
-			);
-			next = towards(
-				speed,
-				stop ? 0 : target,
-				(dt * Math.max(0, carBrake + passive + Math.sign(speed) * gradeForce)) /
-					effectiveMass,
-			);
+			// Service braking scales pedal effort to tow-car brake force and
+			// clamps at tyre adhesion rather than pre-scaling light pedals.
+			const service =
+				stop || this.parkingBrake
+					? this.parkingBrake
+						? 1
+						: clamp(cmd.brakePedal ?? 1, 0, 1)
+					: (!pedal ? 1.85 : 1.55) / brakingDeceleration;
+			const carBrake = Math.min(service * carMaxBrakeForce, carBrakeLimit);
+			const free = speed - (dt * (gradeForce + inertialForce)) / effectiveMass;
+			const goal = stop || this.parkingBrake ? 0 : target;
+			const baseDrag = rolling + carBrake;
+			const unbrakedNext = towards(free, goal, (dt * baseDrag) / effectiveMass);
+			applyOverrun((unbrakedNext - speed) / dt);
+			const drag = baseDrag + this.overrun * Math.abs(ratio);
+			next = towards(free, goal, (dt * drag) / effectiveMass);
 		} else {
 			this.overrun = 0;
+			this.driveLoad = 0;
 			// Clutch take-up and a soft approach to the manoeuvring speed
 			// governor. A given tractive force accelerates the solo car sooner.
 			// Estimate 55% of the car's normal load on the driven wheels.
@@ -322,14 +362,18 @@ export class Dynamics extends Gearbox {
 			this.traction += ((demand - this.traction) * dt) / 0.1;
 			this.traction = Math.min(this.traction, driveLimit);
 			const a =
-				Math.max(0, this.traction - rolling - Math.sign(pedal) * gradeForce) /
-				effectiveMass;
+				Math.max(
+					0,
+					this.traction -
+						rolling -
+						Math.sign(pedal) * (gradeForce + inertialForce),
+				) / effectiveMass;
 			next = towards(speed, target, dt * a);
 		}
 
 		const v = (speed + next) / 2;
 		this.longitudinal = (next - speed) / dt;
-		this.lateral = v * v * k;
+		this.lateral = v * v * k + crossSlope;
 		// Differentiate the projected hitch speed with respect to both bend
 		// and curvature. A fresh pose establishes its own steering baseline.
 		const curvatureRate = (k - (this.previousCurvature ?? k)) / dt;
@@ -348,7 +392,7 @@ export class Dynamics extends Gearbox {
 		this.hitchForce = reaction + this.overrun;
 		const requestedLoad = Math.min(
 			1,
-			Math.max(this.throttle, this.traction / launchForce),
+			Math.max(this.gear ? this.driveLoad : 0, this.traction / launchForce),
 		);
 		this.load += ((requestedLoad - this.load) * dt) / 0.085;
 		const geared =
@@ -363,7 +407,7 @@ export class Dynamics extends Gearbox {
 			d,
 			trailerMass,
 			trailerAcceleration,
-			v * v * ratio * boxTurn,
+			v * v * ratio * boxTurn + trailerCrossSlope,
 		);
 		return next;
 	}
@@ -402,7 +446,7 @@ export class Dynamics extends Gearbox {
 			(trailerMass * trailerAcceleration * centreHeight -
 				this.hitchForce * ballHeight) /
 				d.drawbar -
-			trailerMass * gravity * (this.noseWeight - 0.05);
+			trailerMass * gravity * this.noseWeight;
 		const transfer =
 			(carMass * this.longitudinal * 0.54 +
 				this.hitchForce * ballHeight -
@@ -412,6 +456,9 @@ export class Dynamics extends Gearbox {
 		const nose = frontHeight + transfer / 57000;
 		const pitch = (nose - rear) / d.wheelbase;
 		const roll = surfaceRoll + (carMass * this.lateral * 0.54) / 105000;
+		this.eqHeave = rear;
+		this.eqPitch = pitch;
+		this.eqRoll = roll;
 		this.verticalRate = springRate(
 			this.heave,
 			this.verticalRate,
@@ -428,6 +475,7 @@ export class Dynamics extends Gearbox {
 		if (!trailerMass) {
 			this.trailerHeave = this.trailerPitch = this.trailerRoll = 0;
 			this.trailerVerticalRate = this.trailerRollRate = 0;
+			this.eqTrailerHeave = this.eqTrailerRoll = 0;
 			return;
 		}
 		const axle = back - d.overhang - d.drawbar;
@@ -443,6 +491,8 @@ export class Dynamics extends Gearbox {
 			(right - left) / (2 * trailerHalfTrack(d)) +
 			(trailerMass * (trailerLateral * centreHeight - this.offset * gravity)) /
 				87000;
+		this.eqTrailerHeave = boxHeight;
+		this.eqTrailerRoll = boxRoll;
 		this.trailerVerticalRate = springRate(
 			this.trailerHeave,
 			this.trailerVerticalRate,

@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Dynamics } from "../src/dynamics.ts";
 import { Input } from "../src/input.ts";
-import { dt, lock, standard } from "../src/rig.ts";
+import { trailerProfiles } from "../src/profile.ts";
+import { dt, lock, rad, standard } from "../src/rig.ts";
 import { type Command, Session } from "../src/session.ts";
 import { Steering } from "../src/steering.ts";
 import { Feedback, learn, read, wheelAxes } from "../src/wheel.ts";
@@ -60,7 +61,7 @@ test("creep retains hill-start force uphill and limits downhill speed in both di
 		}
 	}
 });
-test("manual bite without throttle stalls, restart requires clutch and a powered takeoff does not stall", () => {
+test("manual creeps on level idle bite, stalls against brake or steep uphill, and restarts with clutch", () => {
 	for (const slot of [2, 3]) {
 		const d = new Dynamics();
 		d.setupTransmission("manual");
@@ -68,21 +69,127 @@ test("manual bite without throttle stalls, restart requires clutch and a powered
 		assert.match(d.select(slot, 0, false, false), /clutch/);
 		d.select(slot, 0, false, true);
 		d.select(5, 0, false, false);
-		const v = run(d, 0, rest, 2);
-		assert.equal(v, 0);
-		assert.ok(d.stalled);
-		assert.equal(d.rpm, 0);
-		assert.equal(run(d, 0, gas, 1), 0);
-		assert.match(d.restart(0, false), /Shift/);
-		d.restart(0, true);
-		run(d, 0, hold, 0.5);
-		assert.ok(Math.abs(d.rpm - 820) < 1e-8);
+		const creep = run(d, 0, rest, 3);
 		assert.equal(d.stalled, false);
-		const speed = run(d, 0, gas, 1.8);
+		assert.ok(creep * (slot === 2 ? -1 : 1) > 0.8);
+		assert.ok(d.rpm > 650 && d.rpm < 950);
+
+		// Releasing the clutch against the brake without throttle stalls.
+		const held = new Dynamics();
+		held.setupTransmission("manual");
+		held.select(slot, 0, false, true);
+		held.select(5, 0, false, false);
+		assert.equal(run(held, 0, stop, 2.5), 0);
+		assert.ok(held.stalled);
+		assert.equal(held.rpm, 0);
+		assert.equal(run(held, 0, gas, 1), 0);
+		assert.match(held.restart(0, false), /Shift/);
+		held.restart(0, true);
+		run(held, 0, hold, 0.5);
+		assert.ok(Math.abs(held.rpm - 820) < 1e-8);
+		assert.equal(held.stalled, false);
+		const speed = run(held, 0, gas, 1.8);
 		assert.ok(speed * (slot === 2 ? -1 : 1) > 1.5);
-		assert.equal(run(d, speed, hold, 1), 0);
-		assert.equal(d.stalled, false);
+		assert.equal(run(held, speed, hold, 1), 0);
+		assert.equal(held.stalled, false);
 	}
+	// Releasing the clutch on a +8% uphill without throttle also stalls.
+	const hill = new Dynamics();
+	hill.setupTransmission("manual");
+	hill.grade = 8;
+	hill.select(3, 0, false, true);
+	hill.select(5, 0, false, false);
+	run(hill, 0, rest, 2.5);
+	assert.ok(hill.stalled);
+});
+
+test("automatic coasting avoids phantom braking, matches N braking, stays idle in N, and holds briefly on hills", () => {
+	const d = new Dynamics();
+	d.setupTransmission("automatic");
+	d.select(4, 0, true, false);
+	let v = run(d, 0, gas, 4);
+	assert.ok(v > 2.3);
+	let maxDecel = 0;
+	for (let i = 0; i < 1 / dt; i++) {
+		v = d.step(v, rest, 0, 0, standard, true);
+		if (i > 0.2 / dt) maxDecel = Math.max(maxDecel, -d.longitudinal);
+	}
+	assert.ok(maxDecel < 0.35, `coasting decel ${maxDecel}`);
+	assert.ok(d.load < 0.1, `coasting load ${d.load}`);
+
+	// Full-brake stopping distance in Automatic D matches Manual Neutral within 5%.
+	function brakeDistance(mode: "automatic" | "manual", slot: number) {
+		const m = new Dynamics();
+		m.setupTransmission(mode);
+		if (mode === "manual") m.select(5, 0, true, true);
+		m.select(slot, 0, true, true);
+		let sp = 2.36;
+		let dist = 0;
+		for (let i = 0; i < 3 / dt && sp > 0; i++) {
+			const next = m.step(sp, stop, 0, 0, standard, true);
+			dist += ((sp + next) * dt) / 2;
+			sp = next;
+		}
+		return dist;
+	}
+	const inDrive = brakeDistance("automatic", 4);
+	const inNeutral = brakeDistance("manual", 1);
+	assert.ok(Math.abs(inDrive - inNeutral) / inNeutral < 0.05);
+
+	// Downhill coasting in Neutral keeps rpm within 1 rpm of idle and is not clipped at 2.36 m/s.
+	const coast = new Dynamics();
+	coast.setupTransmission("automatic");
+	coast.grade = -8;
+	coast.select(3, 0, true, false);
+	const coastSpeed = run(coast, 0, rest, 5);
+	assert.ok(coastSpeed > 2.6);
+	assert.ok(Math.abs(coast.rpm - 820) < 1);
+
+	// Automatic hill-hold holds briefly at pedal = 0 after brake release, then releases smoothly.
+	const hill = new Dynamics();
+	hill.setupTransmission("automatic");
+	hill.grade = 8;
+	hill.select(4, 0, true, false);
+	const atOneSecond = run(hill, 0, rest, 1);
+	assert.equal(atOneSecond, 0);
+	const afterRelease = run(hill, atOneSecond, rest, 1.5);
+	assert.ok(afterRelease < -0.05);
+});
+
+test("manual top speed settles smoothly without load spikes or rain clutch slip", () => {
+	for (const slot of [3, 4]) {
+		const m = new Dynamics();
+		m.setupTransmission("manual");
+		m.select(slot, 0, false, true);
+		m.select(5, 0, false, false);
+		let v = 0;
+		let prevAcc = 0;
+		let maxAccJump = 0;
+		for (let i = 0; i < 8 / dt; i++) {
+			v = m.step(v, gas, 0, 0, standard, true);
+			if (i > 1 / dt)
+				maxAccJump = Math.max(maxAccJump, Math.abs(m.longitudinal - prevAcc));
+			prevAcc = m.longitudinal;
+		}
+		assert.ok(m.load < 0.3, `slot ${slot} load ${m.load}`);
+		assert.ok(maxAccJump < 0.5, `slot ${slot} acc jump ${maxAccJump}`);
+	}
+	// In rain with clutch fully engaged, engine rpm stays coupled to wheel speed.
+	const wet = new Dynamics();
+	wet.setupTransmission("manual");
+	wet.grip = 0.68;
+	wet.select(3, 0, false, true);
+	wet.select(5, 0, false, false);
+	let v = 0;
+	let maxSlip = 0;
+	for (let i = 0; i < 4 / dt; i++) {
+		v = wet.step(v, gas, 0, 0, standard, true);
+		if (wet.clutch === 0) {
+			const shaftRpm = (v * (16 / 0.329)) / (Math.PI / 30);
+			maxSlip = Math.max(maxSlip, Math.abs(wet.rpm - shaftRpm));
+		}
+	}
+	assert.ok(maxSlip < 5, `wet clutch slip ${maxSlip}`);
 });
 test("manual second gear can be selected in motion and neutral does not clip the coasting speed", () => {
 	const d = new Dynamics();
@@ -133,12 +240,28 @@ test("uneven tracks increase suspension input and shifted loads change ride atti
 		uneven += rough.roughness;
 	}
 	assert.ok(uneven > base * 1.5);
+	const uncoupled = new Dynamics();
+	for (let i = 0; i < 2 / dt; i++)
+		uncoupled.step(0, rest, 0, 0, standard, false);
+	assert.equal(uncoupled.heave, 0);
+	assert.equal(uncoupled.pitch, 0);
+	const sags = [0.02, 0.05, 0.08].map((noseWeight) => {
+		const d = new Dynamics();
+		d.noseWeight = noseWeight;
+		run(d, 0, rest, 2);
+		assert.equal(d.active, false);
+		return { heave: d.heave, pitch: d.pitch };
+	});
+	// Every positive tow-ball load sags the rear and pitches the nose up.
+	assert.ok(sags[2].heave < sags[1].heave && sags[1].heave < sags[0].heave);
+	assert.ok(sags[0].heave < 0);
+	assert.ok(sags[2].pitch > sags[1].pitch && sags[1].pitch > sags[0].pitch);
+	assert.ok(sags[0].pitch > 0);
 	for (const side of [-1, 1]) {
 		const d = new Dynamics();
 		d.noseWeight = 0.05 + side * 0.03;
 		d.offset = side * 0.12;
 		run(d, 0, rest, 2);
-		assert.ok(d.heave * side < 0);
 		assert.ok(d.trailerRoll * side < 0);
 		const pin = d.heave - standard.overhang * Math.sin(d.pitch);
 		assert.ok(
@@ -148,6 +271,32 @@ test("uneven tracks increase suspension input and shifted loads change ride atti
 		);
 		assert.equal(d.active, false);
 	}
+	// Turning 90° across a +8% grade leans car and trailer downhill (right/south).
+	const cross = new Dynamics();
+	cross.grade = 8;
+	cross.heading = Math.PI / 2;
+	run(cross, 0, rest, 2);
+	assert.ok(cross.roll < -0.004 && cross.trailerRoll < -0.004);
+	assert.ok(cross.lateral < -0.7);
+	// Tandem scrub is substantially higher than an identical single-axle trailer in a tight turn.
+	const horse = trailerProfiles.horse.d;
+	const singleAxle = { ...horse, trailerType: "box" as const };
+	const tandemRun = new Dynamics();
+	const singleRun = new Dynamics();
+	let vTandem = 0;
+	let vSingle = 0;
+	for (let i = 0; i < 0.8 / dt; i++) {
+		vTandem = tandemRun.step(vTandem, gas, 25 * rad, 35 * rad, horse, true);
+		vSingle = singleRun.step(
+			vSingle,
+			gas,
+			25 * rad,
+			35 * rad,
+			singleAxle,
+			true,
+		);
+	}
+	assert.ok(vTandem < vSingle * 0.78);
 });
 test("keyboard resistance and centring are independent of calibration and the physical steering limit", () => {
 	const light = new Steering(),

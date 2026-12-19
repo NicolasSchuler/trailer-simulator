@@ -89,7 +89,9 @@ test("setup comparisons use a three-metre reverse and wet grip only changes the 
 		);
 	}
 	const school = referenceRun(trailerProfiles.box.d, 1);
+	const unbraked = referenceRun({ ...trailerProfiles.box.d, braked: false }, 1);
 	assert.equal(school.circle.toFixed(2), "10.86");
-	assert.equal(school.stop.toFixed(2), "0.53");
-	assert.equal(school.tap.toFixed(2), "0.20");
+	assert.equal(school.stop.toFixed(2), "0.58");
+	assert.ok(unbraked.stop > school.stop * 1.3);
+	assert.equal(school.tap.toFixed(2), "0.22");
 });

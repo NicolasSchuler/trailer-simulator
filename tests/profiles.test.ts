@@ -47,6 +47,9 @@ test("available grip changes braking distance for every profile, forwards and in
 	const heavy = trailerProfiles.horse.d;
 	assert.ok(stop({ ...heavy, braked: false }, 1) > stop(heavy, 1));
 	assert.equal(stop({ ...heavy, braked: false }, 1, -1), stop(heavy, 1, -1));
+	const school = trailerProfiles.box.d;
+	assert.ok(stop({ ...school, braked: false }, 1) > stop(school, 1) * 1.3);
+	assert.equal(stop({ ...school, braked: false }, 1, -1), stop(school, 1, -1));
 });
 
 function accelerate(d: Dimensions, bend = 0, grip = 1) {

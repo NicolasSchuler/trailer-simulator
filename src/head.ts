@@ -104,7 +104,8 @@ export class DriverHead {
 	) {
 		const dt = clamp(now - this.lastTime, 0, 0.08);
 		this.lastTime = now;
-		if (speed !== 0 && enabled) this.lastMotion = now;
+		if ((speed !== 0 || Math.abs(lateral) > 0.01) && enabled)
+			this.lastMotion = now;
 		this.settling = enabled && now - this.lastMotion < 0.85;
 		if (!this.settling) {
 			this.side.reset();

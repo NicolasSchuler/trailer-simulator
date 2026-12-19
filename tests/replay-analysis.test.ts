@@ -49,13 +49,16 @@ test("the Follow example and a held wheel give distinct bends after the same two
 	);
 	const held = projectSteering(s, 0),
 		left = projectSteering(s, -275),
-		right = projectSteering(s, 275);
+		right = projectSteering(s, 275),
+		farRight = projectSteering(s, 275, 4);
 	assert.equal(held.bend.toFixed(1), "47.4");
 	assert.equal(left.stopped, "");
 	assert.ok(left.bend < held.bend - 15);
 	assert.ok(Math.abs(left.travelled - 2) < 1e-8);
-	assert.equal(right.stopped, "Hitch angle limit");
-	assert.ok(right.travelled < 2 && right.bend < 55);
+	assert.equal(right.stopped, "");
+	assert.ok(right.bend > held.bend + 15);
+	assert.equal(farRight.stopped, "Hitch angle limit");
+	assert.ok(farRight.travelled < 4 && farRight.bend > 80);
 	assert.deepEqual(s.pose, pose);
 	assert.deepEqual(s.steering, steering);
 	assert.equal(s.strikes, 0);

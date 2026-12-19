@@ -84,6 +84,7 @@ export class DriveControls {
   <select aria-label="Hardware input" name="wheelPort"><option value="-1">Standard gamepad · automatic detection</option>${[0, 1, 2, 3].map((i) => `<option value="${i}">Steering wheel · device ${i + 1}</option>`).join("")}</select>
   <p class="footnote" id="wheelStatus"></p>
   <div id="wheelLearn" hidden>
+  <label class="driveRange">Wheel rotation<input type="range" min="270" max="1080" step="30" name="wheelRotation" value="${this.input.wheel?.rotation ?? 900}"><output id="wheelRotationOut"></output></label>
   <p class="footnote">Start centred with pedals up. Choose Learn, then turn fully right or press one pedal. Let go after the reading appears. Use separate pedal axes where available. Select automatic or manual for pedal control in reverse.</p>
   ${axes.map((role) => `<div class="learnRow"><span>${captions[role]}</span><output id="${role}Axis"></output><button type="button" data-learn="${role}">Learn</button><button type="button" aria-label="Clear ${captions[role]} assignment" data-clear="${role}">×</button></div>`).join("")}
   <p class="footnote" role="status" id="learnHint"></p></div>
@@ -122,6 +123,15 @@ export class DriveControls {
 		this.draft = this.input.wheel ? { ...this.input.wheel } : undefined;
 		const port = field("wheelPort");
 		port.value = String(this.draft?.index ?? -1);
+		const rotation = field("wheelRotation");
+		const reportRotation = () => {
+			const deg = Number(rotation.value);
+			item("wheelRotationOut").textContent = `${deg}°`;
+			if (this.draft) this.draft.rotation = deg;
+		};
+		rotation.value = String(this.draft?.rotation ?? 900);
+		rotation.oninput = reportRotation;
+		reportRotation();
 		let sample:
 			| { role: Role; began: number; axes: number[]; best?: Binding }
 			| undefined;
@@ -138,7 +148,9 @@ export class DriveControls {
 					? undefined
 					: index === this.input.wheel?.index
 						? { ...this.input.wheel }
-						: { index };
+						: { index, rotation: Number(rotation.value) };
+			if (this.draft) rotation.value = String(this.draft.rotation ?? 900);
+			reportRotation();
 			sample = undefined;
 			item("learnHint").textContent = "";
 		};

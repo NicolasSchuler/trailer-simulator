@@ -1,7 +1,7 @@
+import { hitchContact } from "./parking.ts";
 import type { Dimensions, Point, Pose, Rig } from "./rig.ts";
 import {
 	advance,
-	angle,
 	axle,
 	ball,
 	body,
@@ -9,7 +9,6 @@ import {
 	clamp,
 	offset,
 	outline,
-	rad,
 } from "./rig.ts";
 
 export const halfRoad = 4.65;
@@ -275,8 +274,7 @@ export function collision(p: Rig, d: Dimensions, attached = true) {
 		return "Car at the kerb";
 	if (attached && outside(outline(axle(p, d), d.width, b.boxFront, b.boxBack)))
 		return "Trailer at the kerb";
-	if (attached && Math.abs(angle(p.trailer - p.yaw)) > 55 * rad)
-		return "Hitch angle limit";
+	if (attached && hitchContact(p, d)) return "Hitch angle limit";
 	return "";
 }
 

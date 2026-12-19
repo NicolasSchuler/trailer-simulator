@@ -24,6 +24,8 @@ export class Gearbox {
 	rpm = idle;
 	clutch = 0; // 1 fully depressed (no drive)
 	throttle = 0;
+	protected driveLoad = 0;
+	protected hillHold = 0;
 	private converterForce = 0;
 	private startTime = 0;
 
@@ -43,7 +45,7 @@ export class Gearbox {
 					? "N"
 					: "P";
 		this.parkingBrake = this.transmission === "manual";
-		this.converterForce = this.throttle = 0;
+		this.converterForce = this.throttle = this.driveLoad = this.hillHold = 0;
 	}
 
 	select(index: number, speed: number, braking: boolean, clutchDown: boolean) {
@@ -74,6 +76,13 @@ export class Gearbox {
 		}
 		this.gear = next;
 		this.converterForce = 0;
+		this.hillHold =
+			this.transmission === "automatic" &&
+			(next === "D" || next === "R") &&
+			braking &&
+			Math.abs(speed) <= 0.01
+				? 1.8
+				: 0;
 		return "";
 	}
 	restart(speed: number, clutchDown: boolean) {
@@ -111,33 +120,26 @@ export class Gearbox {
 			// Shift limits speed, not available torque. Feed the signed hill
 			// and rolling loads forward under throttle. Keep neutral free.
 			const resistance = (direction * gradeForce + rolling) * this.throttle;
+			// An unlocked fluid torque converter transmits light engine drag on
+			// lift-off rather than symmetric braking force.
+			const overrunLimit =
+				direction === 0 ? 0 : 300 * clamp((speed * direction) / 2.36, 0, 1);
 			const demand =
 				direction *
 				clamp(
 					delta * 3800 + resistance,
-					-driveLimit,
+					-overrunLimit,
 					1200 + 3000 * this.throttle,
 				);
 			this.converterForce += ((demand - this.converterForce) * dt) / 0.12;
 			const revs =
-				idle + this.throttle * (direction ? 610 : 1510) + Math.abs(speed) * 105;
+				idle +
+				this.throttle * (direction ? 610 : 1510) +
+				Math.abs(direction) * Math.abs(speed) * 105;
 			this.rpm += ((revs - this.rpm) * dt) / 0.16;
+			this.driveLoad = direction ? 0 : this.throttle;
 			return clamp(this.converterForce, -driveLimit, driveLimit);
 		}
-		// Release a digital pedal gradually through the bite zone. A real clutch
-		// axis supplies its own timing. Depressing the clutch is intentionally fast.
-		const pedal = cmd.slow ? 1 : clamp(cmd.clutch ?? 0, 0, 1);
-		this.clutch = towards(
-			this.clutch,
-			pedal,
-			dt *
-				(cmd.clutch !== undefined && !cmd.slow
-					? 22
-					: pedal > this.clutch
-						? 10
-						: 0.74),
-		);
-		const pressure = smooth(clamp((0.76 - this.clutch) / 0.67, 0, 1));
 		const ratio =
 			(this.gear === "R"
 				? -17.8
@@ -146,31 +148,83 @@ export class Gearbox {
 					: this.gear === "2"
 						? 9.6
 						: 0) / carTyreRadius;
-		if (this.stalled) return 0;
+		// Release a digital pedal gradually through the bite zone, modulating
+		// release rate by shaft slip so idle take-up creeps smoothly on level
+		// ground while braking or steep uphill loads still stall. A real clutch
+		// axis supplies its own timing. Depressing the clutch is fast.
+		const pedal = cmd.slow ? 1 : clamp(cmd.clutch ?? 0, 0, 1);
+		let clutchRate = 0.74;
+		if (cmd.clutch !== undefined && !cmd.slow) {
+			clutchRate = 22;
+		} else if (pedal > this.clutch) {
+			clutchRate = 10;
+		} else if (
+			ratio &&
+			!this.stalled &&
+			this.clutch >= 0.45 &&
+			this.clutch <= 0.72
+		) {
+			const shaftRpm = (speed * ratio) / radiansPerRpm;
+			const slipRpm = Math.max(0, this.rpm - shaftRpm);
+			const slipFactor = clamp((slipRpm - 100) / 520, 0, 1);
+			const rollingInGear = speed * Math.sign(ratio) > 0.04;
+			if (this.throttle < 0.08 && rollingInGear && this.clutch <= 0.6) {
+				// Hold the bite point while the rolling rig catches up to idle.
+				clutchRate =
+					this.rpm < 790 && slipRpm > 120 ? 0 : 0.14 + 0.8 * (1 - slipFactor);
+			} else {
+				clutchRate =
+					0.9 - 0.62 * slipFactor * (1 - clamp(this.throttle * 1.4, 0, 1));
+			}
+		} else {
+			clutchRate = this.clutch > 0.72 ? 1.5 : 0.95;
+		}
+		this.clutch = towards(this.clutch, pedal, dt * clutchRate);
+		const pressure = smooth(clamp((0.76 - this.clutch) / 0.67, 0, 1));
+		if (this.stalled) {
+			this.driveLoad = 0;
+			return 0;
+		}
 		if (this.startTime > 0) {
 			this.startTime = Math.max(0, this.startTime - dt);
 			this.rpm = idle * (1 - this.startTime / 0.28);
+			this.driveLoad = 0;
 			return 0;
 		}
-		// Idle governor and a bounded parking throttle. The clutch impulse
-		// eliminates shaft slip if within its capacity. Otherwise the engine
-		// and reflected vehicle mass accelerate independently until it locks.
+		// Anti-stall idle governor with clutch-switch idle lift in gear and
+		// smooth per-gear RPM soft governors. Traction control caps engine
+		// torque to tyre grip so an engaged clutch stays coupled in rain.
+		const idleTarget =
+			ratio && this.clutch < 0.85 && this.clutch > 0.15 ? idle + 80 : idle;
+		const [govTop, govSpan] =
+			this.gear === "R"
+				? [1100, 240]
+				: this.gear === "1"
+					? [1640, 300]
+					: this.gear === "2"
+						? [1680, 300]
+						: [2540, 580];
+		const governor = clamp((govTop - this.rpm) / govSpan, 0, 1);
+		const rawTorque =
+			clamp((idleTarget - this.rpm) * 0.35, -28, 40) +
+			this.throttle * 146 * governor;
+		const maxRoadTorque = ratio ? driveLimit / Math.abs(ratio) : Infinity;
 		const torque =
-			clamp((idle - this.rpm) * 0.2, -28, 43) +
-			this.throttle * 146 * clamp((2540 - this.rpm) / 580, 0, 1);
+			ratio && pressure > 0 ? Math.min(rawTorque, maxRoadTorque) : rawTorque;
 		const free = this.rpm * radiansPerRpm + (dt * torque) / flywheel;
 		const slip = free - speed * ratio;
 		const locked = slip / (dt * (1 / flywheel + (ratio * ratio) / mass));
-		const capacity = ratio
-			? Math.min(190 * pressure, driveLimit / Math.abs(ratio))
-			: 0;
+		const capacity = ratio ? 190 * pressure : 0;
 		const delivered = clamp(locked, -capacity, capacity);
 		this.rpm = (free - (dt * delivered) / flywheel) / radiansPerRpm;
 		if (this.rpm < 440) {
 			this.stalled = true;
 			this.rpm = 0;
 			this.throttle = 0;
+			this.driveLoad = 0;
+			return 0;
 		}
-		return ratio * delivered;
+		this.driveLoad = clamp(Math.max(0, torque) / 146, 0, 1);
+		return clamp(ratio * delivered, -driveLimit, driveLimit);
 	}
 }

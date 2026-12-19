@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { advance, axle, rad, standard } from "../src/rig.ts";
+import { trailerProfiles } from "../src/profile.ts";
+import { advance, angle, axle, dt, lock, rad, standard } from "../src/rig.ts";
+import { Session } from "../src/session.ts";
 import { yardAdvice, yardContact, yardRoute } from "../src/yard.ts";
 
 for (const course of ["point", "recover"] as const) {
@@ -86,8 +88,48 @@ test("the yard stops the car or trailer at a cone or boundary and guards the hit
 		yardContact({ ...p, x: 80, z: -20 }, standard),
 		"Car at the yard edge",
 	);
+	assert.equal(yardContact({ ...p, x: 80, trailer: 56 * rad }, standard), "");
 	assert.equal(
-		yardContact({ ...p, x: 80, trailer: 56 * rad }, standard),
+		yardContact({ ...p, x: 80, trailer: 85 * rad }, standard),
 		"Hitch angle limit",
 	);
+});
+
+test("full-lock forward 180-degree turns clear the drawbar, while reverse bumper contact permits forward recovery", () => {
+	for (const type of ["box", "covered", "utility", "horse"] as const) {
+		const d = trailerProfiles[type].d;
+		let p = { x: 80, z: 12, yaw: 0, trailer: 0 };
+		while (Math.abs(p.yaw) < Math.PI) {
+			p = advance(p, lock, 0.02, d);
+			assert.equal(yardContact(p, d), "", type);
+		}
+		assert.ok(Math.abs(angle(p.trailer - p.yaw)) > 50 * rad, type);
+	}
+	const s = new Session("point", standard);
+	s.pose = { x: 80, z: 0, yaw: 0, trailer: 0 };
+	for (let i = 0; i < 20 / dt && !s.contact; i++) {
+		s.tick({
+			pedal: -1,
+			turn: 0,
+			steerTo: lock,
+			source: "wheel",
+			slow: false,
+			brake: false,
+		});
+	}
+	assert.equal(s.contact, "Hitch angle limit");
+	const limitBend = Math.abs(s.bend);
+	assert.ok(limitBend > 78 * rad && limitBend < 85 * rad);
+	for (let i = 0; i < 2 / dt; i++) {
+		s.tick({
+			pedal: 1,
+			turn: 0,
+			steerTo: 0,
+			source: "wheel",
+			slow: false,
+			brake: false,
+		});
+	}
+	assert.equal(s.contact, "");
+	assert.ok(Math.abs(s.bend) < limitBend - 20 * rad);
 });

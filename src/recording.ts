@@ -73,6 +73,7 @@ function snapshot(s: Session) {
 		look: s.look,
 		spotterRequested: s.spotterRequested,
 		attached: s.attached,
+		couplingProgress: s.couplingProgress,
 		rigWork: s.rigWork,
 		brakeTest: s.brakeTest,
 		brakeStarted: s.brakeStarted,

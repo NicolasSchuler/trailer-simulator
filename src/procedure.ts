@@ -17,12 +17,8 @@ const separate = [
 	["Secure tow car"],
 	["Apply trailer brake and chocks"],
 	["Lower jockey wheel"],
-	[
-		"Disconnect electrics",
-		"Detach breakaway cable",
-		"Open coupling",
-		"Raise drawbar",
-	],
+	["Disconnect electrics", "Detach breakaway cable", "Open coupling"],
+	["Raise drawbar"],
 ];
 export class Procedure {
 	stages: string[][];

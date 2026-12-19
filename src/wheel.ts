@@ -7,6 +7,7 @@ export interface Binding {
 }
 export interface Wheel {
 	index: number;
+	rotation?: number; // lock-to-lock degrees (270–1080)
 	steer?: Binding;
 	accelerator?: Binding;
 	brake?: Binding;

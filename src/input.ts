@@ -130,6 +130,7 @@ export class Input {
 				drag.orbit !== this.orbit ||
 				(drag.wheel && !this.pointerCanSteer())
 			) {
+				if (drag.wheel) this.pointerTarget = undefined;
 				drag = undefined;
 				return;
 			}
@@ -162,9 +163,17 @@ export class Input {
 			}
 			changed();
 		});
-		scene.addEventListener("lostpointercapture", (e) => {
-			if (drag?.pointerId === e.pointerId) drag = undefined;
-		});
+		const endDrag = (e: PointerEvent) => {
+			if (drag?.pointerId !== e.pointerId) return;
+			const wasWheel = drag.wheel;
+			drag = undefined;
+			if (wasWheel && this.pointerTarget !== undefined) {
+				this.pointerTarget = undefined;
+				changed();
+			}
+		};
+		scene.addEventListener("pointerup", endDrag);
+		scene.addEventListener("lostpointercapture", endDrag);
 		scene.addEventListener("dblclick", () => {
 			this.centreView();
 			changed();
@@ -287,10 +296,21 @@ export class Input {
 			(this.pointerTarget !== undefined && !this.pointerCanSteer())
 		)
 			this.pointerTarget = undefined;
+		const physicalWheel = !!(this.wheel && this.device);
+		const wheelLimit = physicalWheel
+			? ((clamp(
+					this.wheel?.rotation ?? (2 * lock * steeringRatio) / rad,
+					270,
+					1080,
+				) /
+					2) *
+					rad) /
+				steeringRatio
+			: lock;
 		const steerTo = centre
 			? 0
 			: this.stick
-				? pad.steer * lock
+				? clamp(pad.steer * wheelLimit, -lock, lock)
 				: this.pointerTarget;
 		return {
 			turn,
@@ -298,7 +318,9 @@ export class Input {
 			source: centre
 				? "centre"
 				: this.stick
-					? "stick"
+					? physicalWheel
+						? "wheel"
+						: "stick"
 					: steerTo !== undefined
 						? "pointer"
 						: undefined,

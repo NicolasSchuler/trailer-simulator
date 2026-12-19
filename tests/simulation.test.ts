@@ -257,6 +257,45 @@ test("coupling sequence rejects early operations and excludes already completed 
 		}
 	}
 	assert.equal(p.complete, true);
+
+	// Uncoupling rejects raising the drawbar until the coupling is opened and cables are detached.
+	const u = new Procedure(false);
+	assert.equal(u.choose("Secure tow car"), true);
+	assert.equal(u.choose("Apply trailer brake and chocks"), true);
+	assert.equal(u.choose("Lower jockey wheel"), true);
+	assert.equal(u.choose("Raise drawbar"), false);
+	assert.equal(u.choose("Open coupling"), true);
+	assert.equal(u.choose("Raise drawbar"), false);
+	assert.equal(u.choose("Disconnect electrics"), true);
+	assert.equal(u.choose("Detach breakaway cable"), true);
+	assert.equal(u.choose("Raise drawbar"), true);
+	assert.equal(u.complete, true);
+});
+
+test("engaging coupling smoothly eases the trailer onto the tow ball over 0.4 s", () => {
+	const s = new Session("couple", standard);
+	const end = s.route.path.at(-1);
+	assert.ok(end);
+	// Park 12 cm short and 8 cm off-centre within nearHitch range.
+	s.pose = { ...end, x: end.x + 0.08, z: end.z - 0.12 };
+	assert.ok(s.nearHitch && s.stepOut());
+	s.handleProcedure("Release trailer parking brake");
+	s.handleProcedure("Engage coupling");
+	assert.equal(s.attached, true);
+	assert.equal(s.couplingProgress, 0);
+	const coupled = axle(s.pose, s.d);
+	assert.deepEqual(s.trailerPose, s.route.target);
+	drive(s, {}, 0.2);
+	assert.ok(s.couplingProgress > 0.45 && s.couplingProgress < 0.55);
+	const mid = s.trailerPose;
+	assert.ok(
+		Math.hypot(mid.x - coupled.x, mid.z - coupled.z) <
+			Math.hypot(s.route.target.x - coupled.x, s.route.target.z - coupled.z) *
+				0.6,
+	);
+	drive(s, {}, 0.25);
+	assert.equal(s.couplingProgress, 1);
+	assert.deepEqual(s.trailerPose, coupled);
 });
 test("the indicated steering reaches the socket at both speeds with the wheel’s real rate limit", () => {
 	for (const drawbar of [2.4, 3.1, 3.9]) {

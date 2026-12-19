@@ -100,7 +100,7 @@ test("unexpected articulation, wrong-way bends and contact suppress the steering
 	for (let i = 0; i < 30 && wrong.bend >= -30 * rad; i++) reverse(wrong, 0.1);
 	assert.ok(wrong.bend < -30 * rad && !wrong.contact);
 	expectRecovery(wrong);
-	reverse(wrong, 2);
+	reverse(wrong, 4);
 	assert.ok(wrong.contact);
 	expectRecovery(wrong);
 });

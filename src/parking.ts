@@ -1,6 +1,7 @@
 import { type Course, straightCones } from "./course.ts";
 import type { Dimensions, Point, Pose, Rig } from "./rig.ts";
 import {
+	angle,
 	axle,
 	axleOffset,
 	ball,
@@ -9,6 +10,7 @@ import {
 	clamp,
 	offset,
 	outline,
+	rad,
 	standard,
 } from "./rig.ts";
 
@@ -141,6 +143,20 @@ export function drawbar(trailer: Pose, d: Dimensions) {
 		},
 		...beams,
 	];
+}
+
+// Actual geometric contact between the coupled tow car and the trailer's
+// A-frame beams, damper/jockey assembly or box body.
+export function hitchContact(p: Rig, d: Dimensions) {
+	if (Math.abs(angle(p.trailer - p.yaw)) > 110 * rad) return true;
+	const size = body(d);
+	const car = outline(p, carWidth, size.carFront, size.carBack);
+	const trailer = axle(p, d);
+	const box = outline(trailer, d.width, size.boxFront, size.boxBack);
+	if (overlaps(car, box)) return true;
+	return drawbar(trailer, d).some(({ pose, width, front, back }) =>
+		overlaps(car, outline(pose, width, front, back)),
+	);
 }
 
 export function detachedContact(p: Pose, d: Dimensions, trailer: Pose) {

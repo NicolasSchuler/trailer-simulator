@@ -1,5 +1,11 @@
 import type { Route, Sample } from "./course.ts";
-import { blocked, drawbar, mirrors, overlaps } from "./parking.ts";
+import {
+	blocked,
+	drawbar,
+	hitchContact,
+	mirrors,
+	overlaps,
+} from "./parking.ts";
 import {
 	advance,
 	angle,
@@ -303,8 +309,7 @@ export class Challenge {
 		return streetX + local * this.side;
 	}
 	contact(p: Rig, actors: readonly Actor[] = []): string {
-		if (Math.abs(angle(p.trailer - p.yaw)) > 55 * rad)
-			return "Hitch angle limit";
+		if (hitchContact(p, this.d)) return "Hitch angle limit";
 		const { panels, all } = footprint(p, this.d);
 		for (const obstacle of this.obstacles) {
 			const parts = obstacle.low ? panels : all;

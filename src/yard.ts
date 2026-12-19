@@ -1,5 +1,6 @@
 import * as T from "three";
 import type { Course, Route, Sample } from "./course.ts";
+import { hitchContact } from "./parking.ts";
 import type { Dimensions, Point, Pose, Rig } from "./rig.ts";
 import {
 	advance,
@@ -157,7 +158,7 @@ export function yardAdvice(course: Course, p: Rig, d: Dimensions, r: Route) {
 
 export function yardContact(p: Rig, d: Dimensions): string {
 	const b = body(d);
-	if (Math.abs(angle(p.trailer - p.yaw)) > 55 * rad) return "Hitch angle limit";
+	if (hitchContact(p, d)) return "Hitch angle limit";
 	function hits(pose: Pose, width: number, front: number, back: number) {
 		const outside = (q: Point) =>
 			Math.abs(q.x - centre) > 20 || Math.abs(q.z) > 23;

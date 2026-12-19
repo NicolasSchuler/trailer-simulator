@@ -1306,7 +1306,7 @@ function frame(now: number) {
 			s,
 			!walk &&
 				!input.waitForNeutral &&
-				cmd.source === "stick" &&
+				(cmd.source === "wheel" || cmd.source === "stick") &&
 				document.hasFocus(),
 		);
 		const light = s.inspecting
@@ -1370,6 +1370,7 @@ function frame(now: number) {
 			render.settling ||
 			wasActive ||
 			(!s.outcome && s.encounter.moving) ||
+			s.couplingProgress < 1 ||
 			s.dynamics.active ||
 			dirty ||
 			old ||
@@ -1406,7 +1407,8 @@ function frame(now: number) {
 				? "keyboard"
 				: cmd.source === "pointer"
 					? "pointer"
-					: cmd.source === "stick" ||
+					: cmd.source === "wheel" ||
+							cmd.source === "stick" ||
 							(cmd.pedal && input.pad.pedal) ||
 							(cmd.brake && input.pad.brake)
 						? input.wheel

@@ -68,9 +68,14 @@ export class Steering {
 
 		if (steerTo !== undefined) {
 			this.keyboard = false;
-			// A grabbed rim is already a position command. The stick and C
-			// represent a desired position, so let the hands catch up smoothly.
+			// A mapped physical wheel commands an angle directly. A grabbed rim
+			// tracks the pointer closely, while a thumbstick or C catches up smoothly.
 			const target = clamp(steerTo, -lock, lock);
+			if (source === "wheel") {
+				this.rate = (target - this.angle) / dt;
+				this.angle = target;
+				return this.angle;
+			}
 			const error = target - this.angle;
 			const grip = source === "pointer";
 			const limit = (grip ? 75 : 49) * rad;
@@ -112,9 +117,13 @@ export class Steering {
 			);
 		} else {
 			// Damping takes the last bit of motion out of the rim. Tyres at
-			// rest hold the angle. Allow a gentle rolling return with a light
-			// grip, weaker while backing up. Never auto-steer the trailer.
-			const rolling = Math.min(moving, 2.5) * (speed > 0 ? 0.09 : 0.018);
+			// rest hold the angle. Forward caster return strengthens above
+			// creep speed while reverse return stays weak. Never auto-steer
+			// the trailer.
+			const forward =
+				0.09 * Math.min(moving, 2.5) +
+				0.22 * Math.max(0, Math.min(moving, 3.5) - 0.8);
+			const rolling = speed > 0 ? forward : Math.min(moving, 2.5) * 0.018;
 			const restoring =
 				-rolling *
 				this.angle *

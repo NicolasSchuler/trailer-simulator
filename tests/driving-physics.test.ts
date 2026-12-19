@@ -115,7 +115,9 @@ test("reversing direction brakes through rest before the gear and wheel rotation
 		assert.equal(s.corrections, 0);
 	}
 	close(s.speed, 0);
-	close(start - s.distance, 1.08 ** 2 / (2 * 4.7), 0.0001);
+	// In reverse the overrun brake disengages, so only the car's brakes stop the 2.59 t rig.
+	const reverseStop = start - s.distance;
+	assert.ok(reverseStop > (1.08 ** 2 / (2 * 4.7)) * 1.35 && reverseStop < 0.21);
 	const before = s.wheels;
 	s.tick({ ...idle, pedal: 1 });
 	assert.ok(s.speed > 0);
