@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { Corrections, evaluate } from "../src/assessment.ts";
 import { cornerRadius, halfRoad, route } from "../src/course.ts";
-import { body, carWidth, rad, standard } from "../src/rig.ts";
+import { body, carOf, rad, standard } from "../src/rig.ts";
 
 const corner = route("corner", standard);
 const parked = {
@@ -50,7 +50,7 @@ test("one metre is allowed, but over a metre or across the kerb is not", () => {
 
 test("the wider body decides the gap, including its farthest corner", () => {
 	const d = { ...standard, width: 1.6 };
-	const z = halfRoad - carWidth / 2 - 0.98;
+	const z = halfRoad - carOf(standard).width / 2 - 0.98;
 	const result = evaluate({ ...parked, z }, d, "corner", corner);
 	assert.ok(Math.abs(result.gap - 0.98) < 1e-8);
 	assert.equal(result.done, true);

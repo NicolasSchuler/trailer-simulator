@@ -1,4 +1,3 @@
-import "./calibration.css";
 import {
 	measure,
 	movement,
@@ -6,270 +5,223 @@ import {
 	tapTarget,
 	turnTarget,
 } from "./calibration-drill.ts";
+import { t, texts } from "./language.ts";
+import { attribute, el, label, on, show } from "./page.ts";
 import { handwheelDegrees } from "./rig.ts";
 import {
 	defaultSteering,
 	type SteeringSetup,
 	steeringLimits,
 } from "./steering.ts";
+import type { Windows } from "./windows.ts";
+import { wheelWords } from "./words.ts";
 
-const controls = [
-	["tap", "Tap sensitivity"],
-	["sweep", "Sustained turn"],
-	["returnRate", "Rolling return"],
-] as const;
+const sliders = texts([
+	["tap", "A short tap"],
+	["sweep", "Holding the key"],
+	["returnRate", "Coming back to straight"],
+] as const);
 
-const dial = `<div class="responseDial" aria-hidden="true">
-	<svg viewBox="0 0 124 124">
-		<circle cx="62" cy="62" r="52" stroke="#313941" stroke-width="12" fill="#141b21"/>
-		<circle cx="62" cy="62" r="52" stroke="#68727b" stroke-width="3" stroke-dasharray="1 9.21" fill="none"/>
-		<path id="responseGoal" d="M56 2H68L62 11Z" fill="#83e9bf"/>
-		<path id="responseNeedle" d="M62 7V20" stroke="#ffbf48" stroke-width="5" stroke-linecap="round"/>
+const right = ["KeyD", "ArrowRight"];
+const left = ["KeyA", "ArrowLeft"];
+// Three taps, one long turn and the way back.
+const inputs = 5;
+const steps = {
+	tap: {
+		title: "Tap three times",
+		text: "Tap D or the right arrow quickly. Every tap should bring the white mark to the amber one.",
+		target: tapTarget,
+		keys: right,
+	},
+	hold: {
+		title: "Now hold the key",
+		text: "Hold D or the right arrow for half a turn. Let go when the marks meet.",
+		target: turnTarget,
+		keys: right,
+	},
+	back: {
+		title: "And back to straight",
+		text: "Hold A or the left arrow. Let go when the wheel is straight again.",
+		target: 0,
+		keys: left,
+	},
+};
+const stepAt = (done: number) =>
+	done < 3 ? steps.tap : done < 4 ? steps.hold : steps.back;
+
+const content = `<p>${t("Everybody taps a little differently. Try the wheel, and I set the keys to suit your fingers.")}</p>
+<div class="tryKeys">
+	<svg id="keyDial" viewBox="0 0 120 120" aria-hidden="true">
+		<g id="keyWheel"><circle cx="60" cy="60" r="44"/><path d="M19 60h82M60 62v40"/><path class="now" d="M60 11v10"/></g>
+		<path id="keyGoal" d="M52 0h16l-8 10z"/>
 	</svg>
-	<b id="responseAngle"></b>
-</div>`;
-
-const content = `<section id="calibration">
-	<div class="responsePanel">
-		<div id="responseInput">
-			${dial}
-			<div aria-live="polite">
-				<div id="responseStatus"></div>
-				<h3 id="responseStep"></h3>
-				<p id="responseHelp"></p>
-			</div>
-		</div>
-		<table id="responseResults" hidden>
-			<thead><tr><th>Steering drill</th><th>First run</th><th id="responseComparison"></th></tr></thead>
-			<tbody><tr><th>Mean error</th><td id="firstError"></td><td id="newError"></td></tr>
-			<tr><th>Total overshoot</th><td id="firstOvershoot"></td><td id="newOvershoot"></td></tr></tbody>
-		</table>
-		<div class="responseFooter">
-			<span id="responseNote" role="status"></span>
-			<button type="button" id="responseRepeat">Start over</button>
-		</div>
+	<div>
+		<div aria-live="polite"><h3 id="keyTitle"></h3><p id="keyText"></p></div>
+		<p class="footnote" id="keyNote" role="status"></p>
+		<button type="button" id="keyAgain">${t("Start over")}</button>
 	</div>
-	<p class="footnote" id="responseExplain"></p>
-	${controls
-		.map(
-			([id, label]) => `<label class="responseSlider">${label}
-			<input id="steer-${id}" type="range" min="${steeringLimits[id][0] * 100}" max="${steeringLimits[id][1] * 100}" step="1" aria-label="${label}">
-			<output id="read-${id}" for="steer-${id}"></output>
-		</label>`,
-		)
-		.join("")}
-	<p class="footnote">Rolling return controls how quickly the wheel unwinds as you move. At rest the wheel holds its angle.</p>
-	<div class="row"><button id="responseDefaults" type="button">Use defaults</button>
-	<button id="responseApply" type="button" class="action">Apply steering</button></div>
-</section>`;
+</div>
+<h3>${t("Or set it by hand")}</h3>
+<div class="sliders">${sliders
+	.map(
+		([id, name]) =>
+			`<label class="line"><span>${name}</span><input id="steer-${id}" type="range" min="${steeringLimits[id][0] * 100}" max="${steeringLimits[id][1] * 100}" step="1"><output id="read-${id}" for="steer-${id}"></output></label>`,
+	)
+	.join("")}</div>
+<p class="footnote">${t("More means faster. The wheel only comes back by itself while the car rolls.")}</p>
+<div class="row"><button type="button" id="keyDefaults">${t("Defaults")}</button><button type="button" class="action" id="keyApply">${t("Use these keys")}</button></div>`;
 
+// Five inputs on a wheel that stands still show how this person taps and
+// holds. The suggestion moves the sliders, and nothing counts until it is used.
 export function openCalibration(
-	popup: (heading: string, html: string) => void,
-	close: () => void,
+	windows: Windows,
 	current: SteeringSetup,
 	apply: (next: SteeringSetup) => void,
 ) {
-	popup("Keyboard steering", content);
-	const get = <E extends HTMLElement = HTMLElement>(id: string) =>
-		document.getElementById(id) as E;
-	const card = get("calibration");
-	const dialog = get<HTMLDialogElement>("dialog");
-	const note = get("responseNote");
-	const repeat = get<HTMLButtonElement>("responseRepeat");
-	const explanation = get("responseExplain");
+	windows.popup("Keyboard steering", content);
 	let setup = { ...current };
-	let times: number[] = [];
-	let original:
-		| { times: number[]; result: ReturnType<typeof measure> }
-		| undefined;
+	let times: number[] = []; // of this round, ms
+	let first: { times: number[]; error: number; far: boolean } | undefined;
 	let held: { code: string; start: number } | undefined;
 	let frame = 0;
-	const unwinding = () => times.length === 4;
-	const startAngle = () =>
-		unwinding() ? movement(setup, times[3]) : undefined;
-	function showAngle(degrees: number) {
-		get("responseNeedle").setAttribute("transform", `rotate(${degrees} 62 62)`);
-		get("responseAngle").textContent =
-			degrees === 0 ? "0°" : `${Math.abs(degrees)}° ${degrees < 0 ? "L" : "R"}`;
-	}
-	function syncControls() {
-		for (const [id] of controls) {
-			const percent = Math.round(setup[id] * 100);
-			get<HTMLInputElement>(`steer-${id}`).value = String(percent);
-			get(`read-${id}`).textContent = `${percent}%`;
-		}
-	}
-	function showStep() {
-		const tapping = times.length < 3;
-		const target = tapping ? tapTarget : unwinding() ? 0 : turnTarget;
-		get("responseInput").hidden = false;
-		get("responseResults").hidden = true;
-		get("responseGoal").setAttribute("transform", `rotate(${target} 62 62)`);
-		showAngle(handwheelDegrees(startAngle() ?? 0));
-		get("responseStatus").textContent =
-			`${original ? "Retest" : "Step"} ${tapping ? 1 : unwinding() ? 3 : 2} of 3`;
-		get("responseStep").textContent = tapping
-			? `Quick taps · ${times.length} / 3`
-			: unwinding()
-				? "Return to centre"
-				: "Sustained turn";
-		get("responseHelp").textContent = tapping
-			? `Tap D or → three times. Aim for ${target}° each time. The dial resets after every tap.`
-			: unwinding()
-				? "Hold A or ← and release as the wheel returns to 0°."
-				: `Hold D or → and release as the wheel reaches ${target}° right.`;
-		repeat.textContent = "Start over";
-		if (!times.length) note.textContent = "Amber wheel · Mint target";
-		explanation.textContent = original
-			? "Repeat the drill with your new settings to compare both runs."
-			: "Try the drill for a suggested setup or adjust the sliders yourself. Your drive stays paused.";
-	}
-	function showResults(mode: "suggestion" | "manual" | "retest") {
-		if (!original) return;
-		const retested = mode === "retest";
-		get("responseInput").hidden = true;
-		get("responseResults").hidden = false;
-		repeat.textContent = "Repeat drill";
-		const after = measure(setup, retested ? times : original.times);
-		const before = original.result;
-		get("responseComparison").textContent = retested ? "Retest" : "Estimate";
-		get("firstError").textContent = `${before.error.toFixed(1)}°`;
-		get("firstOvershoot").textContent = `${before.overshoot}°`;
-		get("newError").textContent = `${after.error.toFixed(1)}°`;
-		get("newOvershoot").textContent = `${after.overshoot}°`;
-		const middle = (retested ? times : original.times)
-			.slice(0, 3)
-			.sort((a, b) => a - b)[1];
-		note.textContent = `Typical tap · ${Math.round(middle)} ms`;
-		explanation.textContent = retested
-			? "Measured over five inputs. Mean error includes short turns. Overshoot counts only travel beyond the target."
-			: mode === "suggestion"
-				? "The sliders show your suggested setup. Estimates use the original key timings. Repeat the drill to measure the difference."
-				: "Estimates use your original key timings with these settings. Repeat the drill to measure the difference.";
-	}
-	function cancelKey() {
+
+	const from = () =>
+		times.length === 4 ? movement(setup, times[3]) : undefined;
+	const turn = (steer: number) => {
+		const degrees = handwheelDegrees(steer);
+		attribute("keyWheel", "transform", `rotate(${degrees} 60 60)`);
+		const off = Math.abs(degrees - stepAt(times.length).target);
+		attribute("keyDial", "data-matched", String(off < 8));
+	};
+	const release = () => {
 		held = undefined;
 		cancelAnimationFrame(frame);
-	}
-	function adjust() {
-		cancelKey();
-		syncControls();
-		if (times.length === 5) showResults("manual");
-		else {
-			const partial = times.length > 0;
-			times = [];
-			showStep();
-			if (partial) note.textContent = "Settings changed · Drill reset";
+	};
+	const showSliders = () => {
+		for (const [id] of sliders) {
+			const percent = Math.round(setup[id] * 100);
+			el<HTMLInputElement>(`steer-${id}`).value = String(percent);
+			label(`read-${id}`, t`${percent}%`);
 		}
-	}
-	for (const [id] of controls) {
-		const range = get<HTMLInputElement>(`steer-${id}`);
-		range.oninput = () => {
-			setup[id] = range.valueAsNumber / 100;
+	};
+	const ask = (note = "") => {
+		const { title, text, target } = stepAt(times.length);
+		attribute("keyGoal", "transform", `rotate(${target} 60 60)`);
+		turn(from() ?? 0);
+		label("keyTitle", title);
+		label("keyText", text);
+		label("keyNote", note);
+		label("keyAgain", "Start over");
+		show("keyAgain", times.length > 0);
+	};
+	// How well the inputs fit the sliders as they are now.
+	const answer = (title: string, again: boolean) => {
+		if (!first) return;
+		const { error } = measure(setup, again ? times : first.times);
+		const now = t`${error.toFixed(0)}° off the mark`;
+		const then = `${first.error.toFixed(0)}°`;
+		label("keyTitle", title);
+		label(
+			"keyText",
+			again
+				? t`This time you were ${now} on average, the first time ${then}.`
+				: t`You were ${then} off the mark on average, mostly ${first.far ? "too far" : "not far enough"}. With these keys the same taps would be ${now}.`,
+		);
+		label("keyNote", "");
+		label("keyAgain", "Try it");
+		show("keyAgain", true);
+	};
+	const adjust = () => {
+		release();
+		showSliders();
+		if (times.length === inputs) return answer("With these sliders", false);
+		const begun = times.length > 0;
+		times = [];
+		ask(begun ? "New setting, so we start over." : "");
+	};
+	const finish = () => {
+		const again = !!first;
+		if (!first) {
+			const { error, overshoot } = measure(setup, times);
+			first = { times, error, far: overshoot > (inputs * error) / 2 };
+			setup = recommend(setup, times);
+			showSliders();
+		}
+		answer(again ? "Better?" : "This should suit you", again);
+	};
+
+	for (const [id] of sliders) {
+		const slider = el<HTMLInputElement>(`steer-${id}`);
+		slider.oninput = () => {
+			setup[id] = slider.valueAsNumber / 100;
 			adjust();
 		};
 	}
-	get("responseDefaults").onclick = () => {
+	on("keyDefaults", () => {
 		setup = { ...defaultSteering };
 		adjust();
-	};
-	repeat.onclick = () => {
-		cancelKey();
+	});
+	on("keyAgain", () => {
+		release();
 		times = [];
-		showStep();
-	};
-	get("responseApply").onclick = () => {
+		ask();
+		el("modalHeading").focus();
+	});
+	on("keyApply", () => {
+		windows.dismiss();
 		apply({ ...setup });
-		close();
+	});
+
+	const animate = (now: number) => {
+		if (!held) return;
+		turn(movement(setup, now - held.start, from(), false));
+		frame = requestAnimationFrame(animate);
 	};
-	function animate(now: number) {
-		if (!held || !dialog.open || !card.isConnected) return;
-		showAngle(
-			handwheelDegrees(movement(setup, now - held.start, startAngle(), false)),
-		);
+	const down = (e: KeyboardEvent) => {
+		if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+		if (held || times.length === inputs) return;
+		// The arrows also move a slider that has the focus.
+		if (e.code.startsWith("Arrow") && e.target instanceof HTMLInputElement)
+			return;
+		if (!stepAt(times.length).keys.includes(e.code)) return;
+		e.preventDefault();
+		held = { code: e.code, start: e.timeStamp };
 		frame = requestAnimationFrame(animate);
-	}
-	function keydown(event: KeyboardEvent) {
-		if (
-			!card.isConnected ||
-			!dialog.open ||
-			event.repeat ||
-			event.ctrlKey ||
-			event.metaKey ||
-			event.altKey ||
-			held ||
-			times.length === 5
-		)
-			return;
-		if (
-			event.code.startsWith("Arrow") &&
-			event.target instanceof HTMLInputElement
-		)
-			return;
-		const keys = unwinding() ? ["KeyA", "ArrowLeft"] : ["KeyD", "ArrowRight"];
-		if (!keys.includes(event.code)) return;
-		event.preventDefault();
-		held = { code: event.code, start: event.timeStamp };
-		frame = requestAnimationFrame(animate);
-	}
-	function keyup(event: KeyboardEvent) {
-		if (!held || held.code !== event.code || !card.isConnected || !dialog.open)
-			return;
-		const ms = event.timeStamp - held.start;
-		cancelKey();
-		if (
-			ms < 5 ||
-			(times.length < 3 && ms > 300) ||
-			(times.length >= 3 && (ms < 200 || ms > 2000))
-		) {
-			showStep();
-			note.textContent =
-				times.length < 3
-					? "Try a short tap under 300 ms."
-					: "Try a hold of 0.2 to 2 seconds.";
-			return;
-		}
-		const angle = handwheelDegrees(movement(setup, ms, startAngle()));
+	};
+	const up = (e: KeyboardEvent) => {
+		if (!held || held.code !== e.code) return;
+		const ms = e.timeStamp - held.start;
+		release();
+		const tapping = times.length < 3;
+		if (ms < 5 || (tapping ? ms > 300 : ms < 200 || ms > 2000))
+			return ask(
+				tapping ? "That was long. Tap it only." : "Hold it a little longer.",
+			);
+		const reached = wheelWords(movement(setup, ms, from()));
 		times.push(ms);
-		if (times.length < 5) {
-			showStep();
-			note.textContent = `Last input · ${Math.round(ms)} ms · ${angle}° R`;
-		} else {
-			const retested = !!original;
-			if (!original) {
-				original = { times, result: measure(setup, times) };
-				setup = recommend(setup, times);
-				syncControls();
-			}
-			showResults(retested ? "retest" : "suggestion");
-		}
-	}
-	// The popup content is replaced on each visit. Keep key listeners local
-	// to this dialog and discard an unfinished gesture on blur or Escape.
+		if (times.length === inputs) finish();
+		else
+			ask(
+				times.length < 3
+					? t`${reached}. ${3 - times.length} to go.`
+					: `${reached}.`,
+			);
+	};
 	const events = new AbortController();
 	const { signal } = events;
-	dialog.addEventListener("keydown", keydown, { signal });
-	dialog.addEventListener("keyup", keyup, { signal });
-	window.addEventListener(
-		"blur",
-		() => {
-			if (held) {
-				cancelKey();
-				showStep();
-			}
-		},
-		{ signal },
-	);
-	dialog.addEventListener(
-		"close",
-		() => {
-			if (dialog.open && card.isConnected) return;
-			cancelKey();
-			events.abort();
-		},
-		{ signal },
-	);
-	syncControls();
-	showStep();
-	repeat.focus({ preventScroll: true });
+	const dialog = el("dialog");
+	dialog.addEventListener("keydown", down, { signal });
+	dialog.addEventListener("keyup", up, { signal });
+	const interrupt = () => {
+		if (!held) return;
+		release();
+		ask();
+	};
+	window.addEventListener("blur", interrupt, { signal });
+	windows.leaving = () => {
+		release();
+		events.abort();
+	};
+	showSliders();
+	ask();
 }

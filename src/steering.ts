@@ -39,7 +39,17 @@ export function steeringSetup(value: unknown): SteeringSetup {
 	return result;
 }
 
+// At road speed a few degrees are plenty. Keys and sticks then ask for a share
+// of what the tyres hold, and the wheel runs back to neutral when released.
+interface RoadSteering {
+	limit: number; // largest useful angle at this speed
+	neutral: number; // angle that follows the lane, 0 without lane help
+}
+const walking = 1.2; // m/s, below this the wheel behaves as in the yard
+const running = 6;
+
 export class Steering {
+	road?: RoadSteering;
 	setup = { ...defaultSteering };
 	resistance = 1;
 	centering = 1;
@@ -58,10 +68,20 @@ export class Steering {
 	copy() {
 		return Object.assign(new Steering(), this, { setup: { ...this.setup } });
 	}
+	restore(from: Steering) {
+		Object.assign(this, from.copy());
+	}
 
-	step(command: Command, speed: number, _bend: number) {
+	step(command: Command, speed: number) {
 		const { turn, steerTo, source } = command;
 		const moving = Math.abs(speed);
+		if (
+			this.road &&
+			speed > walking &&
+			source !== "wheel" &&
+			source !== "pointer"
+		)
+			return this.stepRoad(this.road, command, speed);
 		const direction = steerTo === undefined ? Math.sign(turn) : 0;
 		if (!direction || direction !== this.direction) this.held = 0;
 		this.direction = direction;
@@ -136,6 +156,32 @@ export class Steering {
 
 		this.angle = clamp(this.angle + this.rate * dt, -lock, lock);
 		if (Math.abs(this.angle) === lock) this.rate = 0;
+		return this.angle;
+	}
+
+	private stepRoad(road: RoadSteering, command: Command, speed: number) {
+		const { turn, steerTo, source } = command;
+		const stick = clamp((steerTo ?? 0) / lock, -1, 1);
+		const share =
+			source === "centre"
+				? 0
+				: steerTo === undefined
+					? clamp(turn, -1, 1)
+					: Math.sign(stick) * Math.abs(stick) ** 1.5;
+		// Fade from "stays where you leave it" to "returns by itself".
+		const u = clamp((speed - walking) / (running - walking), 0, 1);
+		const pace = u * u * (3 - 2 * u);
+		const target = clamp(road.neutral + share * road.limit, -lock, lock);
+		const quick = sweep + (road.limit / 0.42 - sweep) * pace;
+		const effort = share ? 1 : pace * this.centering;
+		const strength =
+			steerTo === undefined ? (share ? this.setup.sweep : 1) : 1.6;
+		const top = Math.max(0.4 * rad, quick * strength) * Math.min(1, effort);
+		const desired = clamp((target - this.angle) / 0.11, -top, top);
+		this.rate = towards(this.rate, desired, (dt * Math.max(top, quick)) / 0.1);
+		this.angle = clamp(this.angle + this.rate * dt, -lock, lock);
+		this.held = this.direction = 0;
+		this.keyboard = true;
 		return this.angle;
 	}
 }

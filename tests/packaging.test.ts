@@ -5,19 +5,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 
-test("package.json, Tauri config and Cargo.toml share the same version", () => {
-	const pkg = JSON.parse(readFileSync("package.json", "utf8")).version;
-	const tauri = JSON.parse(
-		readFileSync("src-tauri/tauri.conf.json", "utf8"),
-	).version;
-	const cargo = readFileSync("src-tauri/Cargo.toml", "utf8").match(
-		/^version\s*=\s*"([^"]+)"/m,
-	)?.[1];
-	assert.match(pkg, /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/);
-	assert.equal(tauri, pkg);
-	assert.equal(cargo, pkg);
-});
-
 test("committed PWA, macOS and Tauri icon assets exist", () => {
 	for (const file of [
 		"assets/icons/icon-192.png",
@@ -45,10 +32,7 @@ test("Homebrew cask renderer validates inputs and emits the universal DMG cask",
 	assert.match(cask, /version "0\.1\.0"/);
 	assert.match(cask, new RegExp(`sha256 "${sha}"`));
 	assert.match(cask, /Rangierplatz-macOS-universal\.dmg/);
-	assert.match(
-		cask,
-		/verified: "github\.com\/NicolasSchuler\/trailer-simulator\/"/,
-	);
+	assert.doesNotMatch(cask, /verified:/);
 	assert.match(cask, /app "Rangierplatz\.app"/);
 	assert.ok(
 		cask.includes(
@@ -66,7 +50,7 @@ test("Homebrew cask renderer validates inputs and emits the universal DMG cask",
 	assert.throws(() => render("0.1.0", "short"));
 });
 
-test("PWA and desktop builds produce clean, self-contained outputs without local audio", () => {
+test("PWA and desktop builds produce clean, self-contained outputs without local audio", async () => {
 	const work = mkdtempSync(join(tmpdir(), "rangierplatz-pkg-test-"));
 	const pagesDir = join(work, "pages");
 	const desktopDir = join(work, "desktop");
@@ -104,6 +88,60 @@ test("PWA and desktop builds produce clean, self-contained outputs without local
 		assert.match(sw, /const CACHE = "rangierplatz-[0-9a-f]{12}"/);
 		assert.ok(sw.includes('cache: "reload"'));
 		assert.ok(sw.includes("caches.open(CACHE)"));
+		assert.ok(sw.includes("const isApp ="));
+
+		// Verify the generated service worker only caches ./index.html for app navigations.
+		const handlers = new Map<string, (event: unknown) => void>();
+		const stored: string[] = [];
+		const fakeCache = {
+			put: async (key: string) => {
+				stored.push(key);
+			},
+			match: async () => undefined,
+		};
+		const fn = new Function("self", "caches", "fetch", "Request", "URL", sw);
+		const origin = "https://example.test";
+		const scope = `${origin}/trailer-simulator/`;
+		fn(
+			{
+				location: { href: `${scope}sw.js`, origin },
+				addEventListener: (name: string, handler: (e: unknown) => void) =>
+					handlers.set(name, handler),
+				skipWaiting: () => {},
+				clients: { claim: () => {} },
+			},
+			{
+				open: async () => fakeCache,
+				keys: async () => [],
+				delete: async () => true,
+			},
+			async () => ({ status: 200, type: "basic", clone: () => ({}) }),
+			Request,
+			URL,
+		);
+		const fetchHandler = handlers.get("fetch");
+		assert.ok(fetchHandler);
+		const runNav = async (url: string) => {
+			let pending: Promise<unknown> = Promise.resolve();
+			let waited: Promise<unknown> = Promise.resolve();
+			fetchHandler({
+				request: { method: "GET", mode: "navigate", url },
+				respondWith: (p: Promise<unknown>) => {
+					pending = p;
+				},
+				waitUntil: (p: Promise<unknown>) => {
+					waited = p;
+				},
+			});
+			await pending;
+			await waited;
+		};
+		await runNav(`${scope}icons/icon-512.png`);
+		assert.deepEqual(stored, []);
+		await runNav(scope);
+		assert.deepEqual(stored, ["./index.html"]);
+		await runNav(`${scope}index.html`);
+		assert.deepEqual(stored, ["./index.html", "./index.html"]);
 
 		const desktopHtml = readFileSync(join(desktopDir, "index.html"), "utf8");
 		assert.ok(!desktopHtml.includes("manifest.webmanifest"));

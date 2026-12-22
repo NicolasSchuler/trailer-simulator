@@ -1,18 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { evaluate } from "../src/assessment.ts";
-import {
-	cornerRadius,
-	endRoad,
-	halfRoad,
-	straightCones,
-} from "../src/course.ts";
+import { cornerRadius, endRoad, halfRoad } from "../src/course.ts";
 import { DriveLog, driveAdvice } from "../src/drive.ts";
 import { drawMap } from "../src/map.ts";
+import { straightCones } from "../src/parking.ts";
 import {
 	advance,
 	body,
-	carWidth,
+	carOf,
 	outline,
 	type Point,
 	standard,
@@ -91,7 +87,7 @@ test("the marked lanes include a longer reverse and an earlier right turn finish
 		);
 		const b = body(s.d);
 		for (const p of [
-			...outline(stop, carWidth, b.carFront, b.carBack),
+			...outline(stop, carOf(standard).width, b.carFront, b.carBack),
 			...outline(s.parked, s.d.width, b.boxFront, b.boxBack),
 		]) {
 			assert.ok(p.x >= lane.x && p.x <= lane.x + lane.width);
@@ -120,7 +116,7 @@ test("the town map shows the full 14 m bay and the bumper crossing line", () => 
 		assert.equal(log.entered, offset > 0);
 		if (log.stopped) {
 			const tip = driveAdvice(p, s.d, s.route, log);
-			assert.match(tip.detail, /left \(B\) and right \(X\)/);
+			assert.match(tip.detail, /left \{with lookLeft\} and right/);
 		}
 	}
 	// With the observation and indicator checks complete, the trailer tail
@@ -130,7 +126,7 @@ test("the town map shows the full 14 m bay and the bumper crossing line", () => 
 	const z = bay.z + bay.length - s.d.overhang - s.d.drawbar - body(s.d).boxBack;
 	const aligned = { x: 3.1, yaw: 0, trailer: 0 };
 	const approach = driveAdvice({ ...aligned, z: z + 0.3 }, s.d, s.route, s.log);
-	assert.match(approach.detail, /0\.3 m short/);
+	assert.match(approach.detail, /½ m short/);
 	const inside = driveAdvice({ ...aligned, z: z - 0.3 }, s.d, s.route, s.log);
 	assert.ok(inside.done);
 });
@@ -174,7 +170,7 @@ test("the complete long rig fits on the map at each driving start", () => {
 		const { frame } = marks(s);
 		assert.ok(frame.scale > 0);
 		for (const p of [
-			...outline(s.pose, carWidth, b.carFront, b.carBack),
+			...outline(s.pose, carOf(standard).width, b.carFront, b.carBack),
 			...outline(s.parked, s.d.width, b.boxFront, b.boxBack),
 		]) {
 			assert.ok(Math.abs(p.x - frame.x) * frame.scale < 315, course);

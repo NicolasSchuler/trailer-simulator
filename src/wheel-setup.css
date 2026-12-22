@@ -1,0 +1,245 @@
+/* The setup window for steering wheels: a live picture on the left, the task on
+   the right. Blue marks what to do now, green what has worked. */
+#wheelSetup {
+	--now: var(--blue);
+}
+#wheelSetup[data-learned="true"] {
+	--now: var(--green);
+}
+#wheelSetup .lesson {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	align-items: start;
+	gap: var(--s5);
+}
+#wheelSetup .task {
+	display: grid;
+	align-content: start;
+	justify-items: start;
+	gap: var(--s4);
+}
+#wheelSetup .wheelView[hidden] + .task {
+	grid-column: 1 / -1;
+}
+#wheelSetup [data-part="text"] {
+	margin-top: var(--s2);
+	font-size: var(--lead);
+}
+#wheelSetup [data-part="note"] {
+	min-height: 1.5em;
+	margin-top: var(--s2);
+	color: var(--muted);
+}
+#wheelSetup[data-learned="true"] [data-part="note"] {
+	color: var(--green);
+}
+
+/* The picture stays in view while the settings beside it scroll. */
+.wheelView {
+	position: sticky;
+	top: 0;
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: var(--s3);
+	width: 13rem;
+	font-size: var(--caption);
+	text-align: center;
+	color: var(--muted);
+}
+.wheelView .rim {
+	grid-column: 1 / -1;
+}
+.wheelView svg {
+	display: block;
+	width: 100%;
+	overflow: visible;
+	fill: none;
+	stroke: var(--muted);
+	stroke-width: 11;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.wheelView g {
+	transform-origin: 70px 70px;
+}
+.wheelView :is(.spokes, .hub) {
+	stroke: var(--lifted);
+}
+.wheelView .hub {
+	fill: var(--lifted);
+	stroke-width: 6;
+}
+.wheelView .mark {
+	stroke: var(--amber);
+	stroke-width: 6;
+	stroke-linecap: butt;
+}
+.wheelView .arrow {
+	display: none;
+	stroke: var(--now);
+	stroke-width: 5;
+}
+:is([data-step="steer"], [data-step="rotation"]) .wheelView .arrow {
+	display: block;
+}
+.wheelView output {
+	display: block;
+	font-size: var(--lead);
+	font-weight: 600;
+	color: var(--text);
+}
+/* Nobody knows how far the wheel turns before these two steps are done. */
+:is([data-step="steer"], [data-step="rotation"]) .wheelView output {
+	visibility: hidden;
+}
+/* Shows how to do it, over and over, until the driver has done it. */
+[data-step="rotation"] .wheelView .mark {
+	stroke: var(--now);
+}
+@media (prefers-reduced-motion: no-preference) {
+	[data-step="rotation"][data-learned="false"] .wheelView g {
+		animation: quarterTurn 2.6s ease-in-out infinite;
+	}
+}
+@keyframes quarterTurn {
+	0%,
+	20% {
+		transform: none;
+	}
+	65%,
+	100% {
+		transform: rotate(90deg);
+	}
+}
+.travel span {
+	display: block;
+	height: 5rem;
+	margin: 0 auto var(--s1);
+	overflow: hidden;
+	border-radius: var(--control);
+	background: var(--ink);
+}
+.travel b {
+	display: block;
+	height: 100%;
+	background: var(--muted);
+	transform: scaleY(var(--travel, 0));
+	transform-origin: bottom;
+}
+[data-step="accelerator"] [data-role="accelerator"],
+[data-step="brake"] [data-role="brake"],
+[data-step="clutch"] [data-role="clutch"] {
+	font-weight: 600;
+	color: var(--text);
+}
+[data-step="accelerator"] [data-role="accelerator"] span,
+[data-step="brake"] [data-role="brake"] span,
+[data-step="clutch"] [data-role="clutch"] span {
+	outline: 2px solid var(--now);
+	outline-offset: 2px;
+}
+[data-step="accelerator"] [data-role="accelerator"] b,
+[data-step="brake"] [data-role="brake"] b,
+[data-step="clutch"] [data-role="clutch"] b {
+	background: var(--now);
+}
+
+#wheelSetup .gate {
+	display: grid;
+	grid-template-columns: repeat(4, 3.5rem);
+	gap: var(--s2);
+}
+#wheelSetup .gate button {
+	padding: 0;
+	font-size: var(--lead);
+}
+#wheelSetup .gate button:not(.set) {
+	background: var(--ink);
+	color: var(--muted);
+}
+#wheelSetup .gate button[aria-pressed="true"] {
+	background: var(--blue);
+	color: var(--text);
+}
+#wheelSetup .gate button.down {
+	background: var(--amber);
+	color: var(--on-amber);
+}
+
+#wheelSetup .functions {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+	justify-self: stretch;
+	gap: var(--s1) var(--s4);
+	margin: 0 calc(-1 * var(--s3));
+}
+#wheelSetup .function {
+	display: flex;
+	gap: var(--s2);
+}
+#wheelSetup .function [data-target] {
+	flex: 1;
+	justify-content: space-between;
+	padding: var(--s1) var(--s3);
+	font-weight: 500;
+	text-align: left;
+	white-space: normal;
+}
+#wheelSetup .function b {
+	flex: none;
+	font-weight: 600;
+	color: var(--muted);
+}
+#wheelSetup .function :is(.set, [aria-pressed="true"]) b {
+	color: var(--amber);
+}
+#wheelSetup .function .down {
+	background: var(--lifted);
+}
+
+#wheelSetup [data-part="feel"] {
+	display: grid;
+	justify-self: stretch;
+	justify-items: start;
+	gap: var(--s1);
+}
+#wheelSetup [data-part="feel"] .line {
+	justify-self: stretch;
+}
+#wheelSetup [data-part="feel"] .line > span {
+	width: 8.5rem;
+}
+#wheelSetup [data-part="matching"] {
+	margin: var(--s1) 0 var(--s2);
+}
+#wheelSetupRow [data-part="next"] {
+	min-width: 7rem;
+}
+#wheelSetupRow [aria-disabled="true"] {
+	opacity: 0.5;
+	cursor: default;
+}
+
+/* Where height is scarce the pedals move beside the wheel. */
+@media (max-width: 42rem), (max-height: 30rem) {
+	.wheelView {
+		grid-template-columns: minmax(0, 9.5rem) repeat(3, 3rem);
+		align-items: end;
+		width: auto;
+	}
+	.wheelView .rim {
+		grid-column: auto;
+	}
+}
+@media (max-width: 42rem) {
+	#wheelSetup .lesson {
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--s4);
+	}
+	.wheelView {
+		z-index: 1;
+		justify-content: center;
+		padding-bottom: var(--s2);
+		background: var(--panel);
+	}
+}

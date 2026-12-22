@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { coaching } from "../src/coaching.ts";
 import { dt, handwheelDegrees, lock, rad, standard } from "../src/rig.ts";
-import { coaching, Session } from "../src/session.ts";
+import { Session } from "../src/session.ts";
+import { onAim } from "../src/words.ts";
 
 function reverse(s: Session, seconds: number, turn = 0) {
 	for (let i = 0; i < Math.round(seconds / dt); i++)
@@ -13,17 +15,18 @@ test("an aligned trailer with a turned steering wheel needs centring before the 
 		const s = new Session(course, standard);
 		for (const dir of [-1, 1]) {
 			s.steer = dir * lock;
-			assert.match(coaching(s).detail, /centre/, course);
+			assert.match(coaching(s).wheel ?? "", /centre/, course);
 		}
 		s.steer = 0;
-		assert.doesNotMatch(coaching(s).detail, /centre/, course);
+		assert.equal(coaching(s).wheel, "Keep the wheel straight.", course);
 	}
 });
 
+// No advice for reversing any more: either stop, or go the other way.
 function expectRecovery(s: Session) {
 	const cue = coaching(s);
 	const message = `${cue.title} — ${cue.detail}`;
-	assert.equal(cue.aim, null, message);
+	assert.ok(cue.aim === null || cue.way === 1, message);
 	assert.match(message, /stop|rewind|pull forward|reposition/i);
 }
 
@@ -64,22 +67,22 @@ test("small timing errors give wheel instructions consistent with the marker", (
 		reverse(s, elapsed - start - 0.7);
 		const cue = coaching(s);
 		assert.ok(cue.aim !== null, cue.detail);
-		return { current: s.steer, aim: cue.aim, detail: cue.detail };
+		return { current: s.steer, aim: cue.aim, wheel: cue.wheel ?? "" };
 	}
 
 	const early = afterRightTurn(4.75, 6);
 	assert.ok(early.aim < 0 && early.current > 0);
-	assert.match(early.detail, /(?:steer|turn).*left/i);
+	assert.match(early.wheel, /(?:steer|turn).*left/i);
 
 	const late = afterRightTurn(6.15, 7.5);
 	assert.ok(late.aim > late.current && late.current > 0);
-	assert.match(late.detail, /(?:steer|turn).*right/i);
+	assert.match(late.wheel, /(?:steer|turn).*right/i);
 
 	// A smaller right target requires unwinding the existing right lock.
 	const unwind = afterRightTurn(5.85, 7.5);
 	assert.ok(unwind.aim > 0 && unwind.aim < unwind.current);
-	assert.match(unwind.detail, /centre|center|unwind|ease/i);
-	assert.doesNotMatch(unwind.detail, /(?:steer|turn) right/i);
+	assert.match(unwind.wheel, /centre|center|unwind|ease/i);
+	assert.doesNotMatch(unwind.wheel, /(?:steer|turn) right/i);
 });
 
 test("unexpected articulation, wrong-way bends and contact suppress the steering target", () => {
@@ -136,14 +139,45 @@ test("the beginner drill holds the same small right angle through a six-degree b
 	s.steer = sample.steer;
 	const cue = coaching(s);
 	assert.equal(cue.aim, s.steer);
-	assert.match(cue.detail, /keep.*right/i);
-	assert.doesNotMatch(cue.detail, /unwind|centre/i);
+	assert.match(cue.detail, /more and more of the trailer/);
+	assert.doesNotMatch(cue.detail, /steer|unwind|centre/i);
+});
+
+test("the first lesson turns the wheel first, then reverses", () => {
+	const s = new Session("point", standard);
+	assert.match(coaching(s).detail, /^Turn the wheel a little right/);
+	s.steer = coaching(s).aim ?? 0;
+	assert.match(coaching(s).detail, /^Now reverse/);
+});
+
+test("in every step of the first lesson, a wheel that is nearly right is right", () => {
+	for (const bend of [0, 5, 10])
+		for (const off of [-1.4, -0.1, 0.1, 1.4, 2.5, 3, 8]) {
+			const s = new Session("point", standard);
+			s.pose = { ...s.pose, trailer: s.pose.yaw + bend * rad };
+			s.steer = (coaching(s).aim ?? 0) + off * rad;
+			const { detail } = coaching(s);
+			const tooFar = /too far/.test(detail);
+			assert.equal(tooFar, off > 2.8, `bend ${bend}°, ${off}°: ${detail}`);
+		}
+});
+
+test("the coach's words and the gauge ask for the same thing", () => {
+	const s = new Session("corner", standard);
+	const { aim } = coaching(s);
+	assert.ok(aim !== null);
+	for (const off of [-3, -1.5, -1.3, 0, 1.3, 1.5, 3]) {
+		s.steer = aim + off * rad;
+		const { wheel = "" } = coaching(s);
+		const holds = /^(Keep|Hold)/.test(wheel);
+		assert.equal(holds, Math.abs(off * rad) < onAim, `${off}°: ${wheel}`);
+	}
 });
 
 test("missed docking and right-turn approaches suppress the abandoned path's steering", () => {
 	const docking = new Session("couple", standard);
 	reverse(docking, 5);
-	assert.ok(docking.dock.lateral > 0.75 && docking.goalSteering < 0);
+	assert.ok(docking.dock.lateral > 0.75 && docking.speed < 0);
 	expectRecovery(docking);
 	reverse(docking, 1.5);
 	expectRecovery(docking);

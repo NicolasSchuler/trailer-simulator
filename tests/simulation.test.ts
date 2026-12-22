@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { checks, Inspection } from "../src/checks.ts";
+import { coaching } from "../src/coaching.ts";
 import { collision } from "../src/course.ts";
 import { Guides } from "../src/guides.ts";
 import { controller } from "../src/input.ts";
@@ -16,7 +17,7 @@ import {
 	type Rig,
 	standard,
 } from "../src/rig.ts";
-import { type Command, coaching, Session } from "../src/session.ts";
+import { type Command, Session } from "../src/session.ts";
 
 const zero: Rig = { x: 0, z: 0, yaw: 0, trailer: 0 };
 const neutral = { pedal: 0, turn: 0, brake: false, slow: false };
@@ -217,24 +218,25 @@ test("the stop lamps track braking to a stop, including an opposite pedal reques
 		assert.ok(!stopLamps(speed, 0, false, true));
 		assert.ok(stopLamps(speed, speed, false, false, -1.55 * speed));
 		assert.ok(!stopLamps(speed, speed, false, false, 1.55 * speed));
+		assert.ok(!stopLamps(speed, speed, false, false, -1.1 * speed));
 		assert.ok(!stopLamps(speed, speed, false, true, -1.55 * speed));
 	}
 	assert.ok(stopLamps(0, 0, true, false));
 	assert.ok(!stopLamps(0, 0, false, false));
 });
-test("all checks require a live light test when applicable and disconnected lamps stay off", () => {
+test("a lamp must burn before anybody can judge it, and without the plug it stays dark", () => {
 	const inspection = new Inspection();
 	const bank = lamps();
 	for (const step of checks) {
 		if (step.lamp) {
-			assert.ok(!inspection.confirm());
+			assert.equal(inspection.judge(true), undefined);
 			inspection.active = true;
 			illuminate(bank, inspection.lamps(), true, false);
 			assert.ok(Object.values(bank).some((m) => m.emissiveIntensity > 0));
 			illuminate(bank, inspection.lamps(), false, false);
 			assert.ok(Object.values(bank).every((m) => m.emissiveIntensity === 0));
 		}
-		assert.ok(inspection.confirm());
+		assert.ok(inspection.judge(true));
 	}
 	assert.ok(inspection.complete);
 	illuminate(

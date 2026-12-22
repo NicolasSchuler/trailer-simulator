@@ -3,6 +3,7 @@ name = "rangierplatz"
 version = "0.1.2"
 description = "First-person trailer simulator for German Klasse BE learners"
 authors = ["Nicolas Schuler"]
+license = "MIT"
 homepage = "https://nicolasschuler.github.io/trailer-simulator/"
 edition = "2021"
 

@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { Input } from "../src/input.ts";
 import { standard } from "../src/rig.ts";
+import { RoadDynamics } from "../src/road-dynamics.ts";
 import { Session } from "../src/session.ts";
-import { WheelSpring } from "../src/wheel-spring.ts";
+import { springGain, WheelSpring } from "../src/wheel-spring.ts";
 
 function wheel() {
 	return {
@@ -53,7 +54,7 @@ test("focus, calibration, parked, demo, disconnect and invalid readings cut the 
 		if (cut === "binding") input.wheel = undefined;
 		if (cut === "park") s.speed = 0;
 		if (cut === "demo") s.watching = true;
-		if (cut === "disconnect") input.device = undefined;
+		if (cut === "disconnect") Object.assign(input, { device: undefined });
 		if (cut === "axis")
 			input.wheel = { index: 1, steer: { axis: 1, rest: 0, end: 1 } };
 		if (cut === "speed") s.speed = Number.NaN;
@@ -61,6 +62,21 @@ test("focus, calibration, parked, demo, disconnect and invalid readings cut the 
 		port.update(1, input, s, cut !== "focus");
 		assert.ok(calls[0] > 0 && calls[1] === 0, cut);
 	}
+});
+test("on the road the pull grows with speed and cornering, and goes light before a slide", () => {
+	const s = new Session("country", standard);
+	const { dynamics } = s;
+	assert.ok(dynamics instanceof RoadDynamics);
+	const at = (kmh: number, lateral = 0, effort = 0) => {
+		s.speed = kmh / 3.6;
+		Object.assign(dynamics.handling, { lateral, effort });
+		return springGain(s);
+	};
+	assert.ok(at(5) < at(30) && at(30) < at(100) && at(100) < 1);
+	assert.ok(at(50, -4, 0.5) > at(50));
+	assert.equal(at(50, 4, 0.5), at(50, -4, 0.5));
+	assert.ok(at(50, 8, 1) < at(50, 8, 0.7) / 3);
+	assert.equal(at(0), 0);
 });
 test("native bridge failure disables future requests", () => {
 	let calls = 0;

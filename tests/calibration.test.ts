@@ -88,14 +88,14 @@ test("tap, sweep and rolling return adjust separately without changing lock or n
 		const command = { ...idle, source: "stick" as const, steerTo: lock };
 		for (let i = 0; i < 1.6 / dt; i++) {
 			const input = i < 60 ? command : idle;
-			assert.equal(wheel.step(input, 1, 0), base.step(input, 1, 0));
+			assert.equal(wheel.step(input, 1), base.step(input, 1));
 		}
 		wheel.reset();
 		assert.deepEqual(wheel.setup, setup);
 	}
 	const wheel = new Steering();
-	for (let i = 0; i < 60; i++) wheel.step({ ...idle, turn: 1 }, 0, 0);
-	for (let i = 0; i < 60; i++) wheel.step(idle, 0, 0);
+	for (let i = 0; i < 60; i++) wheel.step({ ...idle, turn: 1 }, 0);
+	for (let i = 0; i < 60; i++) wheel.step(idle, 0);
 	const fast = wheel.copy();
 	fast.setup.returnRate = 2;
 	const fixed = wheel.copy();
@@ -103,7 +103,7 @@ test("tap, sweep and rolling return adjust separately without changing lock or n
 	assert.equal(wheel.setup.returnRate, 1);
 	const angle = wheel.angle;
 	for (let i = 0; i < 120; i++)
-		for (const current of [wheel, fast, fixed]) current.step(idle, 1, 0);
+		for (const current of [wheel, fast, fixed]) current.step(idle, 1);
 	assert.ok(fast.angle < wheel.angle && wheel.angle < fixed.angle);
 	assert.equal(fixed.angle, angle);
 });

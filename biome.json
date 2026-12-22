@@ -1,0 +1,63 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "files": {
+    "includes": [
+      "src/**",
+      "tests/**",
+      "scripts/**",
+      "index.html",
+      "!tests/golden",
+      "!!output"
+    ]
+  },
+  "formatter": {
+    "indentStyle": "tab",
+    "lineWidth": 80,
+    "lineEnding": "lf"
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "double"
+    }
+  },
+  "json": {
+    "formatter": {
+      "indentStyle": "space"
+    }
+  },
+  "linter": {
+    "rules": {
+      "preset": "recommended",
+      "complexity": {
+        "noExcessiveCognitiveComplexity": {
+          "level": "info",
+          "options": {
+            "maxAllowedComplexity": 50
+          }
+        }
+      },
+      "correctness": {
+        "noUndeclaredDependencies": "error",
+        "noUnresolvedImports": "error",
+        "noUnusedImports": "error",
+        "noUnusedVariables": "error",
+        "useImportExtensions": "error"
+      },
+      "nursery": {
+        "noFloatingPromises": "error",
+        "noMisusedPromises": "error",
+        "useExhaustiveSwitchCases": "error"
+      },
+      "style": {
+        "noDescendingSpecificity": "off",
+        "useImportType": "error"
+      },
+      "suspicious": {
+        "noConstantBinaryExpressions": "error",
+        "noFocusedTests": "error",
+        "noSkippedTests": "error",
+        "noUnusedExpressions": "error"
+      }
+    }
+  }
+}

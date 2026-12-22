@@ -28,7 +28,7 @@ test("the report distinguishes completing five stages from completing each on th
 			const old = new Session(course, standard, "clear", true);
 			old.strikes = 1;
 			old.elapsed = 3.2;
-			old.fail("Hitch angle limit");
+			old.fail("Trailer jack-knifed");
 			exam.restart(old);
 			state.counter.tick(-0.2);
 			state.counter.tick(0.5);
@@ -46,11 +46,9 @@ test("the report distinguishes completing five stages from completing each on th
 	}
 	assert.equal(exam.course, undefined);
 	const html = report(exam.rows);
-	assert.match(html, /Completed<b>5 \/ 5/);
-	assert.match(html, /First try<b>3 \/ 5/);
-	assert.match(html, /1 restart · 1 contact stop · 1 forward correction/);
-	assert.match(html, /1 sequence error/);
-	assert.match(html, /0:28/);
+	assert.match(html, /5 of 5 parts, 3 of them on the first try, in 0:28 min/);
+	assert.match(html, /1 restart · 1 contact · 1 forward correction/);
+	assert.match(html, /1 wrong step/);
 	assert.match(html, /data-part="corner"/);
 });
 test("recorded failures and skips remain visible and cannot become completions", () => {
@@ -61,7 +59,7 @@ test("recorded failures and skips remain visible and cannot become completions",
 		exam.advance(s, true);
 	}
 	const html = report(exam.rows);
-	assert.match(html, /Completed<b>0 \/ 5/);
+	assert.match(html, /0 of 5 parts, 0 of them on the first try/);
 	assert.match(html, /Stop &lt;missed&gt;/);
 	assert.equal(exam.rows[3].status, "retry");
 	assert.equal(exam.rows[2].status, "skipped");

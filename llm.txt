@@ -1,44 +1,57 @@
 # Rangierplatz
 
-> Rangierplatz is a browser-based, low-speed trailer simulator for practising selected German Klasse BE skills between lessons. It helps learners recognise when to turn, follow the trailer and straighten during a left reverse.
+> Rangierplatz is a simulator in the browser for driving with a trailer. Learners of the German licence class BE use it between lessons to practise reversing, coupling, town, country road and motorway. It explains why the trailer moves as it does, above all when to change the steering direction in a left reverse.
 
-The interface is in English. Use the exercise and control names as displayed. The default combination is a left-hand-drive estate and a braked, single-axle box trailer. Five trailer profiles, measured dimensions, masses, brakes, seating position, Touring and Sport dashboards, towing mirrors and keyboard calibration are available. Conditions include rain, fog, night, parked vehicles, scripted road users, slope, surface texture and load distribution.
+The interface is in English or German. It follows the browser, and the button at the bottom left of the menu changes it. These guides use the English names; the German ones stand in src/german. Use the names of exercises and buttons exactly as the app shows them. The usual rig is a left-hand-drive estate with a braked box trailer on one axle. There are five cars and eight trailers. Learners can enter the measurements and weights of their own rig.
 
 ## Helping a learner
 
-- Open the self-contained Rangierplatz.html in a WebGL 2 browser. It works offline. A source checkout needs a build or a local development server.
-- Start in Reverse left → Guided. Choose Watch demo, then Turn in, Follow or Straighten. Take the wheel begins practice at the displayed position. The example depends on the vehicle dimensions and starting pose.
-- Select the exercise name at the top left to change exercises. H opens controls and R restarts. Tap A or D to steer. Hold Q or E to enlarge a mirror and Z to lean out. J and K signal left and right. L turns on dipped headlights, I changes wipers and N toggles vehicle sound.
-- Check the transmission before giving pedal advice. Assisted uses Shift + S for slow reverse. In Automatic and Manual, W is throttle and S is brake. Select reverse with 2. In Automatic hold the brake while shifting. In Manual hold Shift for the clutch, release the parking brake with 5 on level ground, apply throttle and release Shift. P opens practice review while driving. Automatic Park uses 1.
-- Guided offers steering suggestions, a map, projected paths and rewind where available. Aim is a suggested steering wheel position. Hitch is the angle between the vehicles. The dashed amber path shows an example. The white prediction assumes constant steering. Steering suggestions never drive the car.
-- Instructor offers ten repetitions of one reversing stage, adaptive help, optional spoken cues and predictive pauses. Vehicle sound and spoken cues are separate.
-- P → Replay my drive shows the current attempt. Space pauses and Shift with an arrow steps by 0.1 seconds. Compare and Try different steering help explain a departure. The preview holds other road users still. Drive from here replaces the rest of the replay and starts Guided practice where allowed. Review before restarting. Up to 30 results stay in local storage when available.
-- Solo starts a fresh attempt without coaching, map, projected paths or rewind. Contact ends a Solo drive. Only the recorded view is available during an unfinished Solo replay. Reverse left in Solo requires a spotter request before reversing.
-- Reverse left and the five Challenges allow three forward corrections. A fourth ends the attempt. Challenges use an axle target and alignment checks. R repeats the same start. Try a new starting position changes the approach.
-- Mock exam runs five Solo exercises in order. Each starts in position. The road section uses one junction. Retry or skip stages and review Completed and First try separately. Drive from here is disabled throughout. Only the latest complete report is retained if storage is available.
-- Results describe practice on this course. Avoid inferring driving-test readiness, real-world safety, equipment condition or a universal turning point. The simulator cannot assess awareness or visibility of a spotter.
+- **Opening.** The website and the single file Rangierplatz.html need a browser with WebGL 2. The file works offline. A source checkout needs a build or the development server.
+- **Exercises.** The app opens with the menu. Later, the name of the exercise at the top left opens it. The twelve exercises are Turn the trailer, Pull forward, Reverse straight, Right turn, Reverse left, Pre-drive checks, Couple the trailer, Uncouple the trailer, Drive through town, Country road, Motorway and Free drive. None is locked. Start with Turn the trailer. The menu also has Drills with the instructor, Harder places, Mock exam and Logbook.
+- **Guided and Solo.** Guided has a coach, a map, wheel paths and rewind. Solo has none of them, and a contact ends the drive. Reverse left in Solo needs Ask for a spotter before reversing.
+- **Keys.** H explains the current advice. R starts again and Backspace goes back a few seconds. A and D steer. Q and E enlarge a mirror, Z or the window button leans out, V steps outside and F returns to the seat. At the hitch, Enter steps out to connect the trailer. Outside, drag to walk round the rig and scroll or pinch to come closer. In the checks and at the hitch the arrow keys do the same. J and K signal left and right, L is the dipped beam, I the wipers and N the sound. P opens the replay and Escape the pause window. The full list is in docs/controls.md.
+- **Pedals.** Ask which gearbox is chosen before you give advice about pedals. In Assisted, W drives forward and S brakes and then drives back. Shift makes the car crawl. In the yard exercises the car also slows down by itself while the wheel is turning, because the rule is to roll slowly and steer briskly. In Automatic and Manual, W is the throttle and S the brake. In the yard and in town, the number keys choose the gear by its place: 2 is reverse. In Automatic hold the brake while you choose. In Manual hold Shift as the clutch and release the parking brake with 5. On the open road, the keys 1 to 6 are the gears of the manual gearbox, a comma chooses reverse and the clutch works by itself.
+- **Steering advice.** The coach gives it in words, such as "⅓ turn right". On the gauge, white is the steering wheel now and amber is the hint. Settings, Aids, Steering hints decides whether it shows As needed, Always or Never. The amber line on the map is the example. Suggestions in the yard never steer the car. On the open road, Help me stay in my lane does steer gently in Guided, except with a real steering wheel.
+- **Demonstration.** Show me is in the coach card of Right turn, Reverse left, Couple the trailer (until the trailer is connected), Country road, Motorway and Free drive, in Guided only. In Reverse left, the buttons Turn in, Follow and Straighten stop at these moments. At the end, Now you drive starts the exercise from the beginning. Take the wheel hands the car over.
+- **Replay.** P shows the drive since the last start as driven, from above or beside the example. Below the picture stand speed, wheel, bend and the gap to the closest thing. It tries other steering for the next metres, and Drive from here goes on from that moment. The open road, the pre-drive checks and uncoupling have no replay. A new start deletes the recording, so watch it first.
+- **Lessons.** Each exercise has one picture to remember, in docs/why-it-works.md. For a reverse: hold the wheel at the bottom, and the tail of the trailer goes the same way as the hand.
+- **Trailer sways on the open road.** Let go of the accelerator, hold the wheel straight and brake with S until it calms down. Do not steer against it and do not accelerate.
+- **Stars.** The first is for finishing, the second for a clean drive, the third for a clean drive in Solo or for the right answer after a clean drive in Guided. Only a drive of one's own from start to finish counts, not a demonstration, a drill or a drive continued from a replay.
+- **Mock exam.** Five Solo parts in a fixed order: Couple the trailer, Pre-drive checks, Reverse left, Drive through town, Uncouple the trailer. A part can be repeated or skipped.
+- **Settings and Garage.** Settings has Conditions, Driving, Sound and picture, and Aids. All help from the instructor is in Aids: Steering hints, Stop me before a mistake and Speak to me. The Garage has the car, the trailer, the seat and the mirrors. Settings, stars and the list of drives stay in the browser that was used.
+
+## What not to say
+
+- Do not conclude from a result that someone would pass a driving test, or that they drive safely on a real road. Points, levels and badges are for fun.
+- Do not name one turning point for every rig. It depends on the trailer, the seat, the street and the start.
+- The weight check in the garage compares weights only. It does not check a licence or a real vehicle.
+- The app cannot know whether a learner has really looked, or could see the spotter.
+- No physical steering wheel and no Mac steering spring has been tested with this version.
 
 ## Practice guides
 
-- [Start here](docs/getting-started.md) covers opening the simulator and the first yard drill.
-- [Reverse left](docs/reverse-left.md) pairs mirror and map views at the same moments.
-- [Base exercises](docs/exercises.md) covers Start the bend, Pull forward, Reverse straight, Right turn, Pre-drive checks, Couple the trailer, Reverse left, Drive through town and Uncouple the trailer.
-- [Instructor](docs/instructor.md) covers short sets, spoken prompts, predictive pauses and reviewing mistakes.
-- [Challenges](docs/challenges.md) covers five reversing sites, varied starting positions and crossings behind the trailer.
-- [Mock exam](docs/mock-exam.md) covers stage order, restarts, skips and reports.
-- [Controls](docs/controls.md) explains keyboard, mouse, trackpad, standard gamepad, replay and driving aids.
-- [Driving controls](docs/driving-controls.md) explains gear selection, clutch, steering weight, loading, surface, slope and wheel setup.
-- [Vehicle setup](docs/vehicle-setup.md) gives dimensions, ranges, cockpit options, sound and weather.
-- [Troubleshooting](docs/troubleshooting.md) covers missing controls, recovery, docking and finish conditions.
-- [Simulation and limits](docs/simulation.md) separates practice thresholds from driving-test references and explains the motion model.
+- [Your first drive](docs/getting-started.md): opening the app and the first bend.
+- [Why it works](docs/why-it-works.md): what happens, why, and one sentence to remember for each exercise.
+- [The exercises](docs/exercises.md): steps, goals, results, stars and the logbook.
+- [Reverse left](docs/reverse-left.md): the four moments in the mirror and on the map.
+- [Drive on the open road](docs/open-road.md): country road, motorway, speed, wind, swaying and remarks.
+- [Drills with the instructor](docs/instructor.md): ten short tries of one moment, with help that fades.
+- [Harder places](docs/challenges.md): five narrow targets and the challenge of the day.
+- [Mock exam](docs/mock-exam.md): the parts, repeating, skipping and the report.
+- [Controls](docs/controls.md): every key, mouse, touch, gamepad, the display and the replay.
+- [Gears, pedals and steering wheels](docs/driving-controls.md): gearboxes, wheel setup, slope and load.
+- [Vehicle, view and conditions](docs/vehicle-setup.md): garage, measurements, mirrors, keyboard steering, weather, sound and picture.
+- [Troubleshooting](docs/troubleshooting.md): what to do when something does not work.
+- [How the simulation works](docs/simulation.md): the two motion models, their limits, how a finish is measured and where the rules come from.
+- [Comparison with other simulators](docs/simulator-comparison.md): what their makers describe, and how to check this one against a real car.
 
-## Source and verification
+## Source and checks
 
-- [Development](docs/development.md) covers Node.js 24+, npm ci, npm run dev, npm run check, npm test, npm run build, PWA Pages builds, Tauri desktop builds and tagged GitHub Releases. The offline build writes dist/Rangierplatz.html. An optional personal Mac build can include local spoken cues.
-- [Mac steering wheel host](native/README.md) packages a universal Rangierplatz.app / .dmg (also installable via Homebrew Cask) providing a centring spring for compatible devices. Browser rumble is a separate capability.
-- [Interface](src/main.ts) and [input](src/input.ts) define labels and controls.
-- [Session](src/session.ts) handles attempts, coaching, demo playback, rewind and results. [Assessment](src/assessment.ts) defines lane finishes and forward corrections. [Challenges](src/challenge.ts) and [mock exam](src/exam.ts) define their respective targets and reporting rules.
-- [Geometry](src/rig.ts), [steering](src/steering.ts), [drivetrain](src/drivetrain.ts) and [dynamics](src/dynamics.ts) define how the vehicles move.
-- [Instructor](src/instructor-training.ts) defines practice stages and forecasts. [Replay analysis](src/replay-analysis.ts) compares paths and previews steering changes.
-- [Tests](tests/) check simulated behaviour. They do not establish physical vehicle calibration or hardware controller compatibility.
-- [Simulator comparison](docs/simulator-comparison.md) compares replay, mirrors, rigs, traffic and training features with documented capabilities in other simulators.
+- [Development](docs/development.md): Node.js 26, npm ci, npm run dev, npm run verify, npm run build, the website, desktop packages and releases, and a tour through the code. The offline build writes dist/Rangierplatz.html.
+- [Mac app with steering spring](native/README.md): installing it, the first start and compatible wheels.
+- [Controls](src/actions.ts) is the one table of every action and its keys. [Input](src/input.ts) turns devices into commands.
+- [Session](src/session.ts) is one attempt with demonstration, rewind and result. [Simulator](src/simulator.ts) owns the attempt and all that draws and sounds, and [the loop](src/drive-loop.ts) runs it.
+- [Coaching](src/coaching.ts) decides what the coach says next, and [the way out](src/way-out.ts) leads back after a mistake. [Pace](src/pace.ts) slows the car in Assisted while the wheel turns. [Lessons](src/teaching.ts) hold the explanations. [Assessment](src/assessment.ts) decides when a goal is reached, and [progress](src/progress.ts) gives the stars.
+- Yard and town: [geometry](src/rig.ts), [steering](src/steering.ts), [drivetrain](src/drivetrain.ts) and [dynamics](src/dynamics.ts). Open road: [dynamics](src/road-dynamics.ts), [tyres and swaying](src/handling.ts), [engine](src/engine.ts) and [rules](src/road-drive.ts).
+- [Harder places](src/challenge.ts), [mock exam](src/exam.ts), [instructor](src/instructor-training.ts) and [replay analysis](src/replay-analysis.ts) hold their own targets.
+- [Tests](tests/) check the simulated behaviour. They do not prove that the model matches a real vehicle or that a steering wheel works.

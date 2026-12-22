@@ -1,0 +1,347 @@
+/* Watching a drive again. The title is on top, everything else lies below the
+   picture or beside it, because every part of the road may matter. */
+#replay {
+	display: contents;
+}
+.replaying > :is(header, footer, #demo) {
+	display: none;
+}
+.replaying #stage > :not(canvas) {
+	visibility: hidden;
+}
+.replaying #world {
+	pointer-events: none;
+}
+.replayHead {
+	grid-area: 1 / 1 / auto / -1;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+	align-items: center;
+	gap: var(--s1) var(--s3);
+	min-height: 3.25rem;
+	padding: var(--s1) max(var(--s2), env(safe-area-inset-right)) var(--s1)
+		max(var(--s4), env(safe-area-inset-left));
+}
+.replayHead h1 {
+	overflow: hidden;
+	font-size: var(--lead);
+	text-overflow: ellipsis;
+}
+#exitRun {
+	grid-column: -2;
+	justify-self: end;
+}
+
+/* --- You beside the example ----------------------------------------------- */
+/* The picture gives way to the panel, so that nothing covers the rig. The
+   lines on the road are exactly as large as the picture. */
+#comparisonPlot {
+	grid-area: 2 / 1;
+	z-index: 1;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+}
+.replaying:has(#comparePanel:not([hidden])) {
+	grid-template-columns: minmax(0, 1fr) min(23rem, 48%);
+}
+#comparePanel {
+	grid-area: 2 / 2;
+	display: grid;
+	align-content: start;
+	gap: var(--s3);
+	padding: var(--s4) max(var(--s4), env(safe-area-inset-right)) var(--s2)
+		var(--s4);
+	overflow: auto;
+	scrollbar-width: thin;
+}
+#comparePanel table {
+	border-collapse: collapse;
+}
+#comparePanel :is(th, td) {
+	padding: 0.1875rem 0;
+	font-weight: 600;
+	text-align: right;
+}
+#comparePanel thead th {
+	font-size: var(--caption);
+	color: var(--muted);
+}
+#comparePanel tbody th {
+	font-weight: 450;
+	text-align: left;
+}
+/* Every name starts with a piece of its line on the road. */
+[data-line]::before {
+	content: "";
+	display: inline-block;
+	width: 1.25rem;
+	margin-right: var(--s2);
+	border-top: 3px solid #f2f7ff;
+	vertical-align: 0.25em;
+}
+[data-line="example"]::before {
+	border-top: 3px dashed var(--amber);
+}
+[data-line="trial"]::before {
+	border-color: #7db8ff;
+}
+#experiment > div {
+	display: grid;
+	gap: var(--s2);
+}
+#experiment .facts {
+	grid-template-columns: minmax(0, 1fr);
+}
+#experiment dt {
+	flex: none;
+}
+#experiment dd {
+	text-wrap: balance;
+}
+#experiment h3 {
+	margin-top: var(--s2);
+	font-size: var(--body);
+}
+#trialWheel {
+	width: 100%;
+	accent-color: #7db8ff;
+}
+.presets {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--s1);
+}
+
+/* --- Readings and controls along the lower edge --------------------------- */
+.replayBar {
+	grid-area: auto / 1 / -1 / -1;
+	display: grid;
+	gap: var(--s2);
+	min-width: 0;
+	padding: var(--s2) max(var(--s4), env(safe-area-inset-right))
+		max(var(--s3), env(safe-area-inset-bottom))
+		max(var(--s4), env(safe-area-inset-left));
+}
+/* A changing word moves none of the others. */
+.readings dl {
+	display: grid;
+	grid-template-columns: 12em 11.5em minmax(6.5em, max-content) auto;
+	column-gap: 0.5em;
+	justify-content: start;
+}
+.readings dl > div {
+	display: flex;
+	gap: var(--s2);
+	white-space: nowrap;
+}
+.readings dt {
+	color: var(--muted);
+}
+.readings dd {
+	overflow: hidden;
+	font-weight: 600;
+	text-overflow: ellipsis;
+}
+/* The list of moments says the same, where there is room for it. */
+#eventCaption {
+	display: none;
+}
+.transport {
+	display: flex;
+	align-items: center;
+	gap: var(--s2);
+}
+.transport :is(.quiet, #runPlay) {
+	width: var(--target);
+	padding: 0;
+}
+.replayBar time {
+	font-size: var(--caption);
+	color: var(--muted);
+}
+#runTime {
+	min-width: 3rem;
+	text-align: right;
+	color: var(--text);
+}
+#runRate {
+	width: auto;
+}
+.track {
+	position: relative;
+	flex: 1;
+	min-width: 5rem;
+}
+.track input {
+	position: relative;
+	display: block;
+	width: 100%;
+}
+.replayBar [data-kind] {
+	--mark: var(--muted);
+}
+.replayBar :is([data-kind="contact"], [data-kind="failure"]) {
+	--mark: var(--red);
+}
+.replayBar
+	:is(
+		[data-kind="divergence"],
+		[data-kind="clearance"],
+		[data-kind="correction"]
+	) {
+	--mark: var(--amber);
+}
+.replayBar :is([data-kind="finish"], [data-kind="check"]) {
+	--mark: var(--green);
+}
+/* The thumb of a slider stops half its own width before either end. */
+.pin {
+	position: absolute;
+	top: 50%;
+	left: calc(0.5rem + var(--at) * (100% - 1rem));
+	width: 0.1875rem;
+	height: 1.375rem;
+	border-radius: 1rem;
+	background: var(--mark);
+	transform: translate(-50%, -50%);
+}
+#runEvents {
+	display: flex;
+	gap: var(--s1);
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+#runEvents button {
+	flex: none;
+	padding: 0 var(--s3);
+	font-weight: 500;
+}
+#runEvents button::before {
+	content: "";
+	width: 0.5rem;
+	height: 0.5rem;
+	border-radius: 50%;
+	background: var(--mark);
+}
+#runEvents [aria-current] {
+	background: var(--line);
+	font-weight: 650;
+}
+
+/* An upright screen has more room below the picture than beside it. */
+@media (orientation: portrait) {
+	.replaying:has(#comparePanel:not([hidden])) {
+		grid-template: auto minmax(9rem, 1fr) minmax(0, auto) auto / minmax(0, 1fr);
+	}
+	#comparePanel {
+		grid-area: 3 / 1;
+		max-height: 40dvh;
+	}
+}
+@media (orientation: portrait) and (max-height: 40rem) {
+	.replaying:has(#comparePanel:not([hidden])) #runEvents {
+		display: none;
+	}
+}
+@media (orientation: portrait) and (min-width: 42.01rem) {
+	#comparePanel {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--s3) var(--s5);
+	}
+	#experiment {
+		grid-area: 1 / 2 / span 4;
+	}
+}
+@media (max-width: 42rem) {
+	.replayHead {
+		grid-template-columns: minmax(0, 1fr) auto;
+	}
+	.replayHead fieldset {
+		grid-area: 2 / 1 / auto / -1;
+		margin-right: var(--s2);
+	}
+	#exitRun span,
+	#driveHere i {
+		display: none;
+	}
+	.readings {
+		font-size: var(--caption);
+	}
+	.readings dl {
+		grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+		column-gap: var(--s3);
+		justify-content: stretch;
+	}
+	/* The panel knows wheel and bend already. */
+	.replaying:has(#comparePanel:not([hidden])) .readings {
+		display: none;
+	}
+	/* The timeline gets a line of its own, the buttons share the next one. */
+	.transport {
+		flex-wrap: wrap;
+		gap: var(--s1) var(--s2);
+	}
+	.transport > :is(time, .track) {
+		order: -1;
+	}
+	#runTime {
+		text-align: left;
+	}
+	.track {
+		flex-basis: calc(100% - 8rem);
+	}
+	#nextMoment {
+		margin-left: calc(-1 * var(--s1));
+	}
+	#lastMoment {
+		margin-right: calc(-1 * var(--s1));
+	}
+	#driveHere {
+		flex: 1 1 5.75rem;
+		padding: 0 var(--s2);
+		line-height: 1.2;
+		white-space: normal;
+	}
+}
+/* A phone on its side: the arrows beside Play lead from moment to moment, and
+   the words for the moment stand before the readings. */
+@media (max-height: 30rem) {
+	.replayHead {
+		min-height: 2.75rem;
+		padding-block: 0;
+	}
+	.replayBar {
+		gap: var(--s1);
+		padding-block: var(--s1);
+	}
+	.readings {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--s4);
+		font-size: var(--caption);
+	}
+	#eventCaption {
+		display: block;
+		overflow: hidden;
+		font-weight: 600;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	#runEvents {
+		display: none;
+	}
+	#comparePanel {
+		gap: var(--s2);
+		padding-top: var(--s2);
+	}
+}
+/* In German the speed and the gap are the long ones, so they share a column. */
+@media (max-width: 22rem) {
+	.readings:lang(de) dl {
+		grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+	}
+	.readings:lang(de) dl > :nth-child(3) {
+		order: 1;
+	}
+}

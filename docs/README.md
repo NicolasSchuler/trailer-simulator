@@ -1,37 +1,43 @@
 # <img src="images/rangierplatz-mirror-small.webp" width="80" height="60" align="absmiddle" alt=""> Rangierplatz practice guide
 
-## Choose a starting point
+Learn to reverse with a trailer, then take it out on the road.
 
-- **[Start in the yard](getting-started.md)** to try a small bend and learn to read the steering cue.
-- **[Practise reversing left](reverse-left.md)** one stage at a time. Compare the mirror and map to see when to change the steering direction.
-- **[Browse the nine base exercises](exercises.md)** by their names in the menu and check what counts as a finish.
+## Start here
 
-![The outside view at Follow shows the car and trailer pointing in different directions, joined at the hitch.](images/walk-around.webp)
+1. **[Your first drive](getting-started.md).** Open the app and make the trailer bend.
+2. **[Why it works](why-it-works.md).** One picture to remember for each exercise.
+3. **[Reverse left](reverse-left.md).** The turn into a side street, step by step in the mirror and on the map.
 
-*The left reverse at **Follow**. Pause the demo there, then choose **Walk around** to see the bend from outside. Choose **Driver** to return.*
+![The outside view at Follow. Car and trailer are seen from behind and above. They point in different directions and are joined at the hitch.](images/walk-around.webp)
 
-## Choose an exercise
+*Reverse left at **Follow**, seen from outside. Press <kbd>V</kbd> to step out and <kbd>F</kbd> to get back in.*
 
-Select the current exercise name at the top left. Alongside the nine exercises, three options help you work on different parts of a drive.
+## Choose what you want to do
 
-| If you want to… | Choose |
+| If you want to… | Read |
 | --- | --- |
-| Repeat the point where you need to change steering direction | [Instructor](instructor.md) for short sets of ten, optional spoken cues and help that fades as you improve. |
-| Reverse into a real-world setting | [Challenges](challenges.md) for five sites, including a garage and a blind-side approach. Change the street width, vary the starting angle or add a pedestrian or cyclist. |
-| Try the sequence without driving aids | [Mock exam](mock-exam.md) for five Solo stages with a report. The road section covers one junction. |
+| See all twelve exercises and what counts as a finish | [The exercises](exercises.md) |
+| Repeat the one moment that you find hard | [Drills with the instructor](instructor.md) |
+| Reverse into narrow yards and garages | [Harder places](challenges.md) |
+| Drive on a country road or a motorway | [Drive on the open road](open-road.md) |
+| Drive the whole sequence without help | [Mock exam](mock-exam.md) |
+| Watch your drive again and find the mistake | [Replay your drive](controls.md#replay-your-drive) |
 
-## While you practise
+## Set it up for you
 
-- [Find a control](controls.md) or learn to read the steering cue, map and projected paths.
-- [Review your drive](controls.md#replay-your-drive) before restarting. Compare your path with the example, preview a different steering input or take over from a recorded moment in Guided.
-- [Set up the vehicle](vehicle-setup.md), adjust the seat, mirrors and cockpit animation, load an engine recording or try rain and night driving.
-- [Choose a gearbox](driving-controls.md), practise on a slope, change the load or connect a wheel and pedals. Compatible Mac setups can also use an [optional steering spring](../native/README.md).
-- [Troubleshoot a problem](troubleshooting.md) with missing controls, unexpected stops or exercises that won’t finish.
+| If you want to… | Read |
+| --- | --- |
+| Find a key, or learn to read the display | [Controls](controls.md) |
+| Change gears, or connect a wheel and pedals | [Gears, pedals and steering wheels](driving-controls.md) |
+| Choose the car, the trailer, the mirrors, the weather or the sound | [Vehicle, view and conditions](vehicle-setup.md) |
+| Feel the steering pull back on a Mac | [Mac app with steering spring](../native/README.md) |
+| Solve a problem | [Troubleshooting](troubleshooting.md) |
 
-## Under the bonnet
+## Look behind the scenes
 
-[Explore the simulation](simulation.md) to understand how the trailer moves and which rules the simulator uses. The [development guide](development.md) covers building, testing and finding your way around the code.
+- [How the simulation works](simulation.md), what it leaves out and where the rules come from.
+- [How other simulators compare](simulator-comparison.md), and how to check this one against your car.
+- [How the interface was reviewed](ux-review.md), what was wrong before and what is still open.
+- [How to build and change the app](development.md).
 
-[Compare Rangierplatz with other driving simulators](simulator-comparison.md) for a review of BE training features and remaining gaps.
-
-[Rangierplatz home](../README.md) · [LLM guide](../llm.txt)
+[Rangierplatz home](../README.md) · [Guide for language models](../llm.txt)

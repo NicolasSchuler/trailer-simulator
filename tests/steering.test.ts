@@ -10,7 +10,7 @@ const left = { ...idle, turn: -1 };
 
 function run(wheel: Steering, seconds: number, input: Command, speed = 0) {
 	for (let i = 0; i < Math.round(seconds / dt); i++) {
-		const angle = wheel.step(input, speed, 0);
+		const angle = wheel.step(input, speed);
 		assert.ok(angle === wheel.angle && Math.abs(angle) <= lock);
 	}
 	return handwheelDegrees(wheel.angle);
@@ -68,7 +68,7 @@ test("countersteering brakes the previous turn and starts a fine movement the ot
 	run(wheel, 0.4, right, -1);
 	const start = wheel.angle;
 	const before = wheel.rate;
-	wheel.step(left, -1, 0);
+	wheel.step(left, -1);
 	assert.ok(wheel.rate < before);
 	run(wheel, 0.05, left, -1);
 	assert.ok(wheel.rate < 0 && wheel.angle - start < 0.8 * rad);
@@ -84,7 +84,7 @@ test("stick, centre key and pointer follow bounded angle targets without crossin
 		const input = { ...idle, steerTo: target, source };
 		for (let i = 0; i < 1.5 / dt; i++) {
 			const previous = wheel.angle;
-			const next = wheel.step(input, 0, 0);
+			const next = wheel.step(input, 0);
 			assert.ok(next >= previous && next <= target);
 			assert.ok(next - previous <= 75 * rad * dt + 1e-12);
 		}
@@ -99,14 +99,14 @@ test("physical wheel tracks angle targets directly in one step and forward caste
 	const wheel = new Steering();
 	wheel.reset(-lock);
 	const target = 18 * rad;
-	const next = wheel.step({ ...idle, steerTo: target, source: "wheel" }, 0, 0);
+	const next = wheel.step({ ...idle, steerTo: target, source: "wheel" }, 0);
 	assert.equal(next, target);
 	assert.equal(wheel.angle, target);
-	wheel.step({ ...idle, steerTo: target, source: "wheel" }, 0, 0);
+	wheel.step({ ...idle, steerTo: target, source: "wheel" }, 0);
 	assert.equal(wheel.rate, 0);
 	// Clamps out-of-range hardware targets to physical lock.
 	assert.equal(
-		wheel.step({ ...idle, steerTo: 2 * lock, source: "wheel" }, 0, 0),
+		wheel.step({ ...idle, steerTo: 2 * lock, source: "wheel" }, 0),
 		lock,
 	);
 	// Stationary hold stays exact; 8.5 km/h forward travel unwinds most lock within ~4-5 m.

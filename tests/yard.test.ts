@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { coaching } from "../src/coaching.ts";
+import { Pace } from "../src/pace.ts";
 import { trailerProfiles } from "../src/profile.ts";
 import { advance, angle, axle, dt, lock, rad, standard } from "../src/rig.ts";
 import { Session } from "../src/session.ts";
@@ -91,7 +93,7 @@ test("the yard stops the car or trailer at a cone or boundary and guards the hit
 	assert.equal(yardContact({ ...p, x: 80, trailer: 56 * rad }, standard), "");
 	assert.equal(
 		yardContact({ ...p, x: 80, trailer: 85 * rad }, standard),
-		"Hitch angle limit",
+		"Trailer jack-knifed",
 	);
 });
 
@@ -117,7 +119,7 @@ test("full-lock forward 180-degree turns clear the drawbar, while reverse bumper
 			brake: false,
 		});
 	}
-	assert.equal(s.contact, "Hitch angle limit");
+	assert.equal(s.contact, "Trailer jack-knifed");
 	const limitBend = Math.abs(s.bend);
 	assert.ok(limitBend > 78 * rad && limitBend < 85 * rad);
 	for (let i = 0; i < 2 / dt; i++) {
@@ -132,4 +134,31 @@ test("full-lock forward 180-degree turns clear the drawbar, while reverse bumper
 	}
 	assert.equal(s.contact, "");
 	assert.ok(Math.abs(s.bend) < limitBend - 20 * rad);
+});
+
+// A learner first reads "Stop at the cones", then finds the brake.
+test("the first two lessons leave time to react, with every trailer", () => {
+	const reaction = 1.5; // s
+	const failed: string[] = [];
+	for (const course of ["point", "recover"] as const)
+		for (const [kind, { d }] of Object.entries(trailerProfiles)) {
+			const s = new Session(course, d);
+			const pace = new Pace();
+			let told = Infinity;
+			for (let t = 0; t < 40 && !s.outcome; t += dt) {
+				const { aim, stop } = coaching(s);
+				if (stop) told = Math.min(told, t);
+				const brake = t > told + reaction;
+				const off = (aim ?? s.steer) - s.steer;
+				const command = {
+					pedal: brake ? 0 : s.travelDirection,
+					brake,
+					slow: false,
+					turn: Math.abs(off) < 0.6 * rad ? 0 : Math.sign(off),
+				};
+				s.tick(pace.follow(s, command));
+			}
+			if (s.outcome !== "Target reached") failed.push(`${course}, ${kind}`);
+		}
+	assert.deepEqual(failed, []);
 });

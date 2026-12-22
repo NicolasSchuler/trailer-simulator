@@ -8,7 +8,7 @@ export const cues = {
 	point: "Right steering swings the hitch out and points the trailer left.",
 	follow: "Follow the trailer. Check the inside wheel and the front swing.",
 	straighten: "Bring both vehicles parallel. Watch the bend shrink.",
-	limit: "Stop. The bend is near the hitch limit.",
+	limit: "Stop. The trailer is about to jack-knife.",
 	obstacle: "Stop. This line leads to contact.",
 	missed: "Pause. The trailer is still straight at the opening.",
 	stopLine:

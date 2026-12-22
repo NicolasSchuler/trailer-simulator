@@ -1,53 +1,70 @@
-# Practise with the instructor
+# Drills with the instructor
 
-**If the bend keeps growing after you centre the wheel, try Catch the trailer.** Select the exercise name at the top left, open **Instructor** and choose **Catch the trailer**. That starts a new Guided drive. [Review your current attempt](#use-replay-after-a-mistake) first if you want to keep it.
+A whole reverse has only three difficult moments. Here you repeat one of them ten times, without driving up to it each time.
 
-## Try one steering change
+[Choose a drill](#choose-a-drill) · [Drive a drill](#drive-a-drill) · [Change the amount of help](#change-the-amount-of-help) · [When the instructor stops you](#when-the-instructor-stops-you) · [Which drill comes first](#which-drill-comes-first)
 
-1. Start with **Assisted · W / S** in **Practice settings**. Each repetition begins with the rig already in position. Look at the left trailer wheel in the mirror. Hold <kbd>Q</kbd> to enlarge the mirror or <kbd>Z</kbd> to look back through the window.
-2. Hold <kbd>Shift</kbd> + <kbd>S</kbd> to creep backwards. Watch the wheel in the cockpit and the **Hitch** reading. The steering wheel can pass through centre while the angle between the vehicles is still growing.
-3. Use <kbd>A</kbd> to unwind the steering through centre and start following the trailer to the left. Compare the trailer edge with the kerb. [Follow](reverse-left.md#follow) shows the mirror and map together.
-4. At the end of the short section, release the keys. Read the result and choose **Next repetition**. The next start is slightly closer to or farther from the steering change. Use the mirror to decide when to steer.
+## Choose a drill
 
-In the school-box example, the bend is about 26° at **Follow**. Holding the wheel straight for one more metre of reverse increases it to about 35°. In the example drive the car starts turning left and the bend reaches about 29° over that metre. These figures describe [this rig and route](simulation.md#why-a-bend-keeps-growing-in-reverse). A different trailer or approach changes the timing.
+1. Click the name of the exercise at the top left and choose **Drills with the instructor**.
+2. Choose a moment. Beside the list you see what happens there and what you do.
+3. Choose **Start**.
 
-## Choose a short set
+All three moments belong to [Reverse left](reverse-left.md).
 
-Each set has ten repetitions of one part of **Reverse left**.
+| Drill | The moment | What you practise |
+| --- | --- | --- |
+| **Start the bend** | The trailer reaches the opening | Turning right at the right time, so that the trailer goes left |
+| **Catch the trailer** | The trailer turns in, and the car has to follow | Steering to the other side before the bend grows too big |
+| **Straighten the pair** | The trailer is in the side street, the car not yet | Taking the bend out again, bit by bit |
 
-| Set | What to watch |
-| --- | --- |
-| **Start the bend** | Where the opening appears by the trailer axle and how the first right steering input moves the trailer left. |
-| **Catch the trailer** | When to unwind and steer left so the car can follow the trailer around the corner. |
-| **Straighten the pair** | How the trailer edge lines up with the kerb and the hitch angle shrinks as the car and trailer come into line. |
+**Try this one** marks the drill that helps you most. If you are not sure, take **Catch the trailer**.
 
-The result compares your trailer with the example at the nearest position of the car’s rear axle. For **On target**, the final bend must differ by at most 6°, the trailer heading by at most 8° and the axle’s sideways position by at most 0.55 m. Contact or a forward correction ends that short repetition. A pull-up can still be useful in the [full exercise](exercises.md#reverse-left), which has separate finish and correction rules.
+A drill starts a new drive. If you want to keep your last one, [watch it](controls.md#replay-your-drive) before you begin.
 
-Choose **Continue drive** to leave a set and keep practising from your position. After repetition ten, **Full reverse left** starts the complete manoeuvre.
+## Drive a drill
+
+1. You stand just before the moment. Look into the left mirror first. Hold <kbd>Q</kbd> to enlarge it.
+2. Reverse at a crawl with <kbd>Shift</kbd> and <kbd>S</kbd>, and steer.
+3. After two metres, or about seven in **Straighten the pair**, the car stops by itself.
+4. Look into the left mirror and remember the picture. After three seconds a window says how close you were. Then choose **Try 2 of 10**.
+
+The next try starts a little earlier or later. So look at the mirror instead of counting the seconds.
+
+A try counts as close when you end near the example: at most 6° difference in the bend, 8° in the direction of the trailer and 55 cm sideways. Other good ways exist, so take it as a hint and not as a mark. A contact or a pull forward ends a try.
+
+**Stop here** takes you back to the list, where you see how many tries were close. After the tenth try, choose **Now the whole corner** and put it all together.
 
 ## Change the amount of help
 
-Open **Instructor** again. Changes apply immediately. **Back to drive** returns to the current attempt.
+Open **Settings → Aids**. In the window with the drills, the button **Steering hints** takes you there and back again. Your choice works at once.
 
-- **Adaptive** hides the steering target for a stage after two consecutive clean tries there. After four it also reduces spoken prompts and leaves the visual judgement to you. A miss restores help for that stage.
-- **Full cues** keeps the prompts. Check **Suggest a steering angle** in [Practice settings](vehicle-setup.md#driving-aids) if you also want the amber target.
-- **By eye** hides the steering target and routine spoken instructions during Reverse left. Warnings remain available.
-- **Spoken cues** uses a local English voice exposed by the browser. Choose **Test voice** to hear a sample. If no voice is available, the online simulator keeps the written advice visible. A [personal Mac build](development.md#optional-mac-builds) can also play fixed steering and warning cues offline. Read the coach for changing distances and angles. The separate <kbd>N</kbd> shortcut controls vehicle and surroundings audio.
-- **Pause before a predicted mistake** lets the instructor interrupt Guided driving before a likely contact, severe bend, missed opening or missed town check. Release the controls. **Resume braking** applies the brakes until you press a brake or drive control. **Rewind**, when available, takes you back to an earlier point. Untick **Pause again for new risks** to keep the warnings without further interruptions.
+| Steering hints | What you get |
+| --- | --- |
+| **As needed** | An amber mark in the [steering gauge](controls.md#the-steering-gauge) shows a good angle. In Reverse left it goes away after two good tries, and the words after four. A message tells you the first time, and **Keep it** there keeps the mark. A miss brings everything back. |
+| **Always** | The amber mark always shows a good angle. |
+| **Never** | No amber mark. The coach says which way to turn, but in Reverse left you steer by eye. Warnings before a contact stay on. |
 
-The forecast assumes the current steering angle and checks a short distance ahead. Obstacles can move and the driver can change direction. The instructor cannot predict every contact. **Solo** runs without these interventions.
+- **Stop me before a mistake** lets the instructor brake for you in Guided.
+- **Speak to me** reads the advice aloud, so your eyes can stay on the mirrors. It uses a voice of your device that speaks the language of the app, and sends nothing over the internet. Without such a voice the switch is off, and the advice stays on the screen.
 
-## Use replay after a mistake
+## When the instructor stops you
 
-1. Press <kbd>P</kbd> and choose **Replay my drive** before rewinding or restarting. If an instructor pause is open, choose **Resume braking** first.
-2. Choose **Compare** and, when available, **First departure**. This marks when the difference from the example crossed a practice threshold. Your steering decision may have come earlier. Step back with <kbd>←</kbd>, or use <kbd>Shift</kbd> + <kbd>←</kbd> for a tenth of a second.
-3. Switch to **As driven** and check what you could see in the mirrors. Return to **Compare**, open **Try different steering** and compare **Centre** with **Example**. The preview moves the wheel towards the chosen angle over two metres at 1 m/s, with other road users held still.
-4. **Exit** preserves the attempt. **Drive from here**, when available, starts Guided practice at the selected point and replaces the rest of the replay. This leaves any active repetition set.
+The instructor looks a short way ahead. They stop you before a likely contact, before the bend gets too big, when you miss the opening, and when you forget a check in town.
 
-## How suggestions work
+The window says what your wheel did wrong and what to do next time, for example: "Your wheel stayed right while the trailer was already turning left. Steer left as soon as you see its side in the left mirror."
 
-The instructor uses the first marked departure from the example in a regular left reverse and the results of short repetitions. This helps distinguish a late steering change from its consequences later in the turn. Other successful paths are possible. A departure marker has no effect on the exercise result.
+- **Rewind 3 seconds** lets you try the same metres again. This is what the instructor recommends.
+- **Carry on** gives you the car back where it stands. The brake stays on until you use a pedal.
+- **Practise this moment** appears when the same thing happens again in Reverse left. It starts the drill that belongs to it.
+- Untick **Stop me again before the next mistake** if you want warnings only.
 
-Each card counts up to eight recent tries for its stage, drawn from up to 30 stored attempts or repetitions. Repeated misses make a stage more likely to appear first. Repeated difficulties with signalling or stopping, steering past a cue or needing several pull-ups can also suggest a different exercise from your recent results. Storage is local to this browser when available.
+The instructor assumes that you keep the wheel as it is and cannot foresee everything. In Solo you are on your own.
 
-[Practice guide](README.md) · [Controls](controls.md) · [Reverse left](reverse-left.md) · [Simulation limits](simulation.md)
+## Which drill comes first
+
+The app remembers your last tries at each moment. In a whole left reverse, it also looks for the first moment where you left the example, because a late change of steering often shows only several metres later. The drill with the most misses gets the tag. If you miss signals in town or pull forward often, the window also suggests another exercise.
+
+The memory stays in this browser.
+
+[Practice guide](README.md) · [Reverse left](reverse-left.md) · [Why it works](why-it-works.md#reverse-left) · [Controls](controls.md)

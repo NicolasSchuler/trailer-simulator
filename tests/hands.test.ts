@@ -1,75 +1,147 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Group, Mesh, Vector3 } from "three";
-import { crossoverPose, driverHands, gripPose } from "../src/hands.ts";
+import { Group, type Mesh, Vector3 } from "three";
+import { driverHands, HandMotion, rimAt } from "../src/hands.ts";
 import { wheelRadius } from "../src/head.ts";
 import { lock, rad, steeringRatio } from "../src/rig.ts";
 
-test("hand-over-hand steering keeps one grip closed and clears the opposite glove", () => {
-	for (const sport of [false, true]) {
-		const limit = lock * steeringRatio;
-		let previous: Vector3[] | undefined;
-		for (let theta = -limit; theta <= limit; theta += rad / 4) {
-			const grips = [-1, 1].map((side) => crossoverPose(theta, side, sport));
-			assert.ok(grips.some((hand) => hand.relaxed === 0));
-			const points = grips.map(
-				({ radius, angle, lift }) =>
-					new Vector3(Math.cos(angle) * radius, Math.sin(angle) * radius, lift),
-			);
-			assert.ok(points[0].distanceTo(points[1]) > 0.09);
-			// A quarter degree of wheel travel should never teleport a wrist,
-			// including where the next hand-over-hand cycle starts.
-			if (previous)
-				for (const i of [0, 1])
-					assert.ok(points[i].distanceTo(previous[i]) < 0.004);
-			previous = points;
-		}
-		for (const direction of [-1, 1]) {
-			for (const side of [-1, 1])
-				assert.ok(
-					side *
-						Math.cos(crossoverPose(direction * 100 * rad, side, sport).angle) <
-						0,
-				);
-		}
-	}
-});
+const fullLock = lock * steeringRatio;
+const frame = 1 / 60;
 
-test("the hands alternate on their own side of the rim right through both locks", () => {
-	for (const sport of [false, true]) {
-		const limit = lock * steeringRatio;
-		for (let theta = -limit; theta <= limit; theta += rad / 4) {
-			const l = gripPose(theta, -1, sport),
-				r = gripPose(theta, 1, sport);
-			assert.ok(l.relaxed === 0 || r.relaxed === 0);
-			for (const side of [-1, 1]) {
-				const h = side < 0 ? l : r;
-				assert.ok(h.relaxed >= 0 && h.relaxed <= 1);
-				assert.ok(side * Math.cos(h.angle) > 0.75);
-				const localY = h.radius * Math.sin(h.angle - theta);
-				const circularRadius = sport ? 0.181 : 0.186;
-				assert.ok(
-					Math.abs(h.radius - circularRadius) < 1e-8 ||
-						(sport && Math.abs(localY + 0.835 * circularRadius) < 1e-8),
-				);
-				// On the flat segment the back of the hand follows the straight
-				// edge, even if the contact point is off-centre.
-				if (sport && Math.sin(h.angle - theta) < -0.96)
-					assert.ok(Math.abs(Math.cos(h.tiltOnRim - theta)) < 1e-8);
-				const after = gripPose(theta + rad / 4, side, sport);
-				const step = after.angle - h.angle;
-				assert.ok(Math.abs(step) < rad, "no jumps at a regrip");
-				if (!h.relaxed && !after.relaxed)
-					assert.ok(
-						Math.abs(step - rad / 4) < 1e-8,
-						"follows the same point on the rim",
-					);
+// Turn the wheel through these angles at the given speed, in pictures per
+// second as on a screen, and look at the hands after every picture.
+function* turning(
+	motion: HandMotion,
+	stops: number[],
+	speed: number,
+	seconds = frame,
+) {
+	let rotation = 0;
+	motion.step(rotation, seconds);
+	for (const stop of stops)
+		while (rotation !== stop) {
+			const step = speed * seconds;
+			const left = stop - rotation;
+			rotation =
+				Math.abs(left) <= step ? stop : rotation + Math.sign(left) * step;
+			motion.step(rotation, seconds);
+			yield rotation;
+		}
+}
+const rest = (motion: HandMotion, rotation: number, seconds: number) => {
+	for (let t = 0; t < seconds; t += frame) motion.step(rotation, frame);
+};
+const spot = ({ side, angle }: HandMotion["hands"][number]) =>
+	new Vector3(side * Math.cos(angle), Math.sin(angle), 0).multiplyScalar(
+		wheelRadius(false),
+	);
+
+test("the hands never cross and one of them always holds the wheel, at any speed", () => {
+	for (const degrees of [30, 120, 300, 585, 1100])
+		for (const seconds of [1 / 120, frame, 1 / 20]) {
+			const motion = new HandMotion();
+			const stops = [fullLock, -fullLock, 90 * rad, -40 * rad, 0];
+			for (const _ of turning(motion, stops, degrees * rad, seconds)) {
+				const [left, right] = motion.hands;
+				const label = `${degrees}°/s, ${Math.round(1 / seconds)} fps`;
+				assert.ok(left.holding || right.holding, label);
+				// Twelve and six o'clock stay free, so the arms cannot cross either.
+				for (const { angle } of [left, right])
+					assert.ok(Math.abs(angle) <= 80 * rad + 1e-9, label);
+				assert.ok(spot(left).distanceTo(spot(right)) > 0.09, label);
 			}
 		}
+});
+
+test("small corrections need no new hold, and a holding hand moves with the rim", () => {
+	const motion = new HandMotion();
+	const stops = [30, -30, 25, -20, 10].map((angle) => angle * rad);
+	const [left, right] = motion.hands;
+	const start = right.angle;
+	for (const rotation of turning(motion, stops, 90 * rad)) {
+		assert.ok(left.holding && right.holding);
+		assert.ok(Math.abs(right.angle - start - rotation) < 1e-9);
+		assert.ok(Math.abs(left.angle - start + rotation) < 1e-9);
+	}
+	rest(motion, 10 * rad, 2);
+	assert.equal(motion.settling, false);
+	assert.ok(Math.abs(right.angle - start - 10 * rad) < 1e-9, "stays there");
+});
+
+test("at rest both hands come back to a quarter to three, at full lock as well", () => {
+	for (const stop of [fullLock, -fullLock, 200 * rad, 77 * rad, -130 * rad]) {
+		const motion = new HandMotion();
+		for (const _ of turning(motion, [stop], 500 * rad));
+		rest(motion, stop, 1.6);
+		assert.equal(motion.settling, false, `${stop / rad}`);
+		for (const { angle, open } of motion.hands) {
+			assert.equal(open, 0);
+			assert.ok(angle > -25 * rad && angle < 51 * rad, `${angle / rad}`);
+		}
 	}
 });
 
-test("the open hand returns smoothly at both keyboard and drag speeds, including over the flat rim corners", () => {
+test("a hand changes its hold no faster than a person could, even if the wheel is thrown around", () => {
+	for (const degrees of [120, 300, 585, 1100]) {
+		const motion = new HandMotion();
+		let before: Vector3[] | undefined;
+		for (const _ of turning(motion, [fullLock, 0], degrees * rad)) {
+			const now = motion.hands.map(spot);
+			for (const [i, hand] of motion.hands.entries()) {
+				if (!before || hand.holding) continue;
+				const speed = before[i].distanceTo(now[i]) / frame;
+				assert.ok(speed < 3.4, `${degrees}°/s: ${speed.toFixed(1)} m/s`);
+			}
+			before = now;
+		}
+	}
+});
+
+test("a hand that is on its way when the wheel stops goes straight home", () => {
+	const motion = new HandMotion();
+	let rotation = 0;
+	for (const now of turning(motion, [fullLock], 400 * rad)) {
+		rotation = now;
+		if (motion.hands[0].open > 0.2) break;
+	}
+	assert.ok(rotation < fullLock);
+	for (let t = 0; t < 1.5; t += frame) {
+		motion.step(rotation, frame);
+		assert.ok(motion.hands[0].angle < 40 * rad, "no detour over the top");
+	}
+	assert.equal(motion.settling, false);
+});
+
+test("a jump in a replay puts both hands back at once, always in the same place", () => {
+	const seen = [0, 300 * rad].map((from) => {
+		const motion = new HandMotion();
+		motion.step(from, frame);
+		motion.step(from + 20 * rad, frame);
+		motion.step(-260 * rad, frame);
+		assert.equal(motion.settling, false);
+		return motion.hands.map(({ angle, open }) => [angle, open]);
+	});
+	assert.deepEqual(seen[0], seen[1]);
+});
+
+test("on the flat bottom of the Sport rim the hand follows the straight edge", () => {
+	const radius = wheelRadius(true);
+	for (let local = -Math.PI; local < Math.PI; local += rad / 2) {
+		for (const rotation of [0, 40 * rad, -200 * rad]) {
+			const rim = rimAt(local + rotation, rotation, true);
+			const height = rim.radius * Math.sin(local);
+			assert.ok(
+				Math.abs(rim.radius - radius) < 1e-8 ||
+					Math.abs(height + 0.835 * radius) < 1e-8,
+			);
+			if (Math.sin(local) < -0.96)
+				assert.ok(Math.abs(Math.cos(rim.tilt - rotation)) < 1e-8);
+		}
+		assert.equal(rimAt(local, 0, false).radius, wheelRadius(false));
+	}
+});
+
+test("gloves and sleeves stay together, each on its own half, down to the elbow", () => {
 	for (const sport of [false, true]) {
 		const shaft = new Group();
 		const wheel = new Group();
@@ -77,56 +149,27 @@ test("the open hand returns smoothly at both keyboard and drag speeds, including
 		const hands = driverHands(wheel, sport);
 		const driver = shaft.getObjectByName("Driver");
 		assert.ok(driver);
-		const last = driver.children.map(() => new Vector3());
-		const limit = lock * steeringRatio;
-		const step = rad / 4;
-		// The poses follow angle, so a ratio to rim travel bounds speed
-		// for any input. The wrist travels farther as it also pivots.
-		const rimTravel = wheelRadius(sport) * step;
-		for (let rotation = -limit; rotation <= limit; rotation += step) {
-			wheel.rotation.z = rotation;
-			hands.update(true);
-			driver.children.forEach((part, i) => {
-				assert.ok(part instanceof Mesh);
-				const maxTravel = rimTravel * (part.morphTargetInfluences ? 1.8 : 2.8);
-				if (rotation > -limit)
-					assert.ok(part.position.distanceTo(last[i]) < maxTravel);
-				last[i].copy(part.position);
-			});
+		const [leftGlove, leftSleeve, rightGlove, rightSleeve] =
+			driver.children as Mesh[];
+		const pairs = [
+			{ side: -1, glove: leftGlove, sleeve: leftSleeve },
+			{ side: 1, glove: rightGlove, sleeve: rightSleeve },
+		];
+		for (let t = 0; t < 4; t += frame) {
+			wheel.rotation.z = fullLock * Math.sin(t * 1.6);
+			hands.update(true, frame);
+			for (const { side, glove, sleeve } of pairs) {
+				assert.ok(glove.position.distanceTo(sleeve.position) < 0.12);
+				for (const along of [0, 0.1, 0.2, 0.38]) {
+					const arm = new Vector3(0, 0, along)
+						.applyQuaternion(sleeve.quaternion)
+						.add(sleeve.position);
+					assert.ok(arm.x * side > 0, `${sport} ${t.toFixed(2)} s ${along}`);
+				}
+			}
 		}
+		hands.update(false, frame);
+		assert.equal(driver.visible, false);
+		assert.equal(hands.settling, false, "hidden hands ask for no pictures");
 	}
-});
-
-test("hand positions, finger curl and sleeve attachment are reproducible after seeking or changing view", () => {
-	const shaft = new Group();
-	const wheel = new Group();
-	shaft.add(wheel);
-	const hands = driverHands(wheel, true);
-	const driver = shaft.getObjectByName("Driver");
-	assert.ok(driver);
-	const pose = () => {
-		driver.updateMatrixWorld(true);
-		return driver.children.map((part) => {
-			assert.ok(part instanceof Mesh);
-			const sphere = part.geometry.boundingSphere;
-			assert.ok(sphere && sphere.radius < 0.25 && sphere.radius > 0.05);
-			return [
-				...part.matrixWorld.elements,
-				...(part.morphTargetInfluences ?? []),
-			];
-		});
-	};
-	wheel.rotation.z = 31 * rad;
-	hands.update(true);
-	const first = pose();
-	assert.ok(first.some((p) => p[16] > 0.9));
-	hands.update(false);
-	assert.equal(driver.visible, false);
-	wheel.rotation.z = -45 * rad;
-	hands.update(true);
-	assert.equal(driver.visible, true);
-	assert.notDeepEqual(pose(), first);
-	wheel.rotation.z = 31 * rad;
-	hands.update(true);
-	assert.deepEqual(pose(), first);
 });

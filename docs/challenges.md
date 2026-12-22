@@ -1,34 +1,45 @@
-# Reversing challenges
+# Harder places
 
-Select the exercise name in the top bar, then **Challenges**. Start in **Guided** with **Garden driveway**, a wide street and a clear crossing. Each challenge starts on a different approach from the standard [Reverse left exercise](reverse-left.md).
+Five places where the reverse is tighter than in the driving test, and a new challenge every day. Practise [Reverse left](reverse-left.md) first.
 
-## Pick a destination
+![The window Harder places. The challenge of the day and five places stand on the left. A plan of the open garage and the options for street, corner and crossing stand on the right.](images/harder-places.webp)
 
-| Site | Clear opening | What to watch |
+## Choose a place
+
+Click the name of the exercise at the top left and choose **Harder places**. Choose a place, look at its plan, then choose **Start**. **All exercises** takes you to the menu.
+
+| Place | Opening | Watch this |
 | --- | ---: | --- |
-| Garden driveway | 4.10 m | The brick pillars, then both fences |
-| Between parked cars | 3.30 m | The mirrors of both parked cars |
-| Narrow farm gate | 3.35 m | The timber posts as the trailer enters and the car follows |
-| Open garage | 3.50 m | The door frame and the space behind the trailer |
-| Blind-side reverse | 3.90 m | The entrance on the right, seen in the passenger mirror |
+| Garden driveway | 4.10 m, on the left | The two brick pillars, then the fence on both sides |
+| Between parked cars | 3.30 m, on the left | The mirrors of both parked cars |
+| Narrow farm gate | 3.35 m, on the left | The wooden posts, first beside the trailer and then beside the car |
+| Open garage | 3.50 m, on the left | The door frame, then the wall behind the trailer |
+| Blind-side reverse | 3.90 m, on the right | The right mirror, because you cannot see the trailer from your window |
 
-**Street width** changes the space available for the front of the car to swing. **Corner radius** changes the shape of the rounded kerb at the entrance. The suggested path adapts to both settings and the [selected rig](vehicle-setup.md). These sites have their own obstacles, independent of the parked-car setting for the town.
+Begin with **Garden driveway** in **Guided**. Three options make a place easier or harder:
 
-**Vary starting position and angle** changes the approach distance, lateral position, car heading and starting hitch angle. Press <kbd>R</kbd> to practise the same starting position again. For a different one, choose **Try a new starting position** from pause or the result screen.
+- **Street:** a wide street leaves more room for the front of the car to swing.
+- **Corner:** a tight corner needs a bigger bend.
+- **Crossing behind you:** a pedestrian or a cyclist crosses behind the trailer as you come close. Stop and let them pass.
 
-## Practise the turn
+**Start at a new angle every time** moves the starting position. <kbd>R</kbd> repeats the same position. For another one, choose **Try another starting position** in the pause window or in the result.
 
-1. Compare both mirrors before you move. In Guided, check the amber steering suggestion and the dashed example path. The path traces the trailer axle.
-2. Watch the opening on the inside of the turn. Use <kbd>Q</kbd> for the enlarged left mirror or <kbd>E</kbd> on the blind-side approach. Check the front of the car as it swings out.
-3. Bring the car into line and slow down. The green box is the stop area for the **middle of the trailer axle**. Check **Axle to target** on the map in Guided. That distance is measured to the centre of the box.
-4. Stop with both vehicles parallel to the driveway, garage or bay. The simulator allows 70 cm along the bay and 36 cm to either side of the centre mark. Each vehicle must be within 6° of the bay direction and the hitch angle must be 5° or less. All conditions must hold together.
+## Reach the target
 
-The fourth forward correction ends a challenge. In Solo, touching an obstacle ends the attempt. In Guided, you can often pull forward or rewind after static contact. Use <kbd>P</kbd> to [review your attempt](controls.md#replay-your-drive) before restarting.
+1. Look at the place before you move. Press <kbd>V</kbd> to walk round the rig, then <kbd>F</kbd> to get back in.
+2. Hold <kbd>Q</kbd> to enlarge the left mirror, or <kbd>E</kbd> at the blind side.
+3. Turn in as you do in Reverse left: point the trailer, follow it, straighten. At the blind side, left and right change places.
+4. Watch the front of the car. It swings out while you look back.
+5. Bring both vehicles in line and stop with the wheels of the trailer in the green area. In Guided, the map shows the distance as **Axle to target**.
 
-## Add a crossing
+The wheels may stand 70 cm before or behind the middle of the green area and 36 cm to either side. Car and trailer must be nearly straight: at most 6° off the direction of the bay, with a bend of at most 5°.
 
-Choose **Pedestrian** or **Cyclist** under **Crossing behind you**. As the trailer approaches the entrance, a road user starts crossing behind it. Stop and wait for the crossing to clear, then check both ways again. Contact with a moving road user ends the attempt in either mode, even if the car has already stopped.
+You may pull forward three times. A fourth time ends the drive, and so does a contact with somebody who is crossing.
 
-These crossings follow scripted paths. The challenges are practice drills with simulator-specific targets, separate from the mock exam.
+## Take the challenge of the day
 
-[Practice guide](README.md) · [Controls](controls.md) · [What the model can assess](simulation.md)
+The first entry in the list changes every day and is the same for everyone. It sets the place, the car, the trailer, the weather and a goal, for example to keep at least 20 cm of air all round. A completed challenge earns points, and the first one a badge.
+
+Your own car and trailer come back when you choose another exercise.
+
+[Practice guide](README.md) · [Stars and badges](exercises.md#collect-stars) · [Watch your drive again](controls.md#replay-your-drive) · [What the app can judge](simulation.md#what-the-simulator-can-assess)

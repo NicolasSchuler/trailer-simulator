@@ -16,6 +16,9 @@ const publicBuild = pages || desktop;
 const mode = pages ? "pages" : desktop ? "desktop" : "production";
 
 const result = await build({
+	// The files in this project decide alone. Settings elsewhere have no effect.
+	configFile: false,
+	envDir: false,
 	mode,
 	plugins: publicBuild
 		? [
@@ -44,9 +47,11 @@ if (!page || !css || modules.length !== 1 || output.length !== 3)
 		"Expected one script and one stylesheet. Check the build for external assets.",
 	);
 const notices = await Promise.all(
-	["three", "@fontsource-variable/inter"].map((p) =>
-		readFile(`node_modules/${p}/LICENSE`, "utf8"),
-	),
+	[
+		"LICENSE",
+		"node_modules/three/LICENSE",
+		"node_modules/@fontsource-variable/inter/LICENSE",
+	].map((path) => readFile(path, "utf8")),
 );
 const escapeHtml = (text) =>
 	text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
@@ -115,7 +120,7 @@ if (pages) {
 		name: "Rangierplatz",
 		short_name: "Rangierplatz",
 		description:
-			"Practise reversing with a trailer from the driver's seat. Learn the left turn with mirrors, guided drills and instant replay, then try a five-stage mock exam.",
+			"Learn to drive with a trailer from the driver's seat. Reverse round corners with your mirrors, understand why it works, then take the rig out on a country road and the motorway.",
 		start_url: "./",
 		scope: "./",
 		display: "standalone",
@@ -204,11 +209,14 @@ self.addEventListener("fetch", (event) => {
 	if (url.origin !== self.location.origin || !url.pathname.startsWith(BASE))
 		return;
 	if (request.mode === "navigate") {
+		const isApp = url.pathname === BASE || url.pathname === \`\${BASE}index.html\`;
 		event.respondWith(
 			fetch(request)
 				.then((response) => {
-					const write = store("./index.html", response);
-					if (write) event.waitUntil(write);
+					if (isApp) {
+						const write = store("./index.html", response);
+						if (write) event.waitUntil(write);
+					}
 					return response;
 				})
 				.catch(() =>

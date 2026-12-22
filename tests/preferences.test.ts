@@ -15,7 +15,6 @@ test("loading a school setup restores measurements and keeps the mirror footprin
 			},
 			view: {
 				fov: 72,
-				handOverHand: false,
 				extended: true,
 				curvature: 0.73,
 				seatHeight: -0.07,
@@ -31,7 +30,6 @@ test("loading a school setup restores measurements and keeps the mirror footprin
 	assert.equal(custom.motion, false);
 	assert.equal(custom.view.seatHeight, -0.07);
 	assert.equal(custom.view.fov, 72);
-	assert.equal(custom.view.handOverHand, false);
 	assert.equal(custom.d.trailerType, "caravan");
 	assert.equal(custom.d.mass, 1460);
 	assert.equal(custom.sport, true);
@@ -45,7 +43,6 @@ test("loading a school setup restores measurements and keeps the mirror footprin
 test("invalid saved settings fall back to usable dimensions and optics", () => {
 	const defaults = restoreSetup(null);
 	assert.equal(defaults.view.fov, 65);
-	assert.equal(defaults.view.handOverHand, true);
 	for (const trailerType of ["constructor", "__proto__", "missing", {}]) {
 		const restored = restoreSetup({
 			d: {
@@ -62,7 +59,6 @@ test("invalid saved settings fall back to usable dimensions and optics", () => {
 				curvature: -1,
 				extended: "no",
 				fov: 12,
-				handOverHand: "no",
 			},
 		});
 		assert.deepEqual(restored, defaults);

@@ -1,11 +1,12 @@
-import { hitchContact } from "./parking.ts";
+import { texts } from "./language.ts";
+import { hitchContact, jackknifed } from "./parking.ts";
 import type { Dimensions, Point, Pose, Rig } from "./rig.ts";
 import {
 	advance,
 	axle,
 	ball,
 	body,
-	carWidth,
+	carOutline,
 	clamp,
 	offset,
 	outline,
@@ -14,17 +15,11 @@ import {
 export const halfRoad = 4.65;
 export const cornerRadius = 3.4;
 export const endRoad = 47;
-export const goalGap = 0.57;
-export const straightMarkerHalfLength = 1.1;
-export function straightCones(end: Point): Point[] {
-	return [1.32, 4.91].flatMap((x) => [
-		{ x, z: end.z - straightMarkerHalfLength },
-		{ x, z: end.z + straightMarkerHalfLength },
-	]);
-}
-export const courses = {
+const goalGap = 0.57;
+
+export const courses = texts({
 	point: {
-		title: "Start the bend",
+		title: "Turn the trailer",
 		description:
 			"In the open yard, steer right while reversing to point the trailer left. Stop at a small bend.",
 		kind: "First steps",
@@ -65,6 +60,24 @@ export const courses = {
 			"Turn right and leave space for the trailer to cut in. Stop clear of the junction.",
 		kind: "Road practice",
 	},
+	country: {
+		title: "Country road",
+		description:
+			"Bends, hills and a village. Read the road early and lead the trailer through.",
+		kind: "Open road",
+	},
+	motorway: {
+		title: "Motorway",
+		description:
+			"Join, keep your distance, let lorries pass and leave at the next exit.",
+		kind: "Open road",
+	},
+	tour: {
+		title: "Free drive",
+		description:
+			"The whole loop at your own pace: country road, village and motorway.",
+		kind: "Open road",
+	},
 	couple: {
 		title: "Couple the trailer",
 		description:
@@ -77,7 +90,7 @@ export const courses = {
 			"Secure both vehicles and disconnect the trailer at the hitch.",
 		kind: "BE procedure",
 	},
-};
+});
 export type Course = keyof typeof courses;
 export interface Sample extends Rig {
 	steer: number;
@@ -92,7 +105,7 @@ export interface Route {
 	follow: number;
 	align: number;
 }
-const step = 0.02;
+export const sampleStep = 0.02; // m between two points of a path
 const smooth = (t: number) => t * t * (3 - 2 * t);
 
 // Design one possible smooth reverse, never applied to the user's steering.
@@ -130,8 +143,8 @@ function cornerPath(d: Dimensions) {
 	};
 	let follow = 0;
 	for (let i = 0; ; i++) {
-		const distance = i * step;
-		const q = distance + step / 2;
+		const distance = i * sampleStep;
+		const q = distance + sampleStep / 2;
 		let k = 0;
 		if (q > turnIn && q < turnIn + rise)
 			k = curvature((q - turnIn) / rise, rise, true);
@@ -149,14 +162,40 @@ function cornerPath(d: Dimensions) {
 		const steer = Math.atan(d.wheelbase * k);
 		path.push({ ...p, distance, steer });
 		if ((p.x < -12.4 && distance > align + fall) || i > 1800) break;
-		p = advance(p, steer, -step, d);
+		p = advance(p, steer, -sampleStep, d);
 	}
 	const shift = halfRoad - d.width / 2 - goalGap - axle(p, d).z;
 	for (const node of path) node.z += shift;
 	return { path, turnIn, follow, align };
 }
 
-export function route(course: Course, d: Dimensions): Route {
+// Straight back along the road. The trailer stands in line, but the car may
+// not: nobody ever starts perfectly straight, and then there is something to
+// put right. The wheel follows the trailer, so that the ball stays on the line
+// while the car comes round behind it.
+function straightPath(d: Dimensions, x: number, lean: number) {
+	const length = 12;
+	const path: Sample[] = [];
+	const yaw = -lean;
+	const ballZ = -13 + d.overhang;
+	let p: Rig = {
+		x: x + d.overhang * Math.sin(yaw),
+		z: ballZ - d.overhang * Math.cos(yaw),
+		yaw,
+		trailer: 0,
+	};
+	for (let i = 0; i <= length / sampleStep; i++) {
+		const steer = Math.atan((d.wheelbase * Math.tan(p.yaw)) / d.overhang);
+		path.push({ ...p, distance: i * sampleStep, steer });
+		p = advance(p, steer, -sampleStep, d);
+		// Even tiny errors grow in reverse, so take them out at once.
+		p.trailer = 0;
+		p.x = x + d.overhang * Math.sin(p.yaw);
+	}
+	return path;
+}
+
+export function route(course: Course, d: Dimensions, lean = 0): Route {
 	const edge = halfRoad - d.width / 2 - goalGap;
 	const x = course === "forward" ? -1.68 : edge;
 	let path: Sample[] = [];
@@ -167,6 +206,8 @@ export function route(course: Course, d: Dimensions): Route {
 	if (course === "corner") {
 		const curve = cornerPath(d);
 		({ path, turnIn, follow, align } = curve);
+	} else if (course === "straight") {
+		path = straightPath(d, x, lean);
 	} else {
 		const forward = course === "forward";
 		const yaw = forward ? Math.PI : 0;
@@ -191,21 +232,21 @@ export function route(course: Course, d: Dimensions): Route {
 			? align + 12 - ramp / 2
 			: docking
 				? approach + 1.5
-				: course === "straight"
-					? 12
-					: 0;
-		for (let i = 0; i <= length / step; i++) {
-			const distance = i * step;
+				: 0;
+		for (let i = 0; i <= length / sampleStep; i++) {
+			const distance = i * sampleStep;
 			let k = 0;
 			if (forward) {
-				const q = distance + step / 2;
+				const q = distance + sampleStep / 2;
 				k = clamp(Math.min(q - turnIn, align - q) / ramp, 0, 1) / arc;
 			}
 			if (docking && distance < approach)
-				k = 0.118 * Math.sin((2 * Math.PI * (distance + step / 2)) / approach);
+				k =
+					0.118 *
+					Math.sin((2 * Math.PI * (distance + sampleStep / 2)) / approach);
 			const steer = Math.atan(d.wheelbase * k);
 			path.push({ ...p, distance, steer });
-			p = advance(p, steer, direction * step, d);
+			p = advance(p, steer, direction * sampleStep, d);
 			if (docking) p.trailer = 0;
 		}
 	}
@@ -270,14 +311,16 @@ function outside(points: Point[]) {
 }
 export function collision(p: Rig, d: Dimensions, attached = true) {
 	const b = body(d);
-	if (outside(outline(p, carWidth, b.carFront, b.carBack)))
-		return "Car at the kerb";
+	if (outside(carOutline(p, d))) return "Car at the kerb";
 	if (attached && outside(outline(axle(p, d), d.width, b.boxFront, b.boxBack)))
 		return "Trailer at the kerb";
-	if (attached && hitchContact(p, d)) return "Hitch angle limit";
+	if (attached && hitchContact(p, d)) return jackknifed;
 	return "";
 }
 
+// How far a vehicle stands beside a line, positive to its right.
+export const lateralDistance = (p: Point, line: Pose) =>
+	(p.x - line.x) * Math.cos(line.yaw) + (p.z - line.z) * Math.sin(line.yaw);
 export function dockError(p: Pose, parked: Pose, d: Dimensions) {
 	const socket = offset(parked, 0, -d.drawbar);
 	const hitch = ball(p, d);

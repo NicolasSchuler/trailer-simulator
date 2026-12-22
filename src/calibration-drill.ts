@@ -22,10 +22,10 @@ export function movement(
 		turn: unwindFrom === undefined ? 1 : -1,
 	};
 	const steps = Math.round(Math.min(ms, 2000) / (dt * 1000));
-	for (let i = 0; i < steps; i++) wheel.step(input, 0, 0);
+	for (let i = 0; i < steps; i++) wheel.step(input, 0);
 	if (released) {
 		input.turn = 0;
-		for (let i = 0; i < 0.3 / dt; i++) wheel.step(input, 0, 0);
+		for (let i = 0; i < 0.3 / dt; i++) wheel.step(input, 0);
 	}
 	return wheel.angle;
 }

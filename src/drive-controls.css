@@ -1,133 +1,120 @@
-#driveSetup details {
-	border-top: 1px solid var(--line);
-	padding: 10px 0;
-}
-#driveSetup details:last-of-type {
-	border-bottom: 1px solid var(--line);
-}
-#driveSetup summary {
-	font-size: 13px;
-}
-#content #driveSetup .driveRange {
-	display: grid;
-	grid-template-columns: minmax(110px, 1fr) minmax(65px, 1.35fr) 49px;
-	gap: 7px;
-	font-size: 13px;
-}
-.driveRange input {
-	min-width: 0;
-	width: 100%;
-}
-.driveRange output {
-	color: var(--gold);
-	text-align: right;
-}
-#roadReset {
-	color: #8cdbc3;
-	font-size: 12px;
-	padding: 0;
-}
-#wheelStatus {
-	overflow-wrap: anywhere;
-}
-.learnRow {
-	display: grid;
-	grid-template-columns: 1fr 1.16fr auto auto;
-	align-items: center;
-	border-top: 1px solid var(--line);
-	font-size: 12px;
-}
-.learnRow output {
-	color: var(--gold);
-}
-#driveSelector {
-	bottom: 12px;
+/* The gears over the road. The layout of the driving screen may move them. */
+:where(#driveSelector) {
+	bottom: var(--s4);
 	left: 50%;
 	transform: translateX(-50%);
-	padding: 5px 6px;
-	border-radius: 12px;
-	font-size: 12px;
-	font-weight: 630;
-	min-width: max-content;
 }
-#driveSelector > div {
-	display: flex;
-	justify-content: center;
-	align-items: center;
-	gap: 4px;
-}
-#driveSelector button {
-	border-radius: 5px;
-	padding: 0 10px;
-	min-height: 28px;
-	gap: 6px;
-	font-weight: 700;
-}
-#driveSelector small {
-	opacity: 0.72;
-	font-weight: 550;
-	font-size: 10px;
-}
-#driveSelector button[aria-pressed="true"] {
-	background: var(--gold);
-	color: var(--ink);
-}
-#driveInfo {
-	min-height: 19px;
-	font-size: 11px;
-	padding-top: 3px;
-	color: var(--sub);
-}
-#driveSelector.stalled #driveInfo,
-#driveSelector [data-shift="5"][aria-pressed="true"] {
-	color: #ffc2ac;
-	background: #632918;
-	border-radius: 5px;
-}
-#driveSelector [data-shift="0"] {
-	font-size: 11px;
-	min-height: 20px;
-}
-@media (max-width: 910px) {
-	#driveSelector button {
-		padding: 0 7px;
-		gap: 4px;
-	}
-	#driveSelector > div {
-		gap: 2px;
-	}
-}
-@media (max-width: 755px) {
-	#driveSelector {
-		top: 62px;
+/* In a narrow window the coach and the map need the lower edge. The gears move
+   up into the sky, below the messages. */
+@container (max-width: 63rem) {
+	:where(#driveSelector) {
+		top: calc(var(--s4) + 3.25rem);
 		bottom: auto;
 	}
 }
-@media (max-width: 755px) and (min-height: 511px) {
-	#stage:has(#driveSelector:not([hidden])) #toast {
-		top: 151px;
-		width: max-content;
-		padding: 7px 10px;
-		font-size: 12px;
-	}
-}
-@media (max-width: 635px) {
-	#driveSelector {
-		top: 88px;
-	}
-	#driveSelector button {
-		min-height: 23px;
-	}
-	#driveSelector #driveInfo {
-		font-size: 10px;
-	}
-}
-@media (max-height: 510px) and (max-width: 755px) {
-	#driveSelector {
+/* In a low window the coach has the sky, and the gears stand beside its bar. */
+@media (max-height: 30rem) {
+	:where(#driveSelector) {
 		top: auto;
-		bottom: 4px;
+		bottom: var(--edge-bottom);
+		left: calc(var(--edge-left) + 21.5rem);
+		transform: none;
 	}
-	#driveSelector button {
-		padding: 0 5px;
+}
+#driveSelector {
+	width: max-content;
+	max-width: calc(100% - 2 * var(--s4));
+	padding: var(--s1);
+}
+#driveSelector > div {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.125rem;
+}
+#driveSelector button {
+	gap: 0.375rem;
+	min-width: var(--target);
+	padding: 0 var(--s2);
+	font-size: var(--lead);
+}
+#driveSelector [data-gear][aria-pressed="true"] {
+	background: var(--amber);
+	color: var(--on-amber);
+}
+/* Red like the lamp in a real car, as long as the brake is on. */
+#driveSelector [data-control="parkingBrake"][aria-pressed="true"] {
+	background: var(--raised);
+	color: var(--red);
+}
+#driveSelector kbd {
+	min-width: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--muted);
+}
+.touch #driveSelector kbd,
+#driveSelector .step,
+.touch #driveSelector [data-gear][aria-pressed="false"] {
+	display: none;
+}
+.touch #driveSelector .step {
+	display: inline-flex;
+}
+#driveSelector :is([data-gear][aria-pressed="true"], .action) kbd {
+	color: inherit;
+}
+#driveSelector p {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--s3);
+	min-height: 1.75rem;
+	padding: 0 var(--s2);
+	font-size: var(--caption);
+	font-weight: 600;
+}
+/* Between the steering bar and the pedals, of which there are three at most. */
+.touch #driveSelector {
+	top: auto;
+	right: calc(var(--edge-right) + 13.5rem);
+	bottom: var(--edge-bottom);
+	left: auto;
+	min-width: 11rem;
+	transform: none;
+}
+@media (min-width: 42.01rem), (max-height: 30rem) {
+	.touch :has(> #driveSelector:not([hidden])) #gauge {
+		width: min(21rem, 100cqw - var(--edge-left) - var(--edge-right) - 25rem);
 	}
+}
+/* One row on top of the pedals, the bar and the links of the coach. */
+@media (max-width: 42rem) and (min-height: 30.01rem) {
+	.touch #driveSelector {
+		display: flex;
+		right: var(--edge-right);
+		bottom: calc(
+			var(--edge-bottom) +
+			var(--pedal) +
+			var(--bar) +
+			var(--target) +
+			3 *
+			var(--s2)
+		);
+		left: var(--edge-left);
+		width: auto;
+		max-width: none;
+	}
+	.touch #driveSelector p {
+		flex: 1;
+	}
+}
+
+/* Settings that few people need. */
+.tuning .line > span {
+	width: 10rem;
+}
+.tuning .footnote {
+	margin: var(--s2) 0 var(--s3);
 }

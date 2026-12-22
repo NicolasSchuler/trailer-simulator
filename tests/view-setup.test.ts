@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import * as T from "three";
+import { type CarType, cars } from "../src/cars.ts";
 import {
 	DriverHead,
 	eyePose,
@@ -11,6 +12,7 @@ import {
 	wheelRadius,
 } from "../src/head.ts";
 import { blocked, mirrors } from "../src/parking.ts";
+import { carDimensions } from "../src/profile.ts";
 import { standard } from "../src/rig.ts";
 import {
 	aimMirror,
@@ -25,7 +27,15 @@ function mirror(
 	body = new T.Group(),
 ) {
 	const camera = new T.PerspectiveCamera(29, 768 / 392, 0.05, 340);
-	aimMirror(camera, side, { ...defaultViewSetup, ...patch }, body, 2.73, false);
+	aimMirror(
+		camera,
+		side,
+		{ ...defaultViewSetup, ...patch },
+		body,
+		cars.estate,
+		2.73,
+		false,
+	);
 	const ray = camera.getWorldDirection(new T.Vector3());
 	return { ray, position: camera.position, fov: camera.getEffectiveFOV() };
 }
@@ -118,21 +128,27 @@ test("the wheel remains in frame and grabbable at all seat extremes", () => {
 test("the extended mirror collision width matches the clip-ons and detects narrow side clearances", () => {
 	const p = { x: 0, z: 0, yaw: 0, trailer: 0 };
 	const d = { ...standard, extendedMirrors: true };
-	const clipOns = towingMirrors();
-	clipOns.position.z = -d.wheelbase;
-	const bounds = new T.Box3().setFromObject(clipOns, true);
-	const wings = mirrors(p, d);
+	for (const car of Object.keys(cars) as CarType[]) {
+		const fitted = { ...d, ...carDimensions(car) };
+		const clipOns = towingMirrors();
+		clipOns.fit(cars[car]);
+		clipOns.root.position.z = -fitted.wheelbase;
+		const bounds = new T.Box3().setFromObject(clipOns.root, true);
+		const wings = mirrors(p, fitted);
+		for (const side of [-1, 1]) {
+			const edge = Math.max(...wings.map((q) => side * q.x));
+			const rendered = side === 1 ? bounds.max.x : -bounds.min.x;
+			assert.ok(edge >= rendered && edge - rendered < 0.001, car);
+		}
+		assert.ok(Math.min(...wings.map((q) => q.z)) <= bounds.min.z, car);
+		assert.ok(Math.max(...wings.map((q) => q.z)) >= bounds.max.z, car);
+	}
 	for (const side of [-1, 1]) {
-		const edge = Math.max(...wings.map((q) => side * q.x));
-		const rendered = side === 1 ? bounds.max.x : -bounds.min.x;
-		assert.ok(edge >= rendered && edge - rendered < 0.001);
 		const parked = { x: side * 2.5, z: 0, yaw: 0 };
 		assert.equal(blocked(p, standard, [parked]), "");
 		assert.equal(blocked(p, d, [parked]), "Car at parked car");
 		assert.equal(blocked(p, d, [{ ...parked, x: side * 2.65 }]), "");
 	}
-	assert.ok(Math.min(...wings.map((q) => q.z)) <= bounds.min.z);
-	assert.ok(Math.max(...wings.map((q) => q.z)) >= bounds.max.z);
 });
 
 test("seeking directly to a braking moment restores the original camera and wheel projection", () => {

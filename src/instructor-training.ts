@@ -1,30 +1,42 @@
 import { type Course, dockError, type Route } from "./course.ts";
 import { DriveLog } from "./drive.ts";
+import { t, texts } from "./language.ts";
+import { firstMistake } from "./mistakes.ts";
+import { jackknifed } from "./parking.ts";
 import type { Recording } from "./recording.ts";
-import { measure, referenceAt } from "./replay-analysis.ts";
-import { advance, angle, clamp, dt, rad } from "./rig.ts";
+import {
+	measure,
+	referenceAt,
+	type Stage,
+	standardCorner,
+} from "./replay-analysis.ts";
+import { advance, angle, clamp, dt, type Rig, rad } from "./rig.ts";
 import type { Session } from "./session.ts";
+import { about } from "./words.ts";
 
-export const stages = ["turnIn", "follow", "align"] as const;
-export type Stage = (typeof stages)[number];
+export type { Stage };
+export const stages: readonly Stage[] = ["turnIn", "follow", "align"];
 
-export const lessons = {
+export const lessons = texts({
 	turnIn: {
 		title: "Start the bend",
+		when: "The trailer reaches the opening",
 		cue: "Find the opening in the left mirror. A little right steering swings the hitch out and points the trailer left.",
 		duration: 2,
 	},
 	follow: {
 		title: "Catch the trailer",
+		when: "The trailer turns in, and the car has to follow",
 		cue: "Watch the inside wheel. Unwind through centre and steer left so the car follows the bend.",
 		duration: 2.2,
 	},
 	align: {
 		title: "Straighten the pair",
+		when: "The trailer is in the side street, the car not yet",
 		cue: "Watch the trailer edge. Bring the car into line and ease towards centre as the bend closes.",
 		duration: 6.8,
 	},
-};
+});
 
 export type Performance = Partial<Record<Stage, boolean>>;
 export function restoreProgress(data: unknown): Performance[] {
@@ -72,14 +84,17 @@ export function diagnose(
 	s: Session,
 	record: Recording,
 ): Performance | undefined {
-	if (s.course !== "corner" || s.challenge || !record.ready || s.watching)
-		return;
-	const weak = record.events.find(
-		(e) => e.kind === "divergence" && e.stage,
-	)?.stage;
+	if (!standardCorner(s) || !record.ready || s.watching) return;
+	const since = record.forkTime;
+	const weak =
+		firstMistake(record, since)?.stage ??
+		record.events.find(
+			(e) =>
+				e.kind === "divergence" && e.stage && (since === 0 || e.time > since),
+		)?.stage;
 	const clean = s.outcome && !s.failed && !s.strikes;
 	if (!weak && !clean) return;
-	const start = record.seek(0).session.sample.distance;
+	const start = record.seek(since).session.sample.distance;
 	const result: Performance = {};
 	for (const stage of stages) {
 		if (stage === weak) {
@@ -106,7 +121,7 @@ export function additionalExercise(
 	if (town >= 2)
 		return {
 			course: "drive",
-			reason: `You missed a signal, stop or crossing check in ${town} recent town runs. Rehearse the sequence.`,
+			reason: t`You missed a signal, stop or crossing check in ${town} recent town runs. Rehearse the sequence.`,
 		};
 	const corrections = runs.filter(
 		(r) =>
@@ -117,7 +132,7 @@ export function additionalExercise(
 	if (corrections >= 2)
 		return {
 			course: "recover",
-			reason: `You needed multiple forward corrections in ${corrections} recent turns. Try straightening from a bend in the yard.`,
+			reason: t`You needed multiple forward corrections in ${corrections} recent turns. Try straightening from a bend in the yard.`,
 		};
 	const overshoots = runs.filter(
 		(r) => Number.isFinite(r?.summary?.overshoots) && r.summary.overshoots > 0,
@@ -125,7 +140,7 @@ export function additionalExercise(
 	if (overshoots >= 2)
 		return {
 			course: "point",
-			reason: `You steered past the cue in ${overshoots} recent attempts. Work on small corrections in the yard.`,
+			reason: t`You steered past the cue in ${overshoots} recent attempts. Work on small corrections in the yard.`,
 		};
 }
 
@@ -151,7 +166,7 @@ export function assessSegment(s: Session, end: number) {
 		: s.corrections
 			? "Pulling forward ended this short drill. Try the same section again at a crawl."
 			: passed
-				? "The trailer finished close to the example. Notice its edge in the mirror at this point."
+				? "The trailer finished close to the example. Do you still know how much of its side you saw in the mirror?"
 				: delta > 6
 					? "More bend than the example. Try easing off right steering earlier so the car can follow."
 					: delta < -6
@@ -202,6 +217,31 @@ function brakingDistance(s: Session) {
 	return distance;
 }
 
+// How far the rig still moves on its present line.
+interface Reach {
+	braking: number; // way to a full stop from now, m
+	alert: number; // warn when something is closer than this
+	stopping: number; // way with the braking already under way
+	horizon: number; // how far to look
+}
+function reachOf(s: Session): Reach | undefined {
+	const rate = Math.abs(s.speed);
+	if (rate < 0.035) return undefined;
+	// If the learner is already braking, only project to their estimated
+	// stop. Do not pause a successful approach while speed is falling.
+	const deceleration = -Math.sign(s.speed) * s.dynamics.longitudinal;
+	const stopping =
+		deceleration > 0.3 ? rate ** 2 / (2 * deceleration) : Infinity;
+	if (stopping < 0.015) return undefined;
+	const braking = brakingDistance(s);
+	const alert = braking + 0.2 * rate + 0.04;
+	const horizon = Math.min(
+		stopping,
+		Math.max(alert + 0.1, clamp(0.9 * rate + 0.15, 0.3, 1.6)),
+	);
+	return { braking, alert, stopping, horizon };
+}
+
 // The same signed-distance integrator and collision checks as actual
 // driving. This is a conditional prediction, never an input or a score.
 export function forecast(s: Session): Alert | undefined {
@@ -212,25 +252,23 @@ export function forecast(s: Session): Alert | undefined {
 		s.contact ||
 		s.rigWork ||
 		s.inspecting ||
-		s.brakeTest ||
-		Math.abs(s.speed) < 0.035
+		s.brakeTest
 	)
-		return;
+		return undefined;
+	const reach = reachOf(s);
+	if (!reach) return undefined;
+	const ahead = lineAhead(s, reach);
+	if (ahead) return ahead;
+	// The bend only grows while reversing.
+	if (!s.attached || s.speed >= 0 || reach.stopping < 0.25) return undefined;
+	return missedOpening(s, reach) ?? growingBend(s);
+}
+
+// Follow the present line and report the first thing that is in the way.
+function lineAhead(s: Session, reach: Reach): Alert | undefined {
 	const rate = Math.abs(s.speed);
-	// If the learner is already braking, only project to their estimated
-	// stop. Do not pause a successful approach while speed is falling.
-	const deceleration = -Math.sign(s.speed) * s.dynamics.longitudinal;
-	const stopping =
-		deceleration > 0.3 ? rate ** 2 / (2 * deceleration) : Infinity;
-	if (stopping < 0.015) return;
-	const braking = brakingDistance(s);
-	const alertDistance = braking + 0.2 * rate + 0.04;
-	const horizon = Math.min(
-		stopping,
-		Math.max(alertDistance + 0.1, clamp(0.9 * rate + 0.15, 0.3, 1.6)),
-	);
-	const steps = Math.ceil(horizon / 0.07);
-	const travel = (Math.sign(s.speed) * horizon) / steps;
+	const steps = Math.ceil(reach.horizon / 0.07);
+	const travel = (Math.sign(s.speed) * reach.horizon) / steps;
 	let p = s.pose;
 	let canDock = false;
 	const log =
@@ -243,113 +281,139 @@ export function forecast(s: Session): Alert | undefined {
 			// the drawbar. Keep the docking cue while the car can still stop
 			// inside the coupling window short of the socket.
 			p.trailer = s.route.target.yaw;
-			if (travel < 0 && distance >= braking) {
-				const { back, lateral } = dockError(p, s.route.target, s.d);
-				if (
-					back >= 0 &&
-					back < 0.17 &&
-					Math.abs(lateral) < 0.14 &&
-					Math.abs(angle(p.yaw)) < 14 * rad
-				)
-					canDock = true;
-			}
+			canDock ||= travel < 0 && distance >= reach.braking && atSocket(p, s);
 		}
 		log?.tick(p, s.d, s.speed, s.indicator, Math.abs(travel) / rate, s.look);
-		if (log?.missed) {
-			const bay = log.entered && log.missed.includes("right");
-			const detail = bay
-				? "Check the right side and signal before pulling in."
-				: s.log.stopped
-					? "Stay behind the line. Check both ways after traffic clears and keep the left signal on."
-					: "Brake now. Continuing would take you across the line before you have stopped.";
-			return {
-				title: bay
-					? "Check the right signal"
-					: s.log.stopped
-						? "Check before leaving"
-						: "Stop before the line",
-				detail,
-				voice: detail,
-				pause: distance <= alertDistance,
-			};
-		}
+		if (log?.missed) return missedSignal(s, log, distance <= reach.alert);
 		const risk = s.contactAt(p);
 		if (!risk) continue;
 		if (canDock && (risk === "Drawbar reached" || risk === "Car at trailer"))
-			return;
-		const hitch = risk === "Hitch angle limit";
-		const detail = hitch
-			? `At this steering angle the hitch would reach its limit in about ${distance.toFixed(2)} m. Stop and check your surroundings.`
-			: `On this line, contact is about ${distance.toFixed(2)} m away if the scene stays fixed. Stop and check both sides.`;
-		return {
-			title: hitch ? "Bend near the limit" : `Risk · ${risk}`,
-			detail,
-			voice: hitch
-				? "Stop. The bend is near the hitch limit."
-				: "Stop. This line leads to contact.",
-			pause:
-				distance <= alertDistance ||
-				(hitch && Math.abs(s.bend) >= 39 * rad && stopping >= 0.25),
-		};
+			return undefined;
+		return contactAhead(s, risk, distance, reach);
 	}
-	if (!s.attached || s.speed >= 0 || stopping < 0.25) return;
-	const now = Math.abs(s.bend) / rad;
-	if (
-		s.course === "corner" &&
-		!s.challenge &&
-		now < 4 &&
-		Math.abs(s.steer) < rad
-	) {
-		const t = s.sample;
-		if (
-			t.distance >= s.route.turnIn &&
-			t.distance < s.route.follow &&
-			angle(t.trailer - t.yaw) - s.bend <= 12 * rad
-		) {
-			// Predict the same missed-opening threshold used by coaching.
-			// Match by position, since a pull-up changes net travel.
-			const ahead = advance(
-				s.pose,
-				s.steer,
-				-Math.min(horizon, Math.max(0.35, alertDistance)),
-				s.d,
+	return undefined;
+}
+function atSocket(p: Rig, s: Session) {
+	const { back, lateral } = dockError(p, s.route.target, s.d);
+	return (
+		back >= 0 &&
+		back < 0.17 &&
+		Math.abs(lateral) < 0.14 &&
+		Math.abs(angle(p.yaw)) < 14 * rad
+	);
+}
+function missedSignal(s: Session, log: DriveLog, pause: boolean): Alert {
+	const alert = (title: string, detail: string) => ({
+		title,
+		detail,
+		voice: detail,
+		pause,
+	});
+	if (log.entered && log.missed.includes("right"))
+		return alert(
+			"Check the right signal",
+			"Check the right side and signal before pulling in.",
+		);
+	return s.log.stopped
+		? alert(
+				"Check before leaving",
+				"Stay behind the line. Check both ways after traffic clears and keep the left signal on.",
+			)
+		: alert(
+				"Stop before the line",
+				"Brake now. Continuing would take you across the line before you have stopped.",
 			);
-			const match = referenceAt(ahead, s.route.path);
-			if (
-				angle(match.trailer - match.yaw) - angle(ahead.trailer - ahead.yaw) >
-				12 * rad
-			) {
-				return {
-					title: "Catch the opening",
-					detail:
-						"The trailer is still nearly straight. Continuing would miss this example turn. Check the left wheel at the opening, then try right steering to point the trailer left.",
-					voice: "Pause. The trailer is still straight at the opening.",
-					pause: true,
-					keepAim: true,
-				};
-			}
-		}
-	}
-	if (now < 15) return;
+}
+function contactAhead(
+	s: Session,
+	risk: string,
+	distance: number,
+	{ alert, stopping }: Reach,
+): Alert {
+	const far = about(distance);
+	if (risk === jackknifed)
+		return {
+			title: "Bend near the limit",
+			detail: t`If you go on like this, the trailer touches the car in about ${far}. Stop, look around and pull forward.`,
+			voice: "Stop. The trailer is about to jack-knife.",
+			pause:
+				distance <= alert || (Math.abs(s.bend) >= 39 * rad && stopping >= 0.25),
+		};
+	return {
+		title: `Risk · ${risk}`,
+		detail: t`If you go on like this, you touch it in about ${far}. Stop and check both sides.`,
+		voice: "Stop. This line leads to contact.",
+		pause: distance <= alert,
+	};
+}
+
+// The trailer is still straight where the example has already started to turn.
+function missedOpening(s: Session, reach: Reach): Alert | undefined {
+	if (
+		s.course !== "corner" ||
+		s.challenge ||
+		Math.abs(s.bend) / rad >= 4 ||
+		Math.abs(s.steer) >= rad
+	)
+		return undefined;
+	const t = s.sample;
+	if (
+		t.distance < s.route.turnIn ||
+		t.distance >= s.route.follow ||
+		angle(t.trailer - t.yaw) - s.bend > 12 * rad
+	)
+		return undefined;
+	// Predict the same missed-opening threshold used by coaching. Match by
+	// position, since a pull-up changes net travel.
+	const way = Math.min(reach.horizon, Math.max(0.35, reach.alert));
+	const ahead = advance(s.pose, s.steer, -way, s.d);
+	const match = referenceAt(ahead, s.route.path);
+	const behind =
+		angle(match.trailer - match.yaw) - angle(ahead.trailer - ahead.yaw);
+	if (behind <= 12 * rad) return undefined;
+	return {
+		title: "Catch the opening",
+		detail:
+			"The trailer is at the opening and still straight. Steer right now, and it turns left.",
+		voice: "Pause. The trailer is still straight at the opening.",
+		pause: true,
+		keepAim: true,
+	};
+}
+
+const rough = 5; // degrees, so that the sentence does not flicker
+const tardy = 12 * rad; // even quick hands lag behind the mark by less
+function growingBend(s: Session): Alert | undefined {
+	const now = Math.abs(s.bend) / rad;
+	if (now < 15) return undefined;
 	const held = advance(s.pose, s.steer, -1, s.d);
 	const next = Math.abs(angle(held.trailer - held.yaw)) / rad;
-	const steer = s.bend > 0 ? "left" : "right";
-	// Building a bend at turn-in is intentional. Wait until it is visibly
-	// ahead of the example or the driver must start following the trailer.
-	if (s.course === "corner" && !s.challenge) {
+	// The example builds a bend as well. Wait until this one is visibly ahead of
+	// it, or until the wheel should have come round to follow the trailer.
+	if (s.course === "corner") {
 		const t = s.sample;
 		const expected = Math.abs(angle(t.trailer - t.yaw)) / rad;
-		if (t.distance < s.route.follow && now < expected + 5) return;
+		const behind = Math.sign(s.bend) * (s.steer - s.steeringFor(t));
+		const late = t.distance >= s.route.follow && behind > tardy;
+		if (now < expected + 5 && !late) return undefined;
 	}
-	if (next - now < 5 || next < 28) return;
-	const urgent = now >= 39 && next >= 48;
+	if (next - now < 5 || next < 28) return undefined;
+	const steer = s.bend > 0 ? "left" : "right";
+	const growth = t`If you hold the wheel like this, the bend grows to ${Math.round(next / rough) * rough}° within a metre.`;
+	const title = "Bend growing fast";
+	if (now >= 39 && next >= 48)
+		return {
+			title,
+			detail: t`${growth} Stop and reassess.`,
+			voice: "Stop. The bend is growing too quickly.",
+			pause: true,
+			keepAim: false,
+		};
 	return {
-		title: "Bend growing fast",
-		detail: `Hold this wheel angle for 1 m and the bend grows from ${Math.round(now)}° to ${Math.round(next)}°. ${urgent ? "Stop and reassess." : `More ${steer} steering slows the growth.`}`,
-		voice: urgent
-			? "Stop. The bend is growing too quickly."
-			: `The bend is growing. More ${steer} steering slows it down.`,
-		pause: urgent,
-		keepAim: !urgent,
+		title,
+		detail: t`${growth} More ${steer} steering slows the growth.`,
+		voice: t`The bend is growing. More ${steer} steering slows it down.`,
+		pause: false,
+		keepAim: true,
 	};
 }

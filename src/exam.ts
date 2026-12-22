@@ -1,6 +1,11 @@
 import { type Course, courses } from "./course.ts";
+import { t, texts } from "./language.ts";
+import { on } from "./page.ts";
 import { readLocal, writeLocal } from "./preferences.ts";
 import type { Session } from "./session.ts";
+import { sign } from "./signs.ts";
+import type { Popup } from "./windows.ts";
+import { counted, minutes, safe } from "./words.ts";
 
 export const stages = [
 	"couple",
@@ -10,17 +15,13 @@ export const stages = [
 	"uncouple",
 ] as const;
 type Stage = (typeof stages)[number];
-const brief: Record<Stage, string> = {
-	couple:
-		"Reverse to the drawbar, connect the trailer and complete the brake check.",
-	prepare:
-		"Inspect the combination, operate the lamps and confirm the driving position.",
-	corner:
-		"Request a spotter. Reverse into the side street and stop parallel to the kerb.",
-	drive:
-		"Stop at the line, observe the crossing, turn left and pull in on the right.",
-	uncouple: "Secure the vehicles and complete the disconnection sequence.",
-};
+const brief: Record<Stage, string> = texts({
+	couple: "Reverse to the trailer, connect it and test its brake",
+	prepare: "Walk around the rig, test the lamps, set seat and mirrors",
+	corner: "Ask for a spotter, reverse into the side street, stop at the kerb",
+	drive: "Stop at the line, watch the crossing, turn left and park",
+	uncouple: "Secure both vehicles and disconnect the trailer",
+});
 interface Mark {
 	course: Stage;
 	status: "complete" | "retry" | "skipped";
@@ -41,7 +42,7 @@ export class MockExam {
 		return stages[this.rows.length];
 	}
 	get progress() {
-		return `${this.rows.length + 1} / ${stages.length}`;
+		return t`Part ${this.rows.length + 1} of ${stages.length}`;
 	}
 	private matches(s: Session) {
 		return (
@@ -76,36 +77,40 @@ export class MockExam {
 		return true;
 	}
 }
-const safe = (text: string) =>
-	text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+const clean = (r: Mark) => r.status === "complete" && !r.restarts && !r.errors;
+type State = "done" | "again" | "now" | "open";
+const part = (course: Stage, state: State, text: string, i: number) =>
+	`<li${state === "now" ? " data-now" : ""}>${
+		state === "done" || state === "again"
+			? `<i class="sign">${sign(state === "done" ? "done" : "caution")}</i>`
+			: `<i class="number">${i + 1}</i>`
+	}<p><b>${courses[course].title}</b> <span>${text}</span></p></li>`;
+
 export function report(rows: Mark[]) {
 	const complete = rows.filter((r) => r.status === "complete").length;
-	const clean = rows.filter(
-		(r) => r.status === "complete" && !r.restarts && !r.errors,
-	).length;
 	const seconds = rows.reduce((n, r) => n + r.seconds, 0);
 	const review =
-		rows.find((r) => r.status !== "complete") ??
-		rows.find((r) => r.restarts || r.errors);
-	return `<div class="examStats"><span>Completed<b>${complete} / 5</b></span><span>First try<b>${clean} / 5</b></span><span>Time driving & checking<b>${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}</b></span></div>
- <ol class="examPlan">${rows
-		.map((r, i) => {
-			const facts = [
-				r.restarts && `${r.restarts} restart${r.restarts === 1 ? "" : "s"}`,
-				r.errors && `${r.errors} sequence error${r.errors === 1 ? "" : "s"}`,
-				r.contacts &&
-					`${r.contacts} contact stop${r.contacts === 1 ? "" : "s"}`,
-				r.course === "corner" &&
-					r.status !== "skipped" &&
-					`${r.corrections} forward correction${r.corrections === 1 ? "" : "s"} on last try`,
-			]
-				.filter(Boolean)
-				.join(" · ");
-			return `<li class="${r.status === "complete" ? "done" : "revisit"}"><b>${i + 1}</b><div><strong>${courses[r.course].title}</strong><small>${safe(r.reason)}${facts ? ` · ${facts}` : ""}</small></div></li>`;
-		})
-		.join("")}</ol>
- <p class="footnote">First try means completed without a restart or sequence error. The driving section uses one junction. This practice report cannot certify road readiness.</p>
- <div class="row"><button id="leaveReport">Exercises</button>${review ? `<button id="retryPart" class="action" data-part="${review.course}">Practise · ${courses[review.course].title}</button>` : '<button class="action" id="repeatExam">Repeat exam</button>'}</div>`;
+		rows.find((r) => r.status !== "complete") ?? rows.find((r) => !clean(r));
+	const facts = (r: Mark) =>
+		[
+			safe(t(r.reason)),
+			r.restarts && counted(r.restarts, "restart"),
+			r.errors && counted(r.errors, "wrong step"),
+			r.contacts && counted(r.contacts, "contact"),
+			r.course === "corner" &&
+				r.status !== "skipped" &&
+				counted(r.corrections, "forward correction"),
+		]
+			.filter(Boolean)
+			.join(" · ");
+	return `<p>${t`You finished ${complete} of ${rows.length} parts, ${rows.filter(clean).length} of them on the first try, in ${minutes(seconds)} min.`}</p>
+	<ol class="steps">${rows.map((r, i) => part(r.course, r.status === "complete" ? "done" : "again", facts(r), i)).join("")}</ol>
+	<p class="footnote">${t("This is practice. Only your examiner can judge whether you are ready for the road.")}</p>
+	<div class="row"><button type="button" id="leaveReport">${t("All exercises")}</button>${
+		review
+			? `<button type="button" id="retryPart" class="action" data-part="${review.course}" autofocus>${t`Practise: ${courses[review.course].title}`}</button>`
+			: `<button type="button" class="action" id="repeatExam" autofocus>${t("Once more")}</button>`
+	}</div>`;
 }
 function savedReport(): Mark[] | undefined {
 	const data = readLocal("exam");
@@ -124,16 +129,13 @@ function savedReport(): Mark[] | undefined {
 		return data;
 }
 type ExamActions = {
-	popup: (title: string, html: string) => void;
+	popup: Popup;
 	close: () => void;
-	start: (course: Course, solo: boolean) => void;
+	// In the mode from before the exam, unless one is named.
+	start: (course: Course, solo?: boolean) => void;
 	menu: () => void;
 	session: () => Session;
 };
-function click(id: string, action: () => void) {
-	const target = document.getElementById(id);
-	if (target) target.onclick = action;
-}
 export class ExamDesk {
 	run?: MockExam;
 	private actions: ExamActions;
@@ -147,15 +149,15 @@ export class ExamDesk {
 	}
 	private review(rows: Mark[], saved = true) {
 		this.actions.popup(
-			"Mock exam report",
-			report(rows) +
-				(saved
-					? ""
-					: '<p class="footnote">Storage unavailable. This report is temporary.</p>'),
+			"Your mock exam",
+			(saved
+				? ""
+				: `<p class="footnote">${t("This browser cannot save the report.")}</p>`) +
+				report(rows),
 		);
-		click("leaveReport", this.actions.menu);
-		click("repeatExam", () => this.start());
-		click("retryPart", () => {
+		on("leaveReport", this.actions.menu);
+		on("repeatExam", () => this.start());
+		on("retryPart", () => {
 			const course = document.getElementById("retryPart")?.dataset
 				.part as Stage;
 			this.actions.close();
@@ -176,34 +178,59 @@ export class ExamDesk {
 	open(braked: boolean) {
 		const current = this.run;
 		const previous = savedReport();
-		const index = current?.rows.length ?? 0;
-		const listing = stages
-			.map(
-				(id, i) =>
-					`<li class="${i < index ? (current?.rows[i].status === "complete" ? "done" : "revisit") : i === index ? "current" : ""}"><b>${i + 1}</b><div><strong>${courses[id].title}</strong><small>${i < index ? safe(current?.rows[i].reason ?? "") : brief[id]}</small></div></li>`,
-			)
-			.join("");
+		const index = current?.rows.length ?? -1;
+		// A part that is over waits for its record until the driver goes on.
+		const { outcome, failed, strikes } = this.actions.session();
+		const over = !!current && !!outcome;
+		const listing = stages.map((course, i) => {
+			const mark = current?.rows[i];
+			const finished = over && i === index;
+			const good = mark ? mark.status === "complete" : !failed && !strikes;
+			const state =
+				mark || finished
+					? good
+						? "done"
+						: "again"
+					: i === index + Number(over)
+						? "now"
+						: "open";
+			const text = mark?.reason ?? (finished ? outcome : "");
+			return part(course, state, text ? safe(t(text)) : brief[course], i);
+		});
+		const leave = `<button type="button" id="quitExam">${t("Leave the exam")}</button>`;
+		const next =
+			index + 1 < stages.length
+				? t`Go to part ${index + 2}`
+				: t("Final report");
+		const buttons = current
+			? over
+				? `${leave}<button type="button" id="skipStage" class="action" autofocus>${next}</button>`
+				: `${leave}<button type="button" id="skipStage">${t("Skip this part")}</button><button type="button" class="action" id="resumeExam" autofocus>${t("Continue")}</button>`
+			: `<button type="button" id="examBack">${t("All exercises")}</button>${previous ? `<button type="button" id="examLast">${t("Last report")}</button>` : ""}<button type="button" class="action" id="startExam" autofocus>${t("Start the exam")}</button>`;
 		this.actions.popup(
-			current ? `Mock exam · ${current.progress}` : "BE mock exam",
-			`
-   <p>${current ? "Solo mode · Choose a stage result or resume driving." : "Five consecutive Solo exercises. Retry a stage or record its result and continue."}</p>
-   <ol class="examPlan">${listing}</ol>
-   <p class="footnote">Each stage starts in position. The junction stands in for a longer road drive. This is a practice sequence with a final report.${braked ? "" : " All stages will use the braked school box."}</p>
-   <div class="examActions">${current ? `<button id="quitExam">Leave exam</button><button id="skipStage">${this.actions.session().outcome ? "Record result" : "Skip stage"}</button><button class="action" id="resumeExam">Resume</button>` : `<button id="examBack">Back</button>${previous ? '<button id="examLast">Last report</button>' : ""}<button class="action" id="startExam">Start exam</button>`}</div>`,
+			current
+				? t`Mock exam, part ${index + 1} of ${stages.length}`
+				: "Mock exam",
+			`<p>${t(current ? "You drive on your own. The report comes at the end." : "Five parts in a row, on your own: no hints, no map, no rewind. You can repeat a part, but the report will show it.")}</p>
+			<ol class="steps">${listing.join("")}</ol>
+			${braked ? "" : `<p class="footnote">${t("The exam uses the braked box trailer of the driving school.")}</p>`}
+			<div class="row">${buttons}</div>`,
 		);
-		click("examBack", this.actions.menu);
-		if (previous) click("examLast", () => this.review(previous));
-		click("startExam", () => this.start());
-		click("resumeExam", this.actions.close);
-		click("skipStage", () => this.advance(true));
-		click("quitExam", () => {
+		on("examBack", this.actions.menu);
+		if (previous) on("examLast", () => this.review(previous));
+		on("startExam", () => this.start());
+		on("resumeExam", this.actions.close);
+		on("skipStage", () => this.advance(true));
+		on("quitExam", () => {
 			this.actions.popup(
-				"Leave mock exam?",
-				'<p>Your exercise results stay in practice history. Leaving now discards the unfinished report.</p><div class="row"><button id="leaveNow">Leave exam</button><button id="stay" class="action">Continue exam</button></div>',
+				"Leave the mock exam?",
+				`<p>${t("Your drives stay in the logbook. The report of this exam is lost.")}</p><div class="row"><button type="button" id="leaveNow">${t("Leave")}</button><button type="button" id="stay" class="action" autofocus>${t("Stay")}</button></div>`,
+				"small",
 			);
-			click("stay", this.actions.close);
-			click("leaveNow", () => {
+			on("stay", this.actions.close);
+			on("leaveNow", () => {
 				this.run = undefined;
+				this.actions.start(this.actions.session().course);
 				this.actions.menu();
 			});
 		});

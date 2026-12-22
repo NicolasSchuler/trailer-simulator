@@ -1,9 +1,11 @@
+import { cars, type PaintName, paints } from "./cars.ts";
 import { Dynamics } from "./dynamics.ts";
-import { trailerProfiles } from "./profile.ts";
+import { texts } from "./language.ts";
+import { carDimensions, trailerProfiles } from "./profile.ts";
 import {
 	advance,
 	angle,
-	carHalfTrack,
+	carOf,
 	type Dimensions,
 	dt,
 	lock,
@@ -32,31 +34,32 @@ export interface Setup {
 	d: Required<Dimensions>;
 	view: ViewSetup;
 	sport: boolean;
+	paint: PaintName;
 	hands: boolean;
 	motion: boolean;
 }
 export function dimensions(type: TrailerType) {
-	return [
-		["wheelbase", "Car wheelbase", 2.4, 3.05],
-		["overhang", "Rear axle to hitch", 0.85, 1.3],
+	return texts([
+		["wheelbase", "Car wheelbase", 2.4, 3.3],
+		["overhang", "Rear axle to hitch", 0.85, 1.4],
 		[
 			"drawbar",
-			type === "horse" ? "Hitch to axle midpoint" : "Hitch to axle",
+			trailerProfiles[type].tandem ? "Hitch to axle midpoint" : "Hitch to axle",
 			2.4,
-			3.9,
+			4.4,
 		],
-		["width", "Overall width", 1.86, 2.14],
+		["width", "Overall width", 1.86, 2.2],
 		[
 			"height",
 			type === "utility" ? "Sideboard height" : "Roof height",
 			type === "utility" ? 0.9 : 1.65,
 			type === "utility" ? 1.5 : 3.2,
 		],
-		["carMass", "Loaded car", 1200, 2500],
-		["mass", "Loaded trailer", 200, 2200],
-	] as const;
+		["carMass", "Loaded car", 1100, 2800],
+		["mass", "Loaded trailer", 200, 2700],
+	] as const);
 }
-export const adjustments = [
+export const adjustments = texts([
 	["fov", "Field of view", 50, 82, "°"],
 	["seatHeight", "Seat height", -8, 8, "cm"],
 	["seatForward", "Seat forward", -8, 8, "cm"],
@@ -64,8 +67,8 @@ export const adjustments = [
 	["leftPitch", "Left · up", -12, 6, "°"],
 	["rightYaw", "Right · outward", -8, 12, "°"],
 	["rightPitch", "Right · up", -12, 6, "°"],
-	["curvature", "Convexity", 0, 100, "%"],
-] as const;
+	["curvature", "Wider view", 0, 100, "%"],
+] as const);
 
 export function restoreSetup(data: unknown, reduceMotion = false): Setup {
 	const obj = (data ?? {}) as Partial<Setup>;
@@ -75,7 +78,11 @@ export function restoreSetup(data: unknown, reduceMotion = false): Setup {
 		Object.hasOwn(trailerProfiles, raw.trailerType)
 			? raw.trailerType
 			: "box";
-	const d = { ...trailerProfiles[type].d };
+	const car =
+		typeof raw?.car === "string" && Object.hasOwn(cars, raw.car)
+			? raw.car
+			: "estate";
+	const d = { ...trailerProfiles[type].d, ...carDimensions(car) };
 	for (const [id, , min, max] of dimensions(type)) {
 		const v = raw?.[id];
 		if (typeof v === "number" && v >= min && v <= max) d[id] = v;
@@ -89,12 +96,17 @@ export function restoreSetup(data: unknown, reduceMotion = false): Setup {
 			view[id] = n;
 	}
 	view.extended = obj.view?.extended === true;
-	view.handOverHand = obj.view?.handOverHand !== false;
 	d.extendedMirrors = view.extended;
 	return {
 		d,
 		view,
 		sport: obj.sport === true,
+		paint:
+			typeof obj.paint === "string" && Object.hasOwn(paints, obj.paint)
+				? obj.paint
+				: obj.sport === true
+					? "red"
+					: "graphite",
 		hands: obj.hands !== false,
 		motion: typeof obj.motion === "boolean" ? obj.motion : !reduceMotion,
 	};
@@ -136,7 +148,11 @@ export function referenceRun(d: Dimensions, grip: number) {
 		p = advance(p, (120 * rad) / steeringRatio, -0.02, d);
 	return {
 		circle:
-			2 * Math.hypot(d.wheelbase, d.wheelbase / Math.tan(lock) + carHalfTrack),
+			2 *
+			Math.hypot(
+				d.wheelbase,
+				d.wheelbase / Math.tan(lock) + carOf(d).halfTrack,
+			),
 		bend: Math.abs(angle(p.trailer - p.yaw) / rad),
 		stop,
 		tap,

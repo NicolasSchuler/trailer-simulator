@@ -1,0 +1,528 @@
+/* The design kit: colours, type, spacing, controls and windows. Every other
+   stylesheet builds on these tokens. DESIGN.md explains the choices. */
+@font-face {
+	font-family: "Inter Variable";
+	font-style: normal;
+	font-display: swap;
+	font-weight: 100 900;
+	src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2")
+		format("woff2");
+}
+:root {
+	color-scheme: dark;
+
+	/* Surfaces, from the bars at the edge to a control under the pointer. */
+	--ink: #0e1317;
+	--panel: #181f25;
+	--raised: #26313a;
+	--lifted: #33414d;
+	--line: #3b4852;
+	--edge: #6d808f; /* the border of a field, 3:1 or more on every surface */
+	--text: #f3f5f7;
+	--muted: #bcc7cf;
+
+	/* Colours carry the same meaning as on the road. */
+	--amber: #ffbf48; /* the main action and the current choice */
+	--on-amber: #1c1608;
+	--blue: #1f6bd0; /* do this now */
+	--green: #67d8a0; /* target reached, all clear */
+	--red: #e04a3c; /* stop, contact */
+
+	/* Six roles. Nothing on screen is smaller than the caption. */
+	--caption: 0.8125rem;
+	--body: 0.9375rem;
+	--lead: 1.0625rem;
+	--title: 1.25rem;
+	--heading: 1.6875rem;
+	--figure: 2.25rem;
+
+	--s1: 0.25rem;
+	--s2: 0.5rem;
+	--s3: 0.75rem;
+	--s4: 1rem;
+	--s5: 1.5rem;
+	--s6: 2rem;
+	--control: 0.5rem;
+	--card: 0.875rem;
+	--target: 2.5rem;
+	--segment: 2rem; /* a part of a group of buttons */
+	--shadow: 0 0.5rem 1.75rem #0007;
+
+	font-family: "Inter Variable", system-ui, sans-serif;
+	font-variant-numeric: tabular-nums;
+	accent-color: var(--amber);
+	color: var(--text);
+	background: var(--ink);
+}
+@media (pointer: coarse) {
+	:root {
+		--target: 2.75rem;
+		--segment: 2.75rem;
+	}
+}
+@media (min-width: 1800px) and (min-height: 960px) {
+	:root {
+		font-size: 112.5%;
+	}
+}
+@media (min-width: 2400px) and (min-height: 1200px) {
+	:root {
+		font-size: 131.25%;
+	}
+}
+*,
+::before,
+::after {
+	box-sizing: border-box;
+}
+[hidden] {
+	/* biome-ignore lint/complexity/noImportantStyles: hidden always wins over the flexible layouts. */
+	display: none !important;
+}
+body {
+	margin: 0;
+	font-size: var(--body);
+	font-weight: 450;
+	line-height: 1.5;
+	letter-spacing: 0.002em;
+	user-select: none;
+}
+::selection {
+	background: var(--amber);
+	color: var(--on-amber);
+}
+:focus-visible {
+	outline: 2px solid var(--amber);
+	outline-offset: 2px;
+}
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+ul,
+ol {
+	margin: 0;
+	padding: 0;
+}
+h1,
+h2,
+h3 {
+	font-size: var(--title);
+	font-weight: 680;
+	line-height: 1.25;
+	letter-spacing: -0.012em;
+	text-wrap: balance;
+}
+p {
+	text-wrap: pretty;
+}
+small,
+.footnote {
+	font-size: var(--caption);
+	color: var(--muted);
+}
+i {
+	display: block;
+	flex: none;
+	font-style: normal;
+}
+i svg {
+	display: block;
+	width: 1.25rem;
+	height: 1.25rem;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.75;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+i.sign svg {
+	width: 100%;
+	height: 100%;
+	stroke: none;
+}
+kbd {
+	min-width: 1.5rem;
+	padding: 0.125rem 0.375rem;
+	border: 1px solid var(--line);
+	border-bottom-width: 2px;
+	border-radius: 0.3125rem;
+	background: var(--ink);
+	color: var(--text);
+	font:
+		600 var(--caption) / 1.2 "Inter Variable",
+		system-ui,
+		sans-serif;
+	text-align: center;
+}
+
+/* Buttons. Plain is the second choice, .action the main one, and .quiet is
+   for tools that sit side by side in a bar. */
+button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--s2);
+	min-height: var(--target);
+	padding: 0 0.875rem;
+	border: 0;
+	border-radius: var(--control);
+	background: var(--raised);
+	color: var(--text);
+	font:
+		600 var(--body) / 1.2 "Inter Variable",
+		system-ui,
+		sans-serif;
+	white-space: nowrap;
+	cursor: pointer;
+	touch-action: manipulation; /* two quick taps are two taps, and no zoom */
+	transition:
+		background-color 0.15s,
+		color 0.15s;
+}
+/* Fingers do not hover. After a tap, the style would stay on the button. */
+@media (hover: hover) {
+	:where(button:hover:enabled) {
+		background: var(--lifted);
+	}
+}
+:where(button:active:enabled) {
+	background: var(--line);
+}
+button:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+button.action {
+	background: var(--amber);
+	color: var(--on-amber);
+}
+@media (hover: hover) {
+	button.action:hover:enabled {
+		background: #ffcf78;
+	}
+}
+button.action:active:enabled {
+	background: #eeac30;
+}
+button.quiet {
+	background: none;
+}
+button.quiet[aria-pressed="true"] {
+	color: var(--amber);
+	background: #ffbf4821;
+}
+@media (hover: hover) {
+	button.quiet:hover:enabled {
+		background: #ffffff17;
+	}
+	button.quiet[aria-pressed="true"]:hover:enabled {
+		background: #ffbf4836;
+	}
+}
+
+/* One of a few: training aids, tabs, views. */
+.segmented {
+	display: flex;
+	gap: 0.1875rem;
+	padding: 0.1875rem;
+	border: 0;
+	border-radius: 0.625rem;
+	background: var(--ink);
+}
+.segmented button {
+	flex: 1;
+	min-height: var(--segment);
+	background: none;
+	color: var(--muted);
+}
+@media (hover: hover) {
+	.segmented button:hover:enabled {
+		color: var(--text);
+	}
+}
+/* The amber line shows the choice without relying on a shade of grey. */
+.segmented :is([aria-pressed="true"], [aria-selected="true"], :has(:checked)) {
+	background:
+		linear-gradient(var(--amber), var(--amber)) 50% calc(100% - 0.1875rem) /
+		calc(100% - 1.75rem) 2px no-repeat var(--raised);
+	color: var(--text);
+}
+
+/* Name on the left, value on the right. */
+.facts {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+	gap: 0 var(--s5);
+}
+.facts > div {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--s3);
+	padding: 0.3125rem 0;
+}
+.facts dt {
+	color: var(--muted);
+}
+.facts dd {
+	font-weight: 600;
+	text-align: right;
+	white-space: nowrap;
+}
+/* What the figure means, or what it was last time, stands below it. */
+.facts small {
+	display: block;
+	font-weight: 450;
+}
+
+/* Form fields. label.field puts the name above, .line beside its control. */
+input,
+select,
+textarea {
+	font: inherit;
+	color: inherit;
+}
+input[type="number"],
+input[type="text"],
+select {
+	min-height: var(--target);
+	padding: 0 var(--s3);
+	border: 1px solid var(--edge);
+	border-radius: var(--control);
+	background: var(--ink);
+}
+select {
+	width: 100%;
+	padding-right: var(--s2);
+}
+input[type="checkbox"],
+input[type="radio"] {
+	flex: none;
+	width: 1.25rem;
+	height: 1.25rem;
+	margin: 0;
+}
+input[type="range"] {
+	min-width: 4rem;
+	height: var(--target);
+	margin: 0;
+	cursor: pointer;
+}
+.field {
+	display: grid;
+	gap: var(--s1);
+	font-weight: 600;
+}
+.line {
+	display: flex;
+	align-items: center;
+	gap: var(--s3);
+	min-height: var(--target);
+	cursor: pointer;
+}
+.line > :is(input[type="range"], select) {
+	flex: 1;
+}
+.line > output {
+	min-width: 3.5rem;
+	color: var(--amber);
+	text-align: right;
+}
+summary {
+	min-height: var(--target);
+	align-content: center;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--s2) var(--s3);
+}
+/* One button leads back, the others lead on, also when they need a second line. */
+.row > :only-child,
+.row > button:nth-child(2):not(:last-child),
+.row > .action:nth-child(2) {
+	margin-left: auto;
+}
+
+/* Windows. The body scrolls; the title and the buttons stay in place. */
+dialog {
+	width: min(var(--width, 40rem), 100vw - 2rem);
+	max-height: min(54rem, 100dvh - 2rem);
+	padding: 0;
+	border: 0;
+	border-radius: var(--card);
+	background: var(--panel);
+	color: var(--text);
+	box-shadow: 0 1.5rem 5rem #000a;
+	overflow: hidden;
+}
+dialog[open] {
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr);
+}
+dialog[data-size="small"] {
+	--width: 28rem;
+}
+dialog[data-size="large"] {
+	--width: 62rem;
+	--height: 44rem;
+}
+dialog::backdrop {
+	background: #060a0dbf;
+}
+dialog > header {
+	display: flex;
+	align-items: center;
+	gap: var(--s4);
+	padding: var(--s4) var(--s4) var(--s3) var(--s5);
+}
+dialog > header h2 {
+	flex: 1;
+	font-size: var(--heading);
+	font-weight: 700;
+	letter-spacing: -0.02em;
+}
+/* The title only takes the focus so that a screen reader begins there. */
+#modalHeading:focus-visible {
+	outline: 0;
+}
+#close {
+	width: var(--target);
+	padding: 0;
+}
+/* The position keeps hidden radio buttons at their labels. Without it they stay
+   behind when the window scrolls. */
+#content {
+	position: relative;
+	padding: 0 var(--s5) var(--s5);
+	overflow: auto;
+	/* What takes the focus stops above the row of buttons. */
+	--below: 5rem;
+	scroll-padding-bottom: var(--below);
+	scrollbar-width: thin;
+	scrollbar-color: var(--line) transparent;
+}
+#content,
+#content form {
+	display: flex;
+	flex-direction: column;
+	gap: var(--s4);
+}
+#content > *,
+#content form > * {
+	flex: none;
+}
+#content > form:last-child {
+	flex-grow: 1;
+}
+#content section {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	align-content: start;
+	gap: var(--s4);
+}
+#content > p,
+#content section > p {
+	max-width: 68ch;
+}
+#content h3:not(:first-child) {
+	margin-top: var(--s2);
+}
+/* The last row of a window holds its buttons: back on the left, on on the right.
+   It is always at the lower edge, however little the window has to say. */
+#content > .row:last-child,
+#content form > .row:last-child {
+	position: sticky;
+	z-index: 1;
+	bottom: calc(-1 * var(--s5));
+	margin: auto calc(-1 * var(--s5)) calc(-1 * var(--s5));
+	padding: var(--s3) var(--s5);
+	border-top: 1px solid var(--line);
+	background: var(--panel);
+}
+#content > details:last-child {
+	margin-top: auto;
+}
+/* The buttons in it are in sight already, so their focus moves nothing. */
+#content > .row:last-child > *,
+#content form > .row:last-child > * {
+	scroll-margin: var(--below) 0 calc(-1 * var(--below));
+}
+/* Tabs stay where they are, whatever they show: the window keeps its height,
+   and a longer tab scrolls below them. */
+@media (min-width: 42.01rem) and (min-height: 30.01rem) {
+	dialog:has([role="tablist"]) {
+		height: min(var(--height, 40rem), 100dvh - 2rem);
+	}
+}
+/* Some tabs scroll and others do not, so the names would shift a little. */
+[data-size="large"] #content:has([role="tablist"]) {
+	scrollbar-gutter: stable;
+}
+@media (min-height: 30.01rem) {
+	#content:has([role="tablist"]) {
+		scroll-padding-top: 4rem;
+	}
+	#content [role="tablist"] {
+		position: sticky;
+		z-index: 1;
+		top: 0;
+		box-shadow: 0 0 0 var(--s2) var(--panel);
+	}
+}
+/* On a phone a window fills the screen. */
+@media (max-width: 42rem), (max-height: 30rem) {
+	dialog {
+		width: 100vw;
+		max-width: none;
+		height: 100dvh;
+		max-height: none;
+		border-radius: 0;
+	}
+	dialog > header {
+		padding: var(--s2) max(var(--s2), env(safe-area-inset-right)) var(--s2)
+			max(var(--s4), env(safe-area-inset-left));
+	}
+	dialog > header h2 {
+		font-size: var(--title);
+	}
+	#content {
+		padding: 0 max(var(--s4), env(safe-area-inset-right)) var(--s4)
+			max(var(--s4), env(safe-area-inset-left));
+	}
+	#content > .row:last-child,
+	#content form > .row:last-child {
+		bottom: calc(-1 * var(--s4));
+		margin: auto calc(-1 * var(--s4)) calc(-1 * var(--s4));
+		padding: var(--s2) var(--s4) max(var(--s2), env(safe-area-inset-bottom));
+	}
+}
+/* With three buttons in little space the main one gets its own line, on top. */
+@media (max-width: 42rem) {
+	.row > .action:nth-child(3) {
+		flex: 1 0 100%;
+		order: -1;
+	}
+	#content {
+		--below: 8rem;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	*,
+	::before,
+	::after,
+	::backdrop {
+		/* biome-ignore lint/complexity/noImportantStyles: a system setting wins over every component. */
+		transition-duration: 0.01ms !important;
+		/* biome-ignore lint/complexity/noImportantStyles: a system setting wins over every component. */
+		animation-duration: 0.01ms !important;
+	}
+}

@@ -1,513 +1,1214 @@
 import * as T from "three";
-import type { Lamps } from "./lights.ts";
-import { body, type Dimensions } from "./rig.ts";
-import { box, cylinder, group, keepShared, mesh, rod, vec } from "./shapes.ts";
+import { finishes } from "./finishes.ts";
+import { extruded, grid, mix, moulded, type Spot, spread } from "./panels.ts";
+import type { TrailerType } from "./rig.ts";
+import {
+	box,
+	canvasTexture,
+	cylinder,
+	group,
+	keepShared,
+	mesh,
+	panel,
+	rod,
+	vec,
+} from "./shapes.ts";
+import { boat, excavator, loadedCar, strap } from "./trailer-cargo.ts";
+import {
+	type Frame,
+	lashing,
+	pair,
+	shine,
+	slab,
+	type Trailer,
+} from "./trailer-chassis.ts";
 
-const black = "#18232c";
-const silver = new T.MeshStandardMaterial({
-	color: "#c1cbd2",
-	metalness: 0.61,
-	roughness: 0.36,
+const floor = 0.6;
+const frames: Partial<Record<TrailerType, Partial<Frame>>> = {
+	box: { wall: 0.018 },
+	// Low loaders carry their deck between the wheels.
+	boat: { deck: 0.5, open: true },
+	flatbed: { deck: 0.5, open: true },
+	transporter: { deck: 0.52, open: true },
+};
+export const frameOf = (type: TrailerType): Frame => ({
+	deck: floor,
+	open: false,
+	wall: 0.048,
+	...frames[type],
 });
-const enamel = new T.MeshStandardMaterial({
-	color: "#eee9de",
-	roughness: 0.29,
-});
-const glazing = new T.MeshStandardMaterial({
-	color: "#243747",
-	roughness: 0.17,
-	metalness: 0.32,
-});
-const canvas = new T.MeshStandardMaterial({
-	color: "#275168",
-	roughness: 0.63,
-});
-keepShared(silver, enamel, glazing, canvas);
 
-// All variants share the chassis, rear lighting board, reflectors and guards.
-// Local Z increases towards the back, measured from the virtual axle.
-export function trailerBodywork(
-	g: T.Group,
-	d: Dimensions,
-	lamps: Lamps,
-	height: number,
-) {
-	const { boxFront, boxBack } = body(d);
-	const f = -boxFront,
-		e = boxBack,
-		w = d.width - 0.096;
-	const open = d.trailerType === "utility";
-	const covered = d.trailerType === "covered";
-	const horse = d.trailerType === "horse";
-	if (open || covered) {
-		const railHeight = covered ? 0.99 : height;
-		dropSides(g, f, e, w, railHeight);
-		if (covered) tarpaulin(g, f, e, w, height, railHeight);
-	} else {
-		shell(g, f, e, w, height, horse);
-	}
-	for (const side of [-1, 1]) {
-		const x = side * (w / 2 - 0.068);
-		box(g, black, x, 0.698, f + 0.02, 0.115, 0.089, 0.056, 0.011);
-		box(g, lamps.position, x, 0.698, f - 0.011, 0.093, 0.063, 0.01);
-		if (open) continue;
-		for (const back of [false, true]) {
-			const y = back || covered ? height - 0.21 : 0.61 + 0.69 * (height - 0.61);
-			const z = back
-				? e - 0.073
-				: covered
-					? f + 0.04
-					: noseDepth(f, height, horse, y);
-			box(g, black, x, y, z, 0.097, 0.083, 0.086, 0.009);
-			box(
-				g,
-				back ? lamps.tail : lamps.position,
-				x,
-				y,
-				z + (back ? 0.047 : -0.047),
-				0.076,
-				0.05,
-				0.015,
-			);
-		}
-	}
+const bodies: Record<TrailerType, (t: Trailer) => void> = {
+	box: closedBox,
+	utility: (t) => dropSides(t, t.height),
+	covered: (t) => {
+		dropSides(t, 0.99);
+		tarpaulin(t, 0.99);
+	},
+	caravan,
+	horse,
+	boat: boatCradle,
+	flatbed,
+	transporter,
+};
+export const trailerBodywork = (t: Trailer) =>
+	bodies[t.d.trailerType ?? "box"](t);
+
+// Position lamps at the front corners, and clearance lamps on tall bodies.
+function marker(t: Trailer, x: number, y: number, z: number, back = false) {
+	const out = back ? 1 : -1;
+	slab(t.g, finishes.plastic, x, y, z, 0.092, 0.07, 0.04, 0.01);
+	const lens = back ? finishes.redLens : finishes.clearLens;
+	box(t.g, lens, x, y, z + out * 0.02, 0.074, 0.05, 0.01);
+	const lamp = back ? t.lamps.tail : t.lamps.position;
+	shine(t.g, lamp, x, y, z + out * 0.0275, 0.066, 0.042, !back);
 }
+const corners = [-1, 1];
 
-// On the straight, sloping portion of the front panel.
-function noseDepth(f: number, h: number, horse: boolean, y: number) {
-	const crown = h - 0.61;
-	const lower = 0.61 + 0.26 * crown,
-		upper = h - (horse ? 0.024 : 0.085) - 0.174 * crown;
-	const rake = horse ? 0.23 : 0.44;
-	return f + 0.035 + ((0.68 * rake - 0.035) * (y - lower)) / (upper - lower);
-}
-
-// Galvanised drop sides, plywood bed, hinges and over-centre catches.
-function dropSides(g: T.Group, f: number, e: number, w: number, h: number) {
-	const span = e - f,
-		mid = (f + e) / 2;
-	const boards = ["#866847", "#8e6e52", "#816343"];
-	box(g, black, 0, 0.627, mid, w, 0.054, span - 0.09);
-	for (let i = 0; i < 12; i++)
-		box(
-			g,
-			boards[i % 3],
-			((i - 5.5) * w) / 12,
-			0.657,
-			mid,
-			w / 12 - 0.003,
-			0.01,
-			span - 0.12,
-		);
-	for (const side of [-1, 1]) {
-		const x = (side * w) / 2;
-		for (const z of [f + 0.054, e - 0.068]) {
-			box(g, silver, x, h / 2 + 0.299, z, 0.066, h - 0.598, 0.076, 0.008);
-			box(g, black, x, h - 0.013, z, 0.069, 0.026, 0.079);
-			box(g, black, x + side * 0.029, h - 0.123, z, 0.018, 0.112, 0.054);
-			box(g, silver, x + side * 0.036, h - 0.12, z, 0.011, 0.078, 0.029);
-		}
-		for (const end of [false, true]) {
-			const at = end ? (side === 1 ? e - 0.046 : f + 0.036) : mid;
-			const panel = group(g, end ? 0 : x, 0.627, at);
-			panel.rotation.y = end ? (-side * Math.PI) / 2 : side === 1 ? 0 : Math.PI;
-			const length = end ? w - 0.02 : span - 0.144,
-				rise = h - 0.627;
-			box(panel, silver, -0.012, rise / 2, 0, 0.033, rise, length);
-			for (let j = 1; j <= 4; j++) {
-				box(
-					panel,
-					"#859096",
-					0.005,
-					(j * rise) / 5,
-					0,
-					0.009,
-					0.012,
-					length - 0.013,
-				);
-				box(
-					panel,
-					silver,
-					0.007,
-					(j * rise) / 5 + 0.01,
-					0,
-					0.014,
-					0.013,
-					length - 0.013,
-				);
-			}
-			box(panel, silver, 0, rise - 0.019, 0, 0.056, 0.038, length, 0.007);
-			for (const z of [-0.31 * length, 0.31 * length]) {
-				box(panel, black, 0.009, 0.029, z, 0.013, 0.124, 0.087);
-				box(panel, silver, 0.016, 0.03, z, 0.014, 0.116, 0.072);
-				cylinder(panel, silver, 0.024, 0.002, z, 0.017, 0.127).rotation.x =
-					Math.PI / 2;
-			}
-		}
-	}
-}
-
-// A ridged roof with draped vinyl sides. Bows sit behind the tie cords.
-function tarpaulin(
-	g: T.Group,
-	f: number,
-	e: number,
-	w: number,
-	h: number,
-	rail: number,
-) {
-	const edge = w / 2 + 0.007,
-		lip = rail - 0.129,
-		top = h - 0.119,
-		length = e - f - 0.101;
-	const path = new T.Shape();
-	path.moveTo(-edge, lip);
-	path.lineTo(edge, lip);
-	path.lineTo(edge, top);
-	path.lineTo(0, h);
-	path.lineTo(-edge, top);
-	path.closePath();
-	const geo = new T.ExtrudeGeometry(path, {
-		depth: length,
-		steps: 80,
-		bevelEnabled: false,
+// The stripes and the name lie on a sheet in the colour of the wall. On a clear
+// one, the thin letters would fray from a few metres away.
+let livery: T.MeshStandardMaterial | undefined;
+function schoolLivery() {
+	if (livery) return livery;
+	const { color, roughness } = finishes.gelcoat;
+	const map = canvasTexture(1536, 704, (c) => {
+		c.fillStyle = `#${color.getHexString()}`;
+		c.fillRect(0, 0, 1536, 704);
+		const stripe = (color: string, y: number, h: number) => {
+			c.fillStyle = color;
+			c.beginPath();
+			c.moveTo(0, y);
+			c.lineTo(946, y);
+			c.lineTo(1030, y - 57);
+			c.lineTo(1536, y - 57);
+			c.lineTo(1536, y + h - 57);
+			c.lineTo(1040, y + h - 57);
+			c.lineTo(956, y + h);
+			c.lineTo(0, y + h);
+			c.fill();
+		};
+		stripe("#22374a", 524, 69);
+		stripe("#eda634", 603, 13);
+		c.fillStyle = "#31465a";
+		c.font = "italic 800 59px Arial";
+		c.fillText("RANGIERPLATZ", 94, 179);
+		c.fillStyle = "#cc8321";
+		c.fillRect(96, 198, 103, 7);
+		c.fillStyle = "#687883";
+		c.font = "600 28px Arial";
+		c.fillText("FAHRSCHULE", 95, 248);
 	});
-	const xyz = geo.getAttribute("position");
-	for (let i = 0; i < xyz.count; i++) {
-		const t = xyz.getZ(i) / length;
-		const folds =
-			Math.sin(t * Math.PI * 8) ** 2 * (0.009 + 0.004 * Math.cos(t * 115));
-		xyz.setX(i, xyz.getX(i) - Math.sign(xyz.getX(i)) * folds);
-	}
-	geo.computeVertexNormals();
-	mesh(g, geo, canvas, 0, 0, f + 0.04);
-	for (const side of [-1, 1]) {
-		const x = side * edge;
-		box(g, "#2f647d", x, top - 0.041, (e + f) / 2, 0.021, 0.083, length);
-		box(g, "#163449", x, lip + 0.031, (e + f) / 2, 0.018, 0.062, length);
-		for (let i = 0; i <= 4; i++)
-			box(
+	livery = keepShared(new T.MeshStandardMaterial({ map, roughness }), map);
+	return livery;
+}
+
+// Sandwich panels held by aluminium edges, with two doors at the back.
+function closedBox(t: Trailer) {
+	const { g, front, back, length, middle, width, height } = t;
+	const tall = height - floor;
+	const { aluminium } = finishes;
+	slab(
+		g,
+		finishes.gelcoat,
+		0,
+		floor + tall / 2,
+		middle - 0.03,
+		width - 0.012,
+		tall - 0.03,
+		length - 0.12,
+		0.01,
+	);
+	const half = width / 2;
+	for (const z of [front + 0.045, back - 0.075]) {
+		for (const y of [floor + 0.03, height - 0.042])
+			slab(g, aluminium, 0, y, z, width - 0.03, 0.07, 0.066, 0.014);
+		for (const s of corners) {
+			slab(
 				g,
-				"#33627a",
-				x,
-				(top + lip) / 2,
-				f + 0.04 + (i * length) / 4,
-				0.013,
-				top - lip,
-				0.032,
+				aluminium,
+				s * (half - 0.026),
+				floor + tall / 2,
+				z,
+				0.06,
+				tall - 0.05,
+				0.07,
+				0.016,
 			);
-		const n = 8;
-		for (let i = 0; i < n; i++) {
-			const z = f + 0.04 + ((i + 0.5) * length) / n;
-			const point = vec(x + side * 0.013, lip + 0.038, z);
-			cylinder(g, silver, point.x, point.y, z, 0.018, 0.015).rotation.z =
-				Math.PI / 2;
-			rod(g, black, point, vec(point.x, 0.733, z + 0.049), 0.007);
-			rod(g, black, point, vec(point.x, 0.733, z - 0.049), 0.007);
-			box(g, silver, x + side * 0.01, 0.733, z, 0.018, 0.02, 0.114);
+			for (const y of [floor + 0.03, height - 0.04])
+				slab(
+					g,
+					finishes.plastic,
+					s * (half - 0.032),
+					y,
+					z,
+					0.076,
+					0.08,
+					0.084,
+					0.018,
+				);
 		}
-		box(
+	}
+	for (const s of corners) {
+		for (const y of [floor + 0.035, height - 0.045])
+			slab(
+				g,
+				aluminium,
+				s * (half - 0.014),
+				y,
+				middle - 0.015,
+				0.036,
+				0.085,
+				length - 0.16,
+				0.008,
+			);
+		const side = panel(
 			g,
-			"#173647",
-			side * (edge - 0.105),
-			(top + lip) / 2,
-			e - 0.051,
-			0.066,
-			top - lip,
-			0.025,
+			schoolLivery(),
+			s * (half - 0.0045),
+			floor + tall * 0.51,
+			middle - 0.02,
+			length - 0.22,
+			tall - 0.18,
 		);
-		box(
-			g,
-			silver,
-			side * (edge - 0.105),
-			1.079,
-			e - 0.033,
+		side.rotation.y = (s * Math.PI) / 2;
+		marker(t, s * (half - 0.07), 0.7, front + 0.01);
+		marker(t, s * (half - 0.09), height - 0.14, front + 0.012);
+		marker(t, s * (half - 0.09), height - 0.13, back - 0.05, true);
+	}
+	// A steel sheet takes the stones thrown up by the car.
+	slab(
+		g,
+		finishes.plate,
+		0,
+		floor + 0.24,
+		front + 0.028,
+		width - 0.1,
+		0.36,
+		0.014,
+		0.004,
+	);
+	boxDoors(t, floor + 0.09, height - 0.09);
+}
+
+function boxDoors({ g, back, width }: Trailer, low: number, high: number) {
+	const door = group(g, 0, 0, back - 0.046);
+	const middle = (low + high) / 2,
+		tall = high - low,
+		leaf = width / 2 - 0.075;
+	box(door, finishes.rubber, 0, middle, -0.014, width - 0.12, tall, 0.016);
+	for (const s of corners) {
+		slab(
+			door,
+			finishes.gelcoat,
+			s * (leaf / 2 + 0.008),
+			middle,
+			0,
+			leaf - 0.012,
+			tall - 0.02,
+			0.024,
+			0.006,
+		);
+		// Lock rod with its cams, brackets and handle.
+		const rail = s * 0.15;
+		cylinder(door, finishes.satin, rail, middle, 0.034, 0.012, tall + 0.03, 8);
+		for (const y of [low + 0.02, high - 0.02])
+			slab(door, finishes.zinc, rail, y, 0.03, 0.085, 0.05, 0.036, 0.008);
+		for (const y of [mix(low, high, 0.3), mix(low, high, 0.68)])
+			slab(door, finishes.zinc, rail, y, 0.024, 0.07, 0.045, 0.028, 0.006);
+		slab(
+			door,
+			finishes.satin,
+			s * 0.23,
+			mix(low, high, 0.37),
+			0.036,
+			0.2,
+			0.026,
+			0.014,
+			0.004,
+		);
+		slab(
+			door,
+			finishes.plastic,
+			s * 0.31,
+			mix(low, high, 0.37),
+			0.026,
+			0.05,
 			0.075,
-			0.097,
-			0.019,
+			0.03,
+			0.008,
 		);
+		for (const share of [0.1, 0.5, 0.9]) {
+			const y = mix(low, high, share);
+			slab(
+				door,
+				finishes.aluminium,
+				s * (leaf - 0.07),
+				y,
+				0.018,
+				0.17,
+				0.045,
+				0.01,
+				0.003,
+			);
+			cylinder(
+				door,
+				finishes.satin,
+				s * (leaf + 0.016),
+				y,
+				0.02,
+				0.014,
+				0.09,
+				8,
+			);
+		}
 	}
 }
 
-// A formed fibreglass shell with a raked front wall and rolled roof ends.
-// Scale the upper structure about deck level while keeping the chassis,
-// reflectors, tyres and towing gear fixed in physical units.
-function shell(
-	g: T.Group,
-	f: number,
-	e: number,
-	w: number,
-	height: number,
-	horse: boolean,
-) {
-	const base = 0.61,
-		crown = height - base;
-	const top = height - (horse ? 0.024 : 0.085);
-	const rake = horse ? 0.23 : 0.44;
-	const path = new T.Shape();
-	path.moveTo(f + 0.035, base);
-	path.lineTo(f + 0.035, base + crown * 0.26);
-	path.lineTo(f + rake * 0.68, top - crown * 0.174);
-	const split = top - crown * 0.174;
-	// Mould the horse trailer roof as a separate cap above the vents.
-	const roof = horse ? new T.Shape() : path;
-	if (horse) {
-		path.lineTo(e - 0.07, split);
-		roof.moveTo(f + rake * 0.68, split);
-	}
-	roof.quadraticCurveTo(f + rake, top, f + rake + 0.45, top);
-	roof.lineTo(e - 0.35, top);
-	roof.quadraticCurveTo(e - 0.07, top, e - 0.07, horse ? split : top - 0.24);
-	path.lineTo(e - 0.07, base);
-	function mould(section: T.Shape, finish: T.Material | string, depth: number) {
-		section.closePath();
-		const geo = new T.ExtrudeGeometry(section, {
-			depth,
-			bevelEnabled: true,
-			bevelSize: 0.024,
-			bevelThickness: 0.024,
-			bevelSegments: 4,
-		});
-		geo.rotateY(-Math.PI / 2);
-		mesh(g, geo, finish, depth / 2, 0, 0);
-	}
-	mould(path, horse ? "#d3d5d7" : enamel, w - 0.048);
-	if (horse) mould(roof, "#374c60", w - 0.032);
-	const length = e - f,
-		mid = (f + e) / 2;
-	const tint = horse ? "#304353" : "#2b5362";
-	const glassY = base + (horse ? 0.68 : 0.59) * crown;
-	const glassH = crown * (horse ? 0.17 : 0.263);
-	for (const side of [-1, 1]) {
-		const x = (w * side) / 2;
-		const face = group(g, x, 0, mid);
-		if (side < 0) face.rotation.y = Math.PI;
-		const at = (ratio: number) => side * length * ratio;
-		const lower = base + 0.23 * crown;
-		box(face, tint, 0.004, lower, 0, 0.012, 0.105, length - 0.21);
-		box(
-			face,
-			horse ? "#beac8f" : "#d78945",
-			0.004,
-			lower - 0.078,
-			0,
-			0.013,
-			0.018,
-			length - 0.21,
-		);
-		const front = at(-0.285),
-			doorWidth = length * 0.167;
-		if (horse || side > 0) {
-			const doorHeight = crown * 0.75;
-			box(
-				face,
-				black,
-				0.007,
-				base + doorHeight / 2 + 0.042,
-				front,
-				0.024,
-				doorHeight,
-				doorWidth,
-				0.012,
+// Folded steel sides around a plywood floor, with catches at the corners.
+function dropSides(t: Trailer, height: number) {
+	const { g, front, back, length, middle, width } = t;
+	const { zinc } = finishes;
+	const low = 0.625,
+		tall = height - low;
+	box(g, finishes.ply, 0, 0.64, middle, width - 0.04, 0.026, length - 0.11);
+	// One folded sheet with two pressed grooves, seen along its length.
+	const fold = (out: number): Spot[] => [
+		[out, height],
+		...[0.3, 0.62].flatMap((share): Spot[] => {
+			const y = height - share * tall;
+			return [
+				[out, y + 0.035],
+				[out - 0.012, y + 0.02],
+				[out - 0.012, y - 0.02],
+				[out, y - 0.035],
+			];
+		}),
+		[out, low],
+		[out - 0.026, low],
+		[out - 0.026, height],
+	];
+	const half = width / 2;
+	pair(g, zinc, extruded(fold(half), front + 0.075, back - 0.09, true));
+	const across = extruded(fold(0), -half + 0.05, half - 0.05, true);
+	mesh(g, across, zinc, 0, 0, front + 0.03).rotation.y = Math.PI / 2;
+	mesh(g, across, zinc, 0, 0, back - 0.05).rotation.y = -Math.PI / 2;
+	for (const s of corners) {
+		for (const z of [front + 0.05, back - 0.07]) {
+			slab(
+				g,
+				zinc,
+				s * (half - 0.022),
+				low + tall / 2 - 0.01,
+				z,
+				0.052,
+				tall + 0.02,
+				0.056,
+				0.008,
 			);
-			box(
-				face,
-				enamel,
-				0.017,
-				base + doorHeight / 2 + 0.042,
-				front,
-				0.022,
-				doorHeight - 0.029,
-				doorWidth - 0.033,
-				0.011,
-			);
-			box(
-				face,
-				black,
-				0.033,
-				base + 0.34 * crown,
-				front + doorWidth * 0.29,
-				0.011,
-				0.116,
-				0.077,
+			slab(
+				g,
+				finishes.plastic,
+				s * (half - 0.022),
+				height - 0.008,
+				z,
+				0.058,
+				0.016,
+				0.062,
 				0.005,
 			);
-			for (const y of [0.13, 0.43, 0.69])
-				box(
-					face,
-					silver,
-					0.03,
-					base + y * crown,
-					front - doorWidth * 0.5,
-					0.014,
-					0.09,
-					0.04,
-				);
-			if (!horse)
-				windowPanel(face, front, glassY, 0.62 * doorWidth, glassH, 0.013);
-		} else {
-			windowPanel(face, at(-0.2), glassY, length * 0.245, glassH);
-			for (let i = 0; i < 6; i++)
-				box(
-					face,
-					black,
-					0.006,
-					lower + 0.136 + i * 0.021,
-					at(-0.25),
-					0.018,
-					0.012,
-					0.351,
-				);
-		}
-		const span = length * (horse ? 0.425 : 0.259);
-		const back = at(horse ? 0.107 : 0.194);
-		windowPanel(face, back, glassY, span, glassH);
-		if (horse) {
-			for (let i = -3; i <= 3; i++)
-				box(
-					face,
-					silver,
-					0.037,
-					glassY,
-					back + span * i * 0.127,
-					0.018,
-					glassH,
-					0.016,
-				);
-			box(
-				face,
-				black,
-				0.013,
-				base + 0.795 * crown,
-				at(0.027),
-				0.021,
-				0.067,
-				length * 0.806,
-			);
-			// Aluminium uprights stop clear of the horizontal reflective tape.
-			for (const station of [-0.146, 0.356]) {
-				const bottom = lower + 0.062;
-				box(
-					face,
-					silver,
-					0.007,
-					(bottom + split) / 2,
-					at(station),
-					0.02,
-					split - bottom,
-					0.037,
-				);
-			}
-		} else {
-			box(face, silver, 0.026, glassY, back, 0.018, glassH, 0.027);
-			box(
-				face,
-				"#9ea0a0",
-				0.008,
-				lower - 0.153,
-				at(0.311),
-				0.022,
-				0.228,
-				0.445,
-				0.012,
+			// Over-centre catch
+			slab(
+				g,
+				finishes.satin,
+				s * (half + 0.012),
+				height - 0.12,
+				z,
+				0.014,
+				0.1,
+				0.03,
+				0.004,
 			);
 			box(
-				face,
-				enamel,
-				0.021,
-				lower - 0.153,
-				at(0.311),
-				0.013,
-				0.203,
-				0.432,
-				0.006,
-			);
-			box(face, black, 0.03, lower - 0.094, at(0.311), 0.014, 0.027, 0.063);
-		}
-	}
-	const rear = group(g, 0, base, e - 0.047);
-	if (horse) {
-		const high = crown * 0.611;
-		box(
-			rear,
-			black,
-			0,
-			high + 0.155 * crown,
-			0,
-			w - 0.21,
-			crown * 0.303,
-			0.039,
-		);
-		for (let i = 1; i <= 5; i++)
-			box(
-				rear,
-				"#455863",
-				0,
-				high + i * 0.048 * crown,
-				0.023,
-				w - 0.19,
-				0.041,
+				g,
+				finishes.plastic,
+				s * (half + 0.008),
+				height - 0.07,
+				z,
 				0.018,
+				0.03,
+				0.044,
 			);
-		box(rear, tint, 0, high / 2, 0, w - 0.154, high, 0.031);
-		for (let j = 1; j <= 8; j++)
-			box(rear, silver, 0, (high * j) / 9, 0.017, w - 0.26, 0.016, 0.012);
-		for (const side of [-1, 1]) {
-			const x = side * (w / 2 - 0.117);
-			box(rear, silver, x, high / 2, 0.016, 0.07, high, 0.023);
-			box(rear, black, x, high - 0.12, 0.03, 0.095, 0.154, 0.019);
-			cylinder(
-				rear,
-				silver,
-				side * 0.457,
-				0.017,
-				0.023,
-				0.023,
-				0.254,
-			).rotation.z = Math.PI / 2;
-			box(rear, silver, side * 0.46, high / 2, 0.017, 0.042, high, 0.012);
 		}
-	} else {
-		const rearWindow = group(rear, 0, 0, -0.002);
-		rearWindow.rotation.y = -Math.PI / 2;
-		windowPanel(rearWindow, 0, glassY - base, w * 0.599, glassH);
-		box(rear, tint, 0, 0.283 * crown, 0, w - 0.088, 0.104, 0.018);
-		box(rear, silver, 0, 0.292 * crown, 0.014, w * 0.243, 0.029, 0.012);
-		box(g, black, 0, top + 0.033, mid + 0.12, 0.544, 0.041, 0.533, 0.014);
-		box(g, enamel, 0, height - 0.02, mid + 0.12, 0.568, 0.04, 0.554, 0.018);
-		// Panoramic window follows the slope of the caravan nose.
-		const forward = group(
-			g,
-			0,
-			glassY,
-			noseDepth(f, height, false, glassY) - 0.024,
-		);
-		forward.rotation.x = Math.atan2(0.68 * rake - 0.035, 0.566 * crown - 0.085);
-		box(forward, black, 0, 0, 0, w * 0.71, glassH, 0.041, 0.02);
-		box(
-			forward,
-			glazing,
-			0,
-			0,
-			-0.019,
-			w * 0.71 - 0.043,
-			glassH - 0.041,
-			0.029,
-			0.013,
-		);
+		for (const share of [0.2, 0.5, 0.8]) {
+			const z = mix(front, back, share);
+			slab(g, zinc, s * (half + 0.006), low + 0.01, z, 0.014, 0.1, 0.07, 0.003);
+			lashing(g, s * (half - 0.004), 0.545, z);
+		}
+		marker(t, s * (half - 0.1), 0.69, front - 0.004);
 	}
 }
 
-function windowPanel(
-	face: T.Group,
-	z: number,
+// A tarpaulin on bows. The vinyl sags between them and is laced to the sides.
+function tarpaulin(t: Trailer, rail: number) {
+	const { g, front, back, width, height } = t;
+	const from = front + 0.03,
+		to = back - 0.055,
+		length = to - from;
+	const half = width / 2 + 0.008,
+		low = rail - 0.11,
+		eaves = height - 0.13;
+	const bows = 4;
+	const slice = (share: number) => {
+		const sag = Math.sin(share * bows * Math.PI) ** 2;
+		const z = from + share * length;
+		const ripple = 0.004 * Math.sin(share * 71);
+		return [
+			vec(half, low, z),
+			vec(half - 0.012 * sag - ripple, mix(low, eaves, 0.33), z),
+			vec(half - 0.016 * sag + ripple, mix(low, eaves, 0.7), z),
+			vec(half - 0.006 * sag, eaves - 0.03, z),
+			vec(half - 0.05, eaves + 0.022 - 0.01 * sag, z),
+			vec(half * 0.5, mix(eaves, height, 0.62) - 0.022 * sag, z),
+			vec(0, height - 0.018 * sag, z),
+		];
+	};
+	pair(g, finishes.canvas, grid(spread(0, 1, 26).map(slice)));
+	const gable = new T.Shape(
+		[
+			[-half, low],
+			[half, low],
+			[half, eaves - 0.03],
+			[half - 0.05, eaves + 0.022],
+			[0, height],
+			[-half + 0.05, eaves + 0.022],
+			[-half, eaves - 0.03],
+		].map(([x, y]) => new T.Vector2(x, y)),
+	);
+	const end = new T.ShapeGeometry(gable);
+	mesh(g, end, finishes.canvas, 0, 0, to);
+	mesh(g, end, finishes.canvas, 0, 0, from).rotation.y = Math.PI;
+	const middle = (from + to) / 2;
+	for (const s of corners) {
+		// Welded hem, window seam and buckled rear corner.
+		box(g, finishes.seam, s * half, low + 0.03, middle, 0.012, 0.06, length);
+		for (const i of spread(0, 1, bows))
+			box(
+				g,
+				finishes.seam,
+				s * half,
+				(low + eaves) / 2,
+				from + i * length,
+				0.012,
+				eaves - low,
+				0.04,
+			);
+		box(
+			g,
+			finishes.seam,
+			s * (half - 0.12),
+			(low + eaves) / 2,
+			to + 0.003,
+			0.05,
+			eaves - low,
+			0.008,
+		);
+		const n = 9;
+		for (let i = 0; i < n; i++) {
+			const z = from + ((i + 0.5) * length) / n;
+			const eyelet = vec(s * (half + 0.008), low + 0.03, z);
+			mesh(
+				g,
+				new T.CircleGeometry(0.016, 8),
+				finishes.satin,
+				eyelet.x,
+				eyelet.y,
+				z,
+			).rotation.y = (s * Math.PI) / 2;
+			for (const lean of [-1, 1])
+				rod(
+					g,
+					finishes.rubber,
+					eyelet,
+					vec(eyelet.x, 0.735, z + (lean * length) / n / 2),
+					0.005,
+					4,
+				);
+			box(g, finishes.zinc, s * (half + 0.002), 0.733, z, 0.016, 0.016, 0.05);
+		}
+		marker(t, s * (half - 0.1), height - 0.24, from - 0.012);
+		marker(t, s * (half - 0.05), height - 0.24, to + 0.012, true);
+	}
+}
+
+const smoothLine = (points: Spot[], n: number): Spot[] =>
+	new T.SplineCurve(points.map(([z, y]) => new T.Vector2(z, y)))
+		.getSpacedPoints(n)
+		.map((p) => [p.x, p.y]);
+
+// An acrylic window standing proud of the wall, on the side given by `s`.
+function sideWindow(
+	g: T.Object3D,
+	s: number,
+	x: number,
 	y: number,
-	width: number,
-	h: number,
-	x = 0,
+	z: number,
+	long: number,
+	high: number,
 ) {
-	box(face, black, x + 0.011, y, z, 0.027, h, width, 0.013);
-	box(face, glazing, x + 0.024, y, z, 0.016, h - 0.038, width - 0.042, 0.008);
-	box(face, "#577483", x + 0.032, y + 0.29 * h, z, 0.003, 0.026, width - 0.058);
-	box(face, silver, x + 0.019, y + h * 0.5, z, 0.026, 0.016, width + 0.015);
+	slab(g, finishes.plastic, s * x, y, z, 0.02, high, long, 0.008);
+	slab(
+		g,
+		finishes.acrylic,
+		s * (x + 0.009),
+		y,
+		z,
+		0.022,
+		high - 0.045,
+		long - 0.045,
+		0.01,
+	);
+}
+
+function caravan(t: Trailer) {
+	const { g, front, back, length, middle, width, height } = t;
+	const top = height - 0.075,
+		tall = top - floor;
+	const at = (share: number) => floor + share * tall;
+	const half = width / 2;
+	const profile = smoothLine(
+		[
+			[front + 0.06, floor],
+			[front + 0.035, at(0.2)],
+			[front + 0.06, at(0.37)],
+			[front + 0.25, at(0.7)],
+			[front + 0.44, at(0.9)],
+			[front + 0.74, at(0.985)],
+			[front + 1.15, top],
+			[middle + 0.3, top],
+			[back - 0.6, at(0.995)],
+			[back - 0.27, at(0.965)],
+			[back - 0.13, at(0.87)],
+			[back - 0.09, at(0.7)],
+			[back - 0.075, floor],
+		],
+		44,
+	);
+	mesh(g, moulded(profile, width, 0.055), finishes.gelcoat, 0, 0, 0);
+	slab(
+		g,
+		finishes.aluminium,
+		0,
+		floor + 0.02,
+		middle,
+		width + 0.006,
+		0.05,
+		length - 0.2,
+		0.01,
+	);
+	for (const s of corners) {
+		const x = half;
+		// Two-tone graphics, then windows on both sides of the kitchen.
+		box(g, finishes.navy, s * x, at(0.26), middle, 0.006, 0.1, length - 0.24);
+		box(
+			g,
+			finishes.yellow,
+			s * x,
+			at(0.225),
+			middle,
+			0.006,
+			0.014,
+			length - 0.24,
+		);
+		slab(
+			g,
+			finishes.aluminium,
+			s * x,
+			top - 0.09,
+			middle + 0.25,
+			0.02,
+			0.022,
+			length - 1.3,
+			0.005,
+		);
+		sideWindow(
+			g,
+			s,
+			x,
+			at(0.6),
+			middle + 0.86 * (length / 3.9),
+			length * 0.25,
+			tall * 0.27,
+		);
+		if (s > 0) {
+			const z = middle - 0.55,
+				wide = 0.62,
+				door = tall * 0.8;
+			slab(
+				g,
+				finishes.plastic,
+				x,
+				floor + 0.05 + door / 2,
+				z,
+				0.012,
+				door,
+				wide,
+				0.005,
+			);
+			slab(
+				g,
+				finishes.gelcoat,
+				x + 0.004,
+				floor + 0.05 + door / 2,
+				z,
+				0.018,
+				door - 0.02,
+				wide - 0.02,
+				0.006,
+			);
+			sideWindow(g, s, x + 0.008, at(0.6), z, wide * 0.6, tall * 0.25);
+			slab(
+				g,
+				finishes.plastic,
+				x + 0.018,
+				at(0.36),
+				z + wide * 0.36,
+				0.014,
+				0.1,
+				0.05,
+				0.004,
+			);
+		} else {
+			sideWindow(g, s, x, at(0.6), middle - 0.5, length * 0.23, tall * 0.27);
+			for (let i = 0; i < 5; i++)
+				box(
+					g,
+					finishes.plastic,
+					s * (x + 0.004),
+					at(0.37) + i * 0.024,
+					middle - 0.55,
+					0.01,
+					0.012,
+					0.34,
+				);
+		}
+		slab(
+			g,
+			finishes.plastic,
+			s * x,
+			at(0.115),
+			back - 0.62,
+			0.01,
+			tall * 0.13 + 0.012,
+			0.512,
+			0.004,
+		);
+		slab(
+			g,
+			finishes.gelcoat,
+			s * (x + 0.002),
+			at(0.115),
+			back - 0.62,
+			0.012,
+			tall * 0.13,
+			0.5,
+			0.004,
+		);
+		marker(t, s * (half - 0.09), 0.7, front + 0.03);
+		marker(t, s * (half - 0.12), at(0.955), front + 0.56);
+		marker(t, s * (half - 0.1), at(0.8), back - 0.09, true);
+		cylinder(
+			g,
+			finishes.zinc,
+			s * (half - 0.13),
+			0.42,
+			back - 0.2,
+			0.014,
+			0.3,
+			6,
+		);
+	}
+	frontWindow(g, profile, at(0.45), at(0.72), width * 0.72);
+	// Gas locker below it
+	slab(
+		g,
+		finishes.plastic,
+		0,
+		at(0.2),
+		front + 0.034,
+		width * 0.62,
+		tall * 0.2,
+		0.012,
+		0.004,
+	);
+	slab(
+		g,
+		finishes.gelcoat,
+		0,
+		at(0.2),
+		front + 0.029,
+		width * 0.62 - 0.02,
+		tall * 0.2 - 0.02,
+		0.014,
+		0.004,
+	);
+	const rear = back - 0.08;
+	slab(
+		g,
+		finishes.plastic,
+		0,
+		at(0.6),
+		rear - 0.008,
+		width * 0.6,
+		tall * 0.27,
+		0.02,
+		0.008,
+	);
+	slab(
+		g,
+		finishes.acrylic,
+		0,
+		at(0.6),
+		rear + 0.001,
+		width * 0.6 - 0.05,
+		tall * 0.27 - 0.05,
+		0.022,
+		0.009,
+	);
+	box(g, finishes.navy, 0, at(0.26), rear + 0.002, width - 0.13, 0.1, 0.006);
+	slab(
+		g,
+		finishes.satin,
+		0,
+		at(0.335),
+		rear + 0.02,
+		width * 0.34,
+		0.022,
+		0.024,
+		0.006,
+	);
+	// Skylight
+	slab(
+		g,
+		finishes.plastic,
+		0,
+		top + 0.012,
+		middle + 0.12,
+		0.6,
+		0.04,
+		0.6,
+		0.012,
+	);
+	slab(
+		g,
+		finishes.gelcoat,
+		0,
+		height - 0.0225,
+		middle + 0.12,
+		0.56,
+		0.045,
+		0.56,
+		0.018,
+	);
+}
+// A window that follows the slope of the nose.
+function frontWindow(
+	g: T.Object3D,
+	profile: Spot[],
+	from: number,
+	to: number,
+	wide: number,
+) {
+	const [low, high] = [profileAt(profile, from), profileAt(profile, to)];
+	const tall = Math.hypot(to - from, high - low);
+	const nose = group(g, 0, (from + to) / 2, (low + high) / 2 - 0.004);
+	nose.rotation.x = Math.atan2(high - low, to - from);
+	slab(nose, finishes.plastic, 0, 0, 0, wide, tall + 0.04, 0.02, 0.008);
+	slab(
+		nose,
+		finishes.acrylic,
+		0,
+		0,
+		-0.01,
+		wide - 0.05,
+		tall - 0.01,
+		0.022,
+		0.009,
+	);
+}
+// Where a front wall passes a height.
+function profileAt(profile: Spot[], y: number) {
+	const i = Math.max(
+		1,
+		profile.findIndex((p) => p[1] >= y),
+	);
+	const [a, b] = [profile[i - 1], profile[i]];
+	return mix(a[0], b[0], (y - a[1]) / (b[1] - a[1] || 1));
+}
+
+// Two horses travel behind a rounded nose. The ramp folds up at the back.
+function horse(t: Trailer) {
+	const { g, front, back, length, middle, width, height } = t;
+	const tall = height - floor;
+	const at = (share: number) => floor + share * tall;
+	const half = width / 2,
+		eaves = at(0.8);
+	const nose: Spot[] = [
+		[front + 0.05, floor],
+		[front + 0.035, at(0.25)],
+		[front + 0.06, at(0.5)],
+		[front + 0.17, eaves],
+	];
+	const wall = smoothLine(nose, 12);
+	mesh(
+		g,
+		moulded([...wall, [back - 0.08, eaves], [back - 0.08, floor]], width, 0.05),
+		finishes.silver,
+		0,
+		0,
+		0,
+	);
+	const roof = smoothLine(
+		[
+			[front + 0.165, eaves],
+			[front + 0.26, at(0.91)],
+			[front + 0.52, at(0.985)],
+			[front + 0.95, height - 0.004],
+			[middle + 0.5, height - 0.004],
+			[back - 0.4, at(0.992)],
+			[back - 0.12, at(0.95)],
+			[back - 0.075, eaves],
+		],
+		30,
+	);
+	mesh(g, moulded(roof, width + 0.012, 0.11), finishes.charcoal, 0, 0, 0);
+	// The nose is a dark moulding too, up to the first post.
+	const shield = wall.map(([z, y]): Spot => [z - 0.006, y]);
+	mesh(
+		g,
+		moulded(
+			[...shield, [front + 0.42, eaves], [front + 0.42, floor]],
+			width + 0.01,
+			0.055,
+		),
+		finishes.charcoal,
+		0,
+		0,
+		0,
+	);
+	frontWindow(g, shield, at(0.5), at(0.68), width * 0.62);
+	slab(
+		g,
+		finishes.satin,
+		0,
+		at(0.3),
+		front + 0.024,
+		width * 0.5,
+		0.03,
+		0.016,
+		0.005,
+	);
+	for (const s of corners) {
+		// Planked aluminium between two posts
+		for (let i = 1; i < 8; i++)
+			box(
+				g,
+				finishes.iron,
+				s * half,
+				at(0.09 * i),
+				middle + 0.2,
+				0.004,
+				0.006,
+				length - 0.74,
+			);
+		for (const z of [middle - 0.32, back - 0.1])
+			slab(
+				g,
+				finishes.aluminium,
+				s * (half - 0.004),
+				at(0.4),
+				z,
+				0.022,
+				0.8 * tall,
+				0.05,
+				0.005,
+			);
+		slab(
+			g,
+			finishes.aluminium,
+			s * (half + 0.002),
+			eaves,
+			middle + 0.2,
+			0.022,
+			0.05,
+			length - 0.62,
+			0.006,
+		);
+		sideWindow(g, s, half, at(0.655), middle + 0.32, 0.72, tall * 0.17);
+		for (const z of [-0.18, 0, 0.18])
+			box(
+				g,
+				finishes.satin,
+				s * (half + 0.022),
+				at(0.655),
+				middle + 0.32 + z,
+				0.006,
+				tall * 0.16,
+				0.012,
+			);
+		// Groom's door
+		const z = front + 0.86;
+		slab(
+			g,
+			finishes.rubber,
+			s * half,
+			at(0.36),
+			z,
+			0.012,
+			tall * 0.68,
+			0.6,
+			0.004,
+		);
+		slab(
+			g,
+			finishes.silver,
+			s * (half + 0.003),
+			at(0.36),
+			z,
+			0.018,
+			tall * 0.68 - 0.02,
+			0.58,
+			0.005,
+		);
+		slab(
+			g,
+			finishes.plastic,
+			s * (half + 0.014),
+			at(0.34),
+			z + 0.23,
+			0.016,
+			0.1,
+			0.06,
+			0.004,
+		);
+		for (const y of [0.12, 0.6])
+			slab(
+				g,
+				finishes.satin,
+				s * (half + 0.01),
+				at(y),
+				z - 0.28,
+				0.016,
+				0.08,
+				0.05,
+				0.004,
+			);
+		marker(t, s * (half - 0.09), 0.7, front + 0.028);
+		marker(t, s * (half - 0.14), at(0.83), front + 0.17);
+		marker(t, s * (half - 0.08), at(0.86), back - 0.085, true);
+	}
+	const ramp = tall * 0.58;
+	const rear = group(g, 0, 0, back - 0.075);
+	slab(
+		rear,
+		finishes.silver,
+		0,
+		floor + ramp / 2 + 0.02,
+		0.006,
+		width - 0.09,
+		ramp,
+		0.03,
+		0.006,
+	);
+	for (const s of corners) {
+		slab(
+			rear,
+			finishes.aluminium,
+			s * (half - 0.07),
+			floor + ramp / 2 + 0.02,
+			0.018,
+			0.05,
+			ramp,
+			0.024,
+			0.005,
+		);
+		slab(
+			rear,
+			finishes.plastic,
+			s * (half - 0.05),
+			floor + ramp - 0.05,
+			0.026,
+			0.07,
+			0.13,
+			0.024,
+			0.008,
+		);
+		cylinder(
+			rear,
+			finishes.satin,
+			s * 0.46,
+			floor + 0.03,
+			0.026,
+			0.018,
+			0.2,
+			8,
+		).rotation.z = Math.PI / 2;
+	}
+	slab(
+		rear,
+		finishes.aluminium,
+		0,
+		floor + ramp,
+		0.018,
+		width - 0.1,
+		0.05,
+		0.026,
+		0.006,
+	);
+	// Rolled weather curtain over the open top half
+	box(
+		rear,
+		finishes.dark,
+		0,
+		(floor + ramp + eaves) / 2 + 0.03,
+		0,
+		width - 0.13,
+		eaves - floor - ramp - 0.03,
+		0.012,
+	);
+	cylinder(
+		rear,
+		finishes.seam,
+		0,
+		eaves - 0.03,
+		0.02,
+		0.045,
+		width - 0.16,
+		10,
+	).rotation.z = Math.PI / 2;
+}
+
+// A cradle for a motor boat: keel rollers, side supports and a winch post.
+function boatCradle(t: Trailer) {
+	const { g, front, back, deck } = t;
+	const { zinc, rubber } = finishes;
+	slab(
+		g,
+		zinc,
+		0,
+		deck - 0.05,
+		(front - 0.5 + back) / 2,
+		0.1,
+		0.1,
+		back - front + 0.4,
+		0.012,
+	);
+	const bow = front - 0.12,
+		stern = back - 0.62;
+	const { keel, edge } = boat(g, bow, stern, back - 0.04, t.height);
+	for (const z of spread(bow + 1.05, stern - 0.12, 3)) {
+		cylinder(g, rubber, 0, keel(z) - 0.045, z, 0.045, 0.16, 12).rotation.z =
+			Math.PI / 2;
+		slab(
+			g,
+			zinc,
+			0,
+			(deck + keel(z)) / 2 - 0.045,
+			z,
+			0.2,
+			keel(z) - deck - 0.02,
+			0.05,
+			0.004,
+		);
+	}
+	for (const s of corners) {
+		for (const z of [-0.45, stern - 0.35]) {
+			const [x, y] = [s * 0.46, keel(z) + 0.15];
+			rod(g, zinc, vec(x, deck - 0.04, z), vec(x, y - 0.06, z), 0.02, 8);
+			slab(g, rubber, x, y - 0.035, z, 0.1, 0.05, 0.42, 0.018).rotation.z =
+				s * 0.36;
+		}
+		marker(t, s * (t.width / 2 - 0.1), 0.66, front + 0.06);
+		slab(
+			g,
+			zinc,
+			s * (t.width / 2 - 0.2),
+			0.62,
+			front + 0.09,
+			0.4,
+			0.04,
+			0.04,
+			0.006,
+		);
+		// Straps hold the stern down on the frame.
+		strap(g, [
+			vec(
+				s * (edge(stern - 0.25).x + 0.012),
+				edge(stern - 0.25).y,
+				stern - 0.25,
+			),
+			vec(s * (t.width / 2 - 0.23), deck - 0.02, stern - 0.25),
+		]);
+	}
+	// Winch post with its bow stop
+	const post = bow + 0.02;
+	rod(
+		g,
+		zinc,
+		vec(0, deck - 0.02, post - 0.16),
+		vec(0, 1.02, post - 0.05),
+		0.035,
+		8,
+	);
+	cylinder(g, rubber, 0, 1.0, post + 0.0, 0.04, 0.14, 10).rotation.z =
+		Math.PI / 2;
+	slab(g, finishes.satin, 0, 0.86, post - 0.13, 0.11, 0.1, 0.12, 0.014);
+	rod(
+		g,
+		finishes.satin,
+		vec(0.06, 0.86, post - 0.13),
+		vec(0.13, 0.94, post - 0.16),
+		0.009,
+		6,
+	);
+}
+
+// Tread plate deck, low sides and two ramps that stand up for the drive.
+function lowDeck(t: Trailer, half: number) {
+	const { g, front, back, middle, length, deck } = t;
+	slab(
+		g,
+		finishes.plate,
+		0,
+		deck + 0.004,
+		middle - 0.02,
+		2 * half,
+		0.03,
+		length - 0.1,
+		0.006,
+	);
+	for (const s of corners) {
+		slab(
+			g,
+			finishes.zinc,
+			s * (half + 0.012),
+			deck,
+			middle - 0.02,
+			0.05,
+			0.11,
+			length - 0.08,
+			0.01,
+		);
+		for (const z of [front + 0.3, middle - 0.72, middle + 0.75, back - 0.3])
+			lashing(g, s * (half + 0.042), deck + 0.01, z);
+	}
+}
+function rampFrame(t: Trailer, x: number, wide: number, high: number) {
+	const { g, back, deck } = t;
+	const ramp = group(g, x, deck + 0.03, back - 0.1);
+	ramp.rotation.x = -0.04;
+	const { zinc } = finishes;
+	for (const s of corners)
+		slab(ramp, zinc, (s * wide) / 2, high / 2, 0, 0.032, high, 0.05, 0.006);
+	const rungs = Math.round(high / 0.15);
+	for (let i = 0; i <= rungs; i++)
+		slab(
+			ramp,
+			zinc,
+			0,
+			0.03 + (i * (high - 0.06)) / rungs,
+			0,
+			wide,
+			0.026,
+			0.034,
+			0.005,
+		);
+	rod(
+		ramp,
+		finishes.red,
+		vec(-wide / 2, high * 0.55, 0.035),
+		vec(wide / 2, high * 0.55, 0.035),
+		0.01,
+		6,
+	);
+}
+
+function flatbed(t: Trailer) {
+	const { g, front, deck, height, d } = t;
+	const half = d.width / 2 - 0.235;
+	lowDeck(t, half);
+	// Mesh headboard with a tray for the bucket
+	const { zinc } = finishes;
+	for (const y of [deck + 0.04, deck + 0.3, deck + 0.56])
+		slab(g, zinc, 0, y, front + 0.04, 2 * half, 0.035, 0.035, 0.006);
+	for (const x of spread(-half + 0.02, half - 0.02, 8))
+		box(g, zinc, x, deck + 0.3, front + 0.04, 0.014, 0.5, 0.014);
+	for (const s of corners) {
+		slab(
+			g,
+			zinc,
+			s * (half - 0.02),
+			deck + 0.3,
+			front + 0.04,
+			0.05,
+			0.6,
+			0.05,
+			0.008,
+		);
+		rampFrame(t, s * 0.43, 0.34, 0.86);
+		marker(t, s * (half + 0.03), 0.66, front + 0.02);
+	}
+	excavator(g, deck + 0.02, height, 0.32);
+}
+
+function transporter(t: Trailer) {
+	const { g, front, back, deck, d, middle, length } = t;
+	const { zinc, plate } = finishes;
+	const inner = d.width / 2 - 0.205;
+	const wide = 0.42;
+	for (const s of corners) {
+		const x = s * (inner - wide / 2);
+		slab(
+			g,
+			plate,
+			x,
+			deck - 0.004,
+			middle - 0.02,
+			wide,
+			0.03,
+			length - 0.1,
+			0.006,
+		);
+		for (const edge of [-1, 1])
+			slab(
+				g,
+				zinc,
+				x + (edge * wide) / 2,
+				deck - 0.01,
+				middle - 0.02,
+				0.026,
+				0.07,
+				length - 0.08,
+				0.006,
+			);
+		for (const z of [front + 0.3, back - 0.45])
+			lashing(g, s * (inner + 0.018), deck - 0.01, z);
+		// Ramps slide into the frame below the deck.
+		slab(g, zinc, s * 0.42, deck - 0.085, back - 0.18, 0.3, 0.035, 0.22, 0.006);
+		marker(t, s * (inner - 0.05), 0.64, front + 0.01);
+	}
+	for (const z of spread(front + 0.2, back - 0.3, 5))
+		slab(g, zinc, 0, deck - 0.035, z, 2 * inner, 0.05, 0.06, 0.006);
+	// Winch at the front
+	slab(g, zinc, 0, deck + 0.13, front + 0.08, 0.1, 0.3, 0.08, 0.008);
+	cylinder(
+		g,
+		finishes.satin,
+		0,
+		deck + 0.24,
+		front + 0.12,
+		0.05,
+		0.16,
+		10,
+	).rotation.z = Math.PI / 2;
+	loadedCar(t);
 }

@@ -1,4 +1,5 @@
 import type { DriveLog } from "./drive.ts";
+import { t } from "./language.ts";
 import {
 	blocked,
 	drawbar,
@@ -9,7 +10,7 @@ import {
 import {
 	axle,
 	body,
-	carWidth,
+	carOutline,
 	clamp,
 	type Dimensions,
 	outline,
@@ -25,13 +26,11 @@ export interface Actor extends Pose {
 	kind: "car" | "cyclist" | "pedestrian";
 	travel: number;
 	speed: number;
+	y?: number;
 }
 
 export function actorFootprint(actor: Actor) {
-	if (actor.kind === "car") {
-		const b = body(standard);
-		return outline(actor, carWidth, b.carFront, b.carBack);
-	}
+	if (actor.kind === "car") return carOutline(actor, standard);
 	return actor.kind === "cyclist"
 		? outline(actor, 0.7, 0.97, 0.97)
 		: outline(actor, 0.6, 0.365, 0.365);
@@ -134,7 +133,7 @@ export function contactWithUser(actors: Actor[], p: Rig, d: Dimensions) {
 		const foot = actorFootprint(actor);
 		const trailer = axle(p, d);
 		if (
-			overlaps(foot, outline(p, carWidth, b.carFront, b.carBack)) ||
+			overlaps(foot, carOutline(p, d)) ||
 			overlaps(foot, mirrors(p, d)) ||
 			overlaps(foot, outline(trailer, d.width, b.boxFront, b.boxBack)) ||
 			drawbar(trailer, d).some((part) =>
@@ -214,13 +213,13 @@ export class Encounter {
 		) {
 			const side =
 				!log.left && !log.right
-					? "left (B) and right (X)"
+					? "left {with lookLeft} and right {with lookRight}"
 					: log.left
-						? "right (X)"
-						: "left (B)";
+						? "right {with lookRight}"
+						: "left {with lookLeft}";
 			this.advice =
 				speed === 0
-					? `Stay stopped and look ${side} again. Check the road is clear before moving.`
+					? t`Stay stopped and look ${t(side)} again. Check the road is clear before moving.`
 					: "Stop again to check both directions after the crossing.";
 		}
 		// Beyond the give-way line the other users continue down the road.

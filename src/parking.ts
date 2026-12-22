@@ -1,4 +1,4 @@
-import { type Course, straightCones } from "./course.ts";
+import type { Course } from "./course.ts";
 import type { Dimensions, Point, Pose, Rig } from "./rig.ts";
 import {
 	angle,
@@ -6,7 +6,8 @@ import {
 	axleOffset,
 	ball,
 	body,
-	carWidth,
+	carOf,
+	carOutline,
 	clamp,
 	offset,
 	outline,
@@ -77,9 +78,11 @@ export function overlaps(a: Point[], b: Point[]) {
 // The two towing mirrors and the body between them form one narrow cross
 // section. The clip-on glass in view-setup.ts extends the footprint of
 // the original housings sideways. Kerbs pass underneath both sets.
+export const mirrorExtension = 0.3145;
 export function mirrors(p: Pose, d: Dimensions) {
-	const housing = -d.wheelbase + 0.265 + 0.332;
-	const halfWidth = d.extendedMirrors ? 1.48 : 1.1655;
+	const { reach, z } = carOf(d).mirror;
+	const housing = z - 0.113 - d.wheelbase;
+	const halfWidth = reach + (d.extendedMirrors ? mirrorExtension : 0);
 	return outline(p, 2 * halfWidth, -housing + 0.075, housing + 0.0935);
 }
 
@@ -147,10 +150,11 @@ export function drawbar(trailer: Pose, d: Dimensions) {
 
 // Actual geometric contact between the coupled tow car and the trailer's
 // A-frame beams, damper/jockey assembly or box body.
+export const jackknifed = "Trailer jack-knifed"; // as the driver reads it
 export function hitchContact(p: Rig, d: Dimensions) {
 	if (Math.abs(angle(p.trailer - p.yaw)) > 110 * rad) return true;
 	const size = body(d);
-	const car = outline(p, carWidth, size.carFront, size.carBack);
+	const car = carOutline(p, d);
 	const trailer = axle(p, d);
 	const box = outline(trailer, d.width, size.boxFront, size.boxBack);
 	if (overlaps(car, box)) return true;
@@ -161,7 +165,7 @@ export function hitchContact(p: Rig, d: Dimensions) {
 
 export function detachedContact(p: Pose, d: Dimensions, trailer: Pose) {
 	const size = body(d);
-	const car = outline(p, carWidth, size.carFront, size.carBack);
+	const car = carOutline(p, d);
 	const tow = ball(p, d);
 	const box = outline(trailer, d.width, size.boxFront, size.boxBack);
 	if (
@@ -184,9 +188,18 @@ export function detachedContact(p: Pose, d: Dimensions, trailer: Pose) {
 	return "";
 }
 
+// The four cones of the straight exercise stand around its target.
+export const straightMarkerHalfLength = 1.1;
+export function straightCones(end: Point): Point[] {
+	return [1.32, 4.91].flatMap((x) => [
+		{ x, z: end.z - straightMarkerHalfLength },
+		{ x, z: end.z + straightMarkerHalfLength },
+	]);
+}
+
 export function coneContact(p: Rig, d: Dimensions, end: Point) {
 	const size = body(d);
-	const car = outline(p, carWidth, size.carFront, size.carBack);
+	const car = carOutline(p, d);
 	const trailer = axle(p, d);
 	const box = outline(trailer, d.width, size.boxFront, size.boxBack);
 	const frame = drawbar(trailer, d).map(({ pose, width, front, back }) =>
@@ -205,6 +218,7 @@ export function coneContact(p: Rig, d: Dimensions, end: Point) {
 }
 
 const parked = body(standard);
+const parkedWidth = carOf(standard).width;
 
 export function blocked(
 	p: Rig,
@@ -214,7 +228,7 @@ export function blocked(
 ): string {
 	if (cars.length === 0) return "";
 	const size = body(d);
-	const car = outline(p, carWidth, size.carFront, size.carBack);
+	const car = carOutline(p, d);
 	const wings = mirrors(p, d);
 	const trailer = axle(p, d);
 	const box = outline(trailer, d.width, size.boxFront, size.boxBack);
@@ -226,7 +240,7 @@ export function blocked(
 	];
 	const frame = attached ? drawbar(trailer, d) : null;
 	for (const other of cars) {
-		const obstacle = outline(other, carWidth, parked.carFront, parked.carBack);
+		const obstacle = carOutline(other, standard);
 		const parkedWings = mirrors(other, standard);
 		const parkedTow = ball(other, standard);
 		// The balls can strike either body or each other but pass under mirrors.
@@ -235,8 +249,10 @@ export function blocked(
 			overlaps(wings, obstacle) ||
 			overlaps(car, parkedWings) ||
 			overlaps(wings, parkedWings) ||
-			ballGap(parkedTow, p, carWidth, size.carFront, size.carBack) <= 1e-10 ||
-			ballGap(tow, other, carWidth, parked.carFront, parked.carBack) <= 1e-10 ||
+			ballGap(parkedTow, p, carOf(d).width, size.carFront, size.carBack) <=
+				1e-10 ||
+			ballGap(tow, other, parkedWidth, parked.carFront, parked.carBack) <=
+				1e-10 ||
 			Math.hypot(tow.x - parkedTow.x, tow.z - parkedTow.z) <=
 				2 * ballRadius + 1e-10
 		)

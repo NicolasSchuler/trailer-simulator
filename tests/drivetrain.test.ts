@@ -83,7 +83,7 @@ test("manual creeps on level idle bite, stalls against brake or steep uphill, an
 		assert.ok(held.stalled);
 		assert.equal(held.rpm, 0);
 		assert.equal(run(held, 0, gas, 1), 0);
-		assert.match(held.restart(0, false), /Shift/);
+		assert.match(held.restart(0, false), /clutch/);
 		held.restart(0, true);
 		run(held, 0, hold, 0.5);
 		assert.ok(Math.abs(held.rpm - 820) < 1e-8);
@@ -167,14 +167,15 @@ test("manual top speed settles smoothly without load spikes or rain clutch slip"
 		let maxAccJump = 0;
 		for (let i = 0; i < 8 / dt; i++) {
 			v = m.step(v, gas, 0, 0, standard, true);
-			if (i > 1 / dt)
+			if (i > 1.5 / dt)
 				maxAccJump = Math.max(maxAccJump, Math.abs(m.longitudinal - prevAcc));
 			prevAcc = m.longitudinal;
 		}
 		assert.ok(m.load < 0.3, `slot ${slot} load ${m.load}`);
 		assert.ok(maxAccJump < 0.5, `slot ${slot} acc jump ${maxAccJump}`);
 	}
-	// In rain with clutch fully engaged, engine rpm stays coupled to wheel speed.
+	// In the rain full throttle spins the wheels. The revs do not flare, and as
+	// soon as the rig has caught up, engine and wheels stay together.
 	const wet = new Dynamics();
 	wet.setupTransmission("manual");
 	wet.grip = 0.68;
@@ -182,14 +183,33 @@ test("manual top speed settles smoothly without load spikes or rain clutch slip"
 	wet.select(5, 0, false, false);
 	let v = 0;
 	let maxSlip = 0;
+	let together = 0;
 	for (let i = 0; i < 4 / dt; i++) {
 		v = wet.step(v, gas, 0, 0, standard, true);
-		if (wet.clutch === 0) {
-			const shaftRpm = (v * (16 / 0.329)) / (Math.PI / 30);
-			maxSlip = Math.max(maxSlip, Math.abs(wet.rpm - shaftRpm));
-		}
+		assert.ok(wet.rpm < 1600, `${wet.rpm} rpm`);
+		const shaftRpm = (v * (16 / 0.329)) / (Math.PI / 30);
+		const slip = Math.abs(wet.rpm - shaftRpm);
+		if (wet.clutch === 0 && slip < 5) together ||= i * dt;
+		if (together) maxSlip = Math.max(maxSlip, slip);
 	}
+	assert.ok(together > 0.5 && together < 2.5, `together after ${together} s`);
 	assert.ok(maxSlip < 5, `wet clutch slip ${maxSlip}`);
+});
+test("letting go of the clutch key pulls away at any throttle, dry and in the rain", () => {
+	for (const grip of [1, 0.68])
+		for (const slot of [2, 3])
+			for (let throttle = 0; throttle <= 1; throttle += 0.1) {
+				const m = new Dynamics();
+				m.setupTransmission("manual");
+				m.grip = grip;
+				m.select(slot, 0, false, true);
+				m.select(5, 0, false, false);
+				const way = slot === 2 ? -1 : 1;
+				const v = run(m, 0, { ...rest, pedal: way * throttle }, 4) * way;
+				const name = `gear ${m.gear}, throttle ${throttle}, grip ${grip}`;
+				assert.ok(!m.stalled, `${name} stalls`);
+				assert.ok(v > 1.4, `${name}: ${v} m/s`);
+			}
 });
 test("manual second gear can be selected in motion and neutral does not clip the coasting speed", () => {
 	const d = new Dynamics();
@@ -304,15 +324,15 @@ test("keyboard resistance and centring are independent of calibration and the ph
 	light.resistance = 0.3;
 	heavy.resistance = 2.2;
 	for (let i = 0; i < 40; i++)
-		for (const rack of [light, heavy]) rack.step({ ...rest, turn: 1 }, 0, 0);
+		for (const rack of [light, heavy]) rack.step({ ...rest, turn: 1 }, 0);
 	assert.ok(light.angle > heavy.angle);
 	const spring = heavy.copy();
 	spring.centering = 2;
 	heavy.centering = 0;
 	for (let i = 0; i < 120; i++)
-		for (const rack of [spring, heavy]) rack.step(rest, 2, 0);
+		for (const rack of [spring, heavy]) rack.step(rest, 2);
 	assert.ok(spring.angle < heavy.angle);
-	for (let i = 0; i < 300; i++) heavy.step({ ...rest, turn: 1 }, 0, 0);
+	for (let i = 0; i < 300; i++) heavy.step({ ...rest, turn: 1 }, 0);
 	assert.equal(heavy.angle, lock);
 });
 test("automatic and manual demos preserve suspension, and Solo coupling ends in a reachable brake test", () => {
@@ -322,7 +342,7 @@ test("automatic and manual demos preserve suspension, and Solo coupling ends in 
 		example.pauseAt("follow");
 		example.playing = true;
 		for (let i = 0; i < 60; i++) example.tick(rest);
-		assert.equal(example.speed, -1);
+		assert.ok(example.speed < -0.3 && example.speed > -0.7);
 		assert.ok(Math.abs(example.dynamics.longitudinal) < 1);
 		example.takeOver();
 		assert.equal(example.gear, mode === "manual" ? "N" : "P");

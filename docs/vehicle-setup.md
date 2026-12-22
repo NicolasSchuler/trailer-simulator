@@ -1,111 +1,161 @@
-# Vehicle setup and conditions
+# Vehicle, view and conditions
 
-Choose **Touring** or **Sport** in the top bar to open **Vehicle setup**. On a narrow screen, look for the steering wheel icon. Adjust the [vehicle](#match-the-dimensions), [view](#drivers-view) or [keyboard](#calibrate-keyboard-steering). The weather button opens [Practice settings](#weather-and-street-layout).
+Choose a car and a trailer, set your seat and mirrors, and decide about weather, traffic, sound and help.
+
+[Car and trailer](#choose-a-car-and-a-trailer) · [Your school rig](#match-the-dimensions) · [Seat and mirrors](#drivers-view) · [Keyboard steering](#calibrate-keyboard-steering) · [Weather and streets](#weather-and-street-layout) · [Sound](#sound) · [Picture quality](#choose-the-picture-quality) · [Driving aids](#driving-aids) · [What the app remembers](#what-the-app-remembers)
+
+## Choose a car and a trailer
+
+![The garage, open at the right side. Under each of the five cars stands how much it may tow. The SUV and the horse trailer that are chosen stand on the street beside the window. A green tick says that the rig is allowed on the road.](images/garage.webp)
+
+1. Click **Garage** at the top. The window opens at the side, and your rig stands beside it.
+2. Choose a car and a paint under **Car**, then a trailer under **Trailer**. The rig in the picture changes at once.
+3. Read **How it drives**. One sentence says what you will notice first. The drawing shows your trailer beside the driving-school box after 3 m in reverse.
+4. Choose **Apply**. The exercise starts again with the new rig.
+
+If you close the window without **Apply**, everything stays as it was.
+
+The shorter the way from the tow ball to the wheels of the trailer, the faster it bends:
+
+| Trailer | Hitch to axle | Weight | Bend after 3 m back | What you notice |
+| --- | ---: | ---: | ---: | --- |
+| Open utility | 2.45 m | 440 kg | 25° | Reacts fast, and you can hardly see it. It has no brake. |
+| Canvas-covered trailer | 2.86 m | 810 kg | 21° | Answers a little sooner than the box. |
+| Driving-school box | 3.10 m | 900 kg | 20° | The usual trailer in the test, easy to see in both mirrors. |
+| Flatbed with mini excavator | 3.35 m | 1,850 kg | 19° | Low and heavy. It pushes when you brake. |
+| Tandem horse trailer | 3.45 m | 1,660 kg | 18° | Heavy and tall, on two axles. |
+| Car transporter | 3.70 m | 2,250 kg | 17° | Wide and very heavy. |
+| Touring caravan | 3.78 m | 1,350 kg | 17° | Slow to react, with a big side for the wind. |
+| Boat trailer | 4.15 m | 1,050 kg | 16° | Bends slowly and needs a lot of room. |
+
+The wheel is held at a third of a turn to the right in this comparison, and the car is the estate. To feel the difference, drive [Turn the trailer](exercises.md#turn-the-trailer) with the open utility trailer and then with the caravan.
+
+| Car | May tow | What you notice |
+| --- | ---: | --- |
+| Compact | 1,400 kg | Turns tightly. A heavy trailer pushes it around sooner. |
+| Estate | 1,900 kg | Low, stable and easy to place. |
+| SUV | 2,300 kg | You sit high, and the body leans more. |
+| Van | 2,500 kg | You sit far forward. Steer early and take wide turns. |
+| Pickup | 3,000 kg | Its long tail moves the tow ball a lot. |
+
+### Check the weight
+
+The line at the bottom says **Allowed on the road** or **Too heavy for the road**. It compares the loaded trailer with what the car may tow. Without a brake of its own, a trailer may weigh half as much as the car, and never more than 750 kg.
+
+You can still try a pair that is too heavy here. For a real car, look at its registration document: field O.1 for trailers with a brake, field O.2 for those without. The app does not check whether your licence covers the pair.
 
 ## Match the dimensions
 
-Select the trailer first. Each preset loads its own starting measurements, masses and brake setting. The box, canvas-covered trailer, caravan and tandem horse trailer have an overrun brake by default. The open utility trailer starts unbraked. For equipment checks and coupling exercises, the simulator temporarily substitutes the braked school box if **Overrun brake** is off. Starting a [mock exam](mock-exam.md) with an unbraked trailer uses the school box throughout the sequence.
+The app helps most when its rig moves like the one of your driving school. Open **Measurements and weights** under **Car** or **Trailer** and enter your numbers.
 
-Enter distances in steps of 0.01 m and loaded masses in whole kilograms. Both hitch measurements meet at the centre of the tow ball.
+| Measurement | How to measure it | School box | Range |
+| --- | --- | ---: | ---: |
+| Car wheelbase | From the middle of the front wheel to the middle of the rear wheel | 2.73 m | 2.40–3.30 m |
+| Rear axle to hitch | From the middle of the rear wheel to the middle of the tow ball | 1.07 m | 0.85–1.40 m |
+| Hitch to axle | From the middle of the tow ball to the middle of the trailer wheel. With two axles, to the point midway between them. | 3.10 m | 2.40–4.40 m |
+| Overall width | The widest part of the trailer | 1.98 m | 1.86–2.20 m |
+| Roof height | From the road to the top. For the open utility trailer, to the top of its side. | 2.38 m | 1.65–3.20 m, side 0.90–1.50 m |
+| Loaded car | With people and luggage | 1,690 kg | 1,100–2,800 kg |
+| Loaded trailer | With its load | 900 kg | 200–2,700 kg |
 
-| Measurement | School box | Range |
-| --- | ---: | ---: |
-| Car wheelbase | 2.73 m | 2.40–3.05 m |
-| Rear axle to hitch | 1.07 m | 0.85–1.30 m |
-| Hitch to axle | 3.10 m | 2.40–3.90 m |
-| Overall width | 1.98 m | 1.86–2.14 m |
-| Roof height | 2.38 m | 1.65–3.20 m |
-| Loaded car | 1,690 kg | 1,200–2,500 kg |
-| Loaded trailer | 900 kg | 200–2,200 kg |
-
-- **Car wheelbase** runs from the centre of the front axle to the centre of the rear axle.
-- **Rear axle to hitch** runs from the car’s rear axle to the tow ball. Include the distance beyond the bumper.
-- **Hitch to axle** includes the part under the box. On the tandem, measure to the midpoint between the two axles.
-- **Overall width** is the outside trailer width. Measure height from the road. The open utility trailer uses **Sideboard height** between 0.90 and 1.50 m.
-
-Choose **Apply setup**. Changing the active rig’s trailer type, dimensions, mass, brake setting or mirror extensions restarts the exercise. On the **Vehicle** tab, **Use defaults** restores the original rig and view in the form.
+Untick **Trailer has its own brake** if yours has none. If you choose another trailer later, it brings its own measurements, and those of the car stay.
 
 ### Save your school rig
 
-Tick **Save vehicle and view as my school rig** and choose **Apply setup**. This saves one preset separately from the last setup you applied. You can experiment with other trailers, then choose **Load school rig** and **Apply setup**. Saving again replaces that preset.
+Tick **Save as my driving school's rig** and choose **Apply**. It keeps the vehicle, the seat and the mirrors.
 
-Your latest vehicle, view, keyboard settings and [recent results](exercises.md#read-your-result) stay in the same browser when local storage is available. If saving fails, the changes still work for the current session.
+From then on, the garage compares every other rig with yours instead of the driving-school box: the bend, the turning circle, how far the rig rolls after a tap on the pedal and how much room it needs to stop. **Load school rig** brings it back at any time. Saving again replaces it.
 
-### Compare two trailers
+[Check the figures against the real rig](simulator-comparison.md#how-to-check-it-against-your-car) once. They are estimates.
 
-Open **Compare with your driving-school rig**. These comparisons use the same car, a level road and default loading settings. The bend test holds 120° at the rim. Changing the gearbox, slope or loading sliders for a live drive can change the distances you experience.
+## Driver's view
 
-| Preset | Hitch to axle | Loaded trailer | Half-second reverse input to rest | Bend after 3 m in reverse |
-| --- | ---: | ---: | ---: | ---: |
-| Driving-school box | 3.10 m | 900 kg | 0.20 m | 19.93° |
-| Open utility | 2.45 m | 440 kg | 0.27 m | 24.63° |
-| Touring caravan | 3.78 m | 1,350 kg | 0.15 m | 17.25° |
+Open **Garage → Seat and mirrors**. The picture now shows the view from your seat with both mirrors, and it follows the sliders at once. On a phone it stands above the sliders, or beside them when you turn the phone on its side. Set it up in this order, as in a real car:
 
-Try **Start the bend** twice, changing only the hitch-to-axle distance. The shorter distance produces a larger bend over the same reversing distance. The other comparisons estimate the diameter traced by the outer front tyre at full lock and the braking distance from 8 km/h, excluding reaction time. Use instructor measurements to compare the model with your training car.
+1. **Seat.** Move it up or down and forward or back. This changes what both mirrors show.
+2. **Mirrors.** Turn each one until you see a narrow strip of the trailer and the kerb beside its wheel. Turn it **outward** to see more of the road. Tilt it down to see more of the kerb.
+3. **Wider view.** The mirrors show more of the road. In return, everything in them looks smaller and further away than it is.
+4. **Extended towing mirrors.** You need them when the trailer is wider than the car. They stick out, so leave more room beside parked cars.
 
-## Driver’s view
+**Field of view** sets how much you see at once. 65° is normal. A wider view shows more of the dashboard and makes everything look further away.
 
-On the **Vehicle** tab, choose Touring’s twin dials or Sport’s central tachometer and lower driving position. Both use the same driving model. **Hands on the wheel** and **Head and seat motion** control the animated hands and camera movement. **Hand-over-hand steering animation** changes how the visible hands move during large steering inputs. Motion starts off if your browser reports a preference for reduced motion.
+- **Dashboard:** two dials, or one dial with a lower seat.
+- **Hands on the wheel** show how to turn it without crossing your arms.
+- **Head and seat motion** lets the view lean and nod with the car. Switch it off if it makes you feel unwell.
 
-Open **Seat & mirrors** and check the preview as you adjust. **Field of view** sets the vertical angle from 50° to 82°, with 65° as the default. Narrow displays may widen it to keep both hands in view. A wider view includes more of the dashboard and makes distant objects look smaller.
-
-1. Set **Seat height** and **Seat forward** first. Moving the seat changes both reflections.
-2. Aim each mirror independently. Increase **outward** to see more road. Reduce **up** to bring more of the kerb into view. Check the trailer edge on each side.
-3. Increase **Convexity** to widen the view. Objects can look smaller. **Extended towing mirrors** move both mirrors farther out and increase the space they need beside parked vehicles.
-
-Choose **Apply setup**. Adjusting the seat, mirror aim or convexity alone keeps your current attempt.
+Choose **Apply** to keep it. You can go on driving, unless you have changed the towing mirrors. On this tab, **Use defaults** resets the seat and the mirrors only. On the other two, it resets the whole rig as well.
 
 ## Calibrate keyboard steering
 
-In **Vehicle setup**, choose **Keyboard**. The drive pauses during the drill.
+One tap should turn the wheel a little, and a long press should turn it a lot. How far depends on how you type. A short drill finds out.
 
-1. Tap <kbd>D</kbd> three times as you normally would. Aim for 15° per tap. The dial resets between taps.
-2. Hold <kbd>D</kbd> and release near 180° right. Then hold <kbd>A</kbd> and release near centre. The left and right arrow keys also work.
-3. Compare **First run** and **Estimate**. The estimate uses the same key timings with the suggested settings. Choose **Repeat drill** to measure your actual second run.
-4. Choose **Apply steering** to keep the response, or **Use defaults** and **Apply steering** to restore it.
+1. Open **Settings → Driving → Keyboard steering**.
+2. **Tap three times.** Press <kbd>D</kbd> as you always do. Each tap should turn the wheel by 15°.
+3. **Now hold the key** until the wheel has turned by half a turn, then let go.
+4. **And back to straight.** Hold <kbd>A</kbd> until the wheel is straight again.
+5. The app suggests settings that fit your fingers. Choose **Try it** to do the same once more with them.
+6. Choose **Use these keys**.
 
-You can skip the drill and set **Tap sensitivity**, **Sustained turn** and **Rolling return** separately. The drill adjusts the first two. Rolling return controls how quickly the wheel unwinds as you move. Calibration keeps the steering ratio, vehicle geometry and exercise targets fixed.
+The arrow keys work as well. You can also move the three sliders yourself:
 
-## Transmission, terrain and hardware
+| Slider | What it changes |
+| --- | --- |
+| A short tap | How far one tap turns the wheel |
+| Holding the key | How fast the wheel turns while you hold the key |
+| Coming back to straight | How fast the wheel comes back while the car rolls |
 
-The weather button also opens the controls for driving feel. For [gear selection, parking brake, clutch and steering wheel calibration](driving-controls.md), start with a level road and change one setting at a time.
-
-- **Transmission** offers Assisted, Automatic and Manual. In Automatic and Manual, <kbd>S</kbd> brakes and the selector sets direction.
-- **Road and loading** adjusts slope, surface texture, tow ball load and sideways load offset. These are simulation settings. The reference distances above use the defaults.
-- **Steering and hardware** adjusts steering weight and self-centring and can learn wheel and pedal axes. These settings are separate from the keyboard drill.
-
-Changing these controls restarts the exercise when applied. The handling settings last until reload. For optional steering torque on compatible Mac hardware, see the [native host guide](../native/README.md).
+**Defaults** sets all three back. The drill changes your keys only. Car, trailer and exercises stay the same.
 
 ## Weather and street layout
 
-Choose the weather button, initially **Clear**, to open **Practice settings**. On a narrow screen, look for the sun icon. Finish with **Apply settings**.
+Open **Settings → Conditions**. The weather changes at once, and you can go on driving. Another street or other road users need a new start, which happens when you close the window.
 
-- **Weather** offers Clear, Overcast, Rain, Fog and Night. At night, press <kbd>L</kbd> for dipped beams. Watch the illuminated road ahead and the light behind the trailer in reverse. Rain reduces grip under firm braking. Try the braking comparison in **Vehicle setup** with Clear and Rain.
-- **Windscreen wipers** start on Intermittent. In rain, press <kbd>I</kbd> to cycle through Continuous, Off and Intermittent. With the wipers off, water collects on the glass. The windscreen wipers leave droplets on the side glass and mirrors.
-- **Street layout** offers Open streets, Parked cars, or Tight gaps and blocked lanes in **Reverse straight**, **Right turn**, **Reverse left** and **Drive through town**.
-- **Moving road users** affects [Drive through town](exercises.md#drive-through-town). Choose a car, a cyclist and pedestrian, all three together or an empty junction.
+**Weather**
 
-[Reversing challenges](challenges.md) have their own sites and crossing options. Changing the street layout restarts the attempt. Changing moving traffic restarts the town exercise. Weather and wiper changes let you continue from the same position.
+- **Clear** and **Overcast** differ in light only.
+- **Rain:** the road is slippery, and you need about 40 % more room to stop. <kbd>I</kbd> switches the wipers.
+- **Fog** and **Night:** you see less far. Switch on the headlights with <kbd>L</kbd>. At night they come on by themselves.
+
+**Streets** puts parked cars into the exercises with a street. **Tight gaps and blocked lanes** also takes away room for the front of the car. The [harder places](challenges.md) have their own obstacles.
+
+**Who else is out there** decides who is on the move in [Drive through town](exercises.md#drive-through-town) and on the [open road](open-road.md). Begin with **Nobody** if the junction is too much at first.
+
+**Slope, surface and load** is for experiments. [What each slider does](driving-controls.md#try-a-slope-or-another-load)
 
 ## Sound
 
-Sound starts off. Press <kbd>N</kbd> or select the **Sound** button with the speaker icon in the header. To adjust the volume, open **Practice settings**, move **Volume** and choose **Apply settings**. Moving the slider also selects **Vehicle and surroundings**. Untick it to mute the simulator.
+<kbd>N</kbd> switches the sound on and off. The volume is in **Settings → Sound and picture**.
+
+Listen to the engine, the tyres and the wind. In the yard you hear when the engine works against a slope. On the open road you hear how fast you are.
 
 ### Use your own engine recording
 
-1. In **Practice settings**, open **Use my own idle sound**. Choose at least one second of steady idle in mono or stereo, up to 12 MiB. The simulator uses the first eight seconds of longer recordings.
-2. Set **Recorded idle speed** to the engine speed in the clip, from 500 to 1,500 rpm. The default is 820 rpm.
-3. Choose **Load recording**. If sound is already on, the engine changes immediately. Otherwise choose **Apply settings** to enable sound.
+1. Record your engine for one to eight seconds while it idles steadily.
+2. Open **Settings → Sound and picture → Use the sound of my own engine** and choose the file. It may have up to 12 MiB.
+3. Enter the engine speed in the recording. If you do not know it, leave 820 rpm.
+4. Choose **Use recording**. **Back to the original** removes it again.
 
-The recording stays on this device for this session only. Choose **Use original** to switch back immediately.
+The file never leaves your device. When you close the page, the app forgets it.
+
+## Choose the picture quality
+
+**Automatic** looks at how smoothly the picture moves and changes the quality by itself. That is the best choice for most computers.
+
+If you want to choose yourself, open **Settings → Sound and picture → Picture quality**. **Low** leaves out small plants and draws simpler mirrors. **High** needs a good graphics card. **Show the frame rate** tells you what your computer manages. [The picture is not smooth](troubleshooting.md#the-picture-is-not-smooth)
 
 ## Driving aids
 
-The same **Practice settings** panel has two options for Guided.
+Open **Settings → Aids**. All of them help you in **Guided**. In **Solo**, only the key hints stay.
 
-- **Show wheel paths on the road** turns the projected tracks on or off. You can also press <kbd>T</kbd>.
-- **Suggest a steering angle** controls the amber dot and **Aim** reading. Switch it off to practise judging the turn in the mirrors while keeping the map and rewind.
+- **Steering hints** shows the amber mark in the gauge of the coach as needed, always or never. [What each choice does](instructor.md#change-the-amount-of-help)
+- **Stop me before a mistake** lets the instructor brake before something goes wrong. You can then [rewind three seconds](instructor.md#when-the-instructor-stops-you).
+- **Speak to me** reads the advice aloud, so your eyes can stay on the mirrors.
+- **Show where the wheels will go** draws [two lines on the road](controls.md#the-wheel-paths). <kbd>T</kbd> does the same.
+- **Help me stay in my lane** steers a little for you on the open road.
+- **Key hints below the view** are there until you know them, always or never.
 
-You can adjust either aid during an attempt. In **Instructor**, choose **Full cues** to keep steering suggestions visible as you progress. [Adaptive and By eye](instructor.md#change-the-amount-of-help) can hide the suggestion even when the box is ticked. Switching between **Guided** and **Solo** starts again. Reloading resets practice conditions and aids.
+## What the app remembers
 
-[Practice guide](README.md) · [Read the map](controls.md#read-the-map) · [Simulation and limits](simulation.md)
+Your vehicle, seat, mirrors, keys, gearbox, wheel, weather, sound and aids are kept in this browser. **Slope, surface and load** go back to normal when you reload the page. If the browser cannot store anything, for example in a private window, everything works until you close it.
+
+[Practice guide](README.md) · [Gears, pedals and steering wheels](driving-controls.md) · [Read the map](controls.md#read-the-map) · [How the simulation works](simulation.md)

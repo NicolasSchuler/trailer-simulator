@@ -1,12 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { route, straightCones } from "../src/course.ts";
-import { blocked, coneContact, detachedContact } from "../src/parking.ts";
+import { route } from "../src/course.ts";
+import {
+	blocked,
+	coneContact,
+	detachedContact,
+	straightCones,
+} from "../src/parking.ts";
 import {
 	axle,
 	ball,
 	body,
-	carWidth,
+	carOf,
 	dt,
 	offset,
 	outline,
@@ -96,7 +101,7 @@ test("the ball can reach the raised socket but an overrun hits the drawbar in an
 		assert.equal(contact(0.6, 0.15), "Drawbar reached", "bumper at socket");
 		assert.equal(contact(1.3, 1.21), "Drawbar reached", "bumper at A-frame");
 		assert.equal(contact(1.3, 1.18), "");
-		const width = (d.width + carWidth) / 2;
+		const width = (d.width + carOf(standard).width) / 2;
 		assert.equal(contact(width, 1.45), "Car at trailer");
 		assert.equal(contact(width + 0.01, 1.45), "");
 	}
@@ -109,7 +114,12 @@ test("an off-axis car reverses past the socket without hitting a phantom wall", 
 			i < 2.5 / dt ? { ...reverse, turn: -1 } : { ...reverse, steerTo: 0 },
 		);
 	const shape = body(d);
-	const car = outline(s.pose, carWidth, shape.carFront, shape.carBack);
+	const car = outline(
+		s.pose,
+		carOf(standard).width,
+		shape.carFront,
+		shape.carBack,
+	);
 	const trailer = outline(s.parked, d.width, shape.boxFront, shape.boxBack);
 	assert.ok(s.dock.back <= -0.1 && s.dock.lateral > 5.5);
 	assert.ok(
@@ -137,7 +147,7 @@ test("a stationary overshoot or a collision cannot substitute for a clean hitch 
 test("straight exercise uses the actual marker footprints, including near misses", () => {
 	const target = route("straight", d).target;
 	const [left, farLeft] = straightCones(target);
-	const carX = left.x + 0.175 + carWidth / 2;
+	const carX = left.x + 0.175 + carOf(standard).width / 2;
 	const boxX = left.x + 0.175 + d.width / 2;
 	const byCone = (x: number, z: number) =>
 		coneContact({ x, z, yaw: 0, trailer: 0 }, d, target);

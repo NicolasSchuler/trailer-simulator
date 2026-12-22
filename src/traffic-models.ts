@@ -1,12 +1,13 @@
 import * as T from "three";
+import { bake } from "./bake.ts";
 import { illuminate, lamps } from "./lights.ts";
-import { carTyreRadius, clamp, standard } from "./rig.ts";
-import { batch, box, cylinder, group, mesh, rod, vec } from "./shapes.ts";
+import { carOf, clamp, standard } from "./rig.ts";
+import { box, cylinder, group, mesh, rod, vec } from "./shapes.ts";
 import { type Actor, carPath } from "./traffic.ts";
 import { towCar } from "./vehicles.ts";
 
 const tau = Math.PI * 2;
-const black = "#1c212b",
+const black = "#2b303a",
 	denim = "#303d56",
 	alloy = "#c8d2d7",
 	skin = "#ad7252",
@@ -27,7 +28,7 @@ function trafficCar(root: T.Group) {
 		const k = carPath(actor.z).curvature;
 		for (const wheel of wheels) {
 			wheel.rotation.order = "YXZ";
-			wheel.rotation.x = -actor.travel / carTyreRadius;
+			wheel.rotation.x = -actor.travel / carOf(standard).tyreRadius;
 			wheel.rotation.y =
 				wheel.position.z < 0
 					? -Math.atan((standard.wheelbase * k) / (1 - wheel.position.x * k))
@@ -80,7 +81,7 @@ function bicycle(root: T.Group) {
 		}
 		for (const side of [-1, 1])
 			box(wheel, "#ff9b0a", 0, side * 0.215, 0, 0.018, 0.03, 0.081);
-		batch(wheel);
+		bake(wheel);
 		return wheel;
 	});
 	const paint = "#f2872b";
@@ -125,7 +126,7 @@ function bicycle(root: T.Group) {
 	}
 	cylinder(frame, black, 0.056, 0.307, 0, 0.078, 0.013, 22).rotation.z =
 		Math.PI / 2;
-	batch(frame);
+	bake(frame);
 	return (travel: number) => {
 		for (const wheel of wheels) wheel.rotation.x = -travel / 0.345;
 	};
@@ -174,18 +175,21 @@ function face(body: T.Group, riding: boolean) {
 	}
 }
 
+// Whatever moves together is joined into one mesh. The hands of a cyclist stay
+// on the handlebar, but the arms of somebody who walks swing.
 function upperBody(parent: T.Group, riding: boolean) {
 	const torso = group(parent),
+		body = group(torso),
 		jacket = riding ? "#187283" : "#c95036";
-	box(torso, denim, 0, 0, 0, 0.378, 0.208, 0.218, 0.074);
-	box(torso, jacket, 0, 0.254, 0, 0.404, 0.568, 0.263, 0.098);
-	box(torso, black, 0, 0.266, -0.132, 0.01, 0.452, 0.009);
-	box(torso, black, 0, 0.265, 0.181, 0.329, 0.492, 0.173, 0.065);
-	box(torso, "#47556b", 0, 0.185, 0.272, 0.281, 0.207, 0.05, 0.018);
-	box(torso, "#e4e6d5", 0, 0.201, 0.3, 0.237, 0.025, 0.011);
+	box(body, denim, 0, 0, 0, 0.378, 0.208, 0.218, 0.074);
+	box(body, jacket, 0, 0.254, 0, 0.404, 0.568, 0.263, 0.098);
+	box(body, black, 0, 0.266, -0.132, 0.01, 0.452, 0.009);
+	box(body, black, 0, 0.265, 0.181, 0.329, 0.492, 0.173, 0.065);
+	box(body, "#47556b", 0, 0.185, 0.272, 0.281, 0.207, 0.05, 0.018);
+	box(body, "#e4e6d5", 0, 0.201, 0.3, 0.237, 0.025, 0.011);
 	for (const s of [-1, 1]) {
 		box(
-			torso,
+			body,
 			black,
 			s * 0.142,
 			0.335,
@@ -196,9 +200,9 @@ function upperBody(parent: T.Group, riding: boolean) {
 			0.018,
 		).rotation.z = -s * 0.116;
 	}
-	face(torso, riding);
+	face(body, riding);
 	const arms = [-1, 1].map((s) => {
-		const shoulder = group(torso, s * 0.193, 0.443, 0);
+		const shoulder = group(riding ? body : torso, s * 0.193, 0.443, 0);
 		const elbow = vec(
 			s * 0.061,
 			riding ? -0.195 : -0.286,
@@ -231,9 +235,10 @@ function upperBody(parent: T.Group, riding: boolean) {
 				elbow.clone().multiplyScalar(0.74),
 				0.081,
 			);
+		if (!riding) bake(shoulder);
 		return shoulder;
 	});
-	if (riding) batch(torso);
+	bake(body);
 	return (phase: number, weight: number, hip: number) => {
 		torso.position.set(0, hip, riding ? 0.151 : 0);
 		torso.rotation.x = riding ? -0.466 : -0.045;
@@ -250,21 +255,29 @@ function upperBody(parent: T.Group, riding: boolean) {
 // a stride with a planted half-cycle, independent of rendering frame rate.
 function leg(parent: T.Group, side: number, riding: boolean) {
 	const x = 0.105 * side;
-	const thigh = cylinder(parent, denim, x, 0, 0, 0.093, 1);
-	const knee = mesh(parent, sphere, denim, x, 0, 0);
-	knee.scale.setScalar(0.086);
-	const calf = cylinder(parent, denim, x, 0, 0, 0.073, 1);
-	const shoe = group(parent, x, 0, 0);
-	box(shoe, black, 0, -0.022, -0.042, 0.118, 0.104, 0.236, 0.041);
-	box(shoe, alloy, 0, -0.071, -0.042, 0.121, 0.024, 0.24, 0.011);
+	const part = (draw: (part: T.Group) => void) => {
+		const moving = group(parent);
+		draw(moving);
+		bake(moving);
+		return moving;
+	};
+	const thigh = part((g) => cylinder(g, denim, 0, 0, 0, 0.093, 1));
+	const knee = part((g) => {
+		mesh(g, sphere, denim, 0, 0, 0).scale.setScalar(0.086);
+	});
+	const calf = part((g) => cylinder(g, denim, 0, 0, 0, 0.073, 1));
+	const shoe = part((g) => {
+		box(g, black, 0, -0.022, -0.042, 0.118, 0.104, 0.236, 0.041);
+		box(g, alloy, 0, -0.071, -0.042, 0.121, 0.024, 0.24, 0.011);
+	});
 	const pedal = riding
-		? box(parent, black, x, 0, 0, 0.127, 0.026, 0.079)
+		? part((g) => box(g, black, 0, 0, 0, 0.127, 0.026, 0.079))
 		: null;
 	const lever = riding
-		? cylinder(parent, alloy, side * 0.08, 0.307, 0, 0.015, 0.162)
+		? part((g) => cylinder(g, alloy, 0, 0, 0, 0.015, 0.162))
 		: null;
 	const delta = vec(0, 0, 0);
-	function link(segment: T.Mesh, a: T.Vector3, b: T.Vector3) {
+	function link(segment: T.Group, a: T.Vector3, b: T.Vector3) {
 		delta.copy(b).sub(a);
 		segment.position.copy(a).lerp(b, 0.5);
 		segment.scale.y = delta.length();
@@ -324,9 +337,9 @@ function traveller(parent: T.Group, riding: boolean) {
 		roll?.(actor.travel);
 		torso(phase, weight, hip);
 		for (const update of legs) update(phase, weight, hip);
-		if (!riding)
-			parent.position.y =
-				0.101 * clamp((Math.abs(actor.z) - 6.59) / 0.38, 0, 1);
+		parent.position.y =
+			actor.y ??
+			(riding ? 0 : 0.101 * clamp((Math.abs(actor.z) - 6.59) / 0.38, 0, 1));
 	};
 }
 

@@ -1,4 +1,7 @@
 import { MeshStandardMaterial } from "three";
+import type { FaultName } from "./faults.ts";
+import type { RoadDynamics } from "./road-dynamics.ts";
+import type { Command, Session } from "./session.ts";
 
 const functions = {
 	tail: ["#8f0413", "#ff1017"],
@@ -57,7 +60,10 @@ export class Flasher {
 // Releasing the drive key applies the simulator's automatic brake. The
 // opposite direction pedal also applies it until the rig comes to rest.
 // The speed governor brakes when the driver reduces an analogue trigger or
-// selects creep. Use signed acceleration so this also works in reverse.
+// selects creep. Use signed acceleration so this also works in reverse. Easing
+// off is not braking: electric cars have to light their brake lamps only when
+// they slow down by more than 1.3 m/s² on their own (UN Regulation 13-H).
+const easingOff = 1.3; // m/s²
 export function stopLamps(
 	speed: number,
 	pedal: number,
@@ -67,9 +73,70 @@ export function stopLamps(
 ) {
 	return (
 		!watching &&
-		(brake || (speed !== 0 && pedal * speed <= 0) || speed * acceleration < 0)
+		(brake ||
+			(speed !== 0 && pedal * speed <= 0) ||
+			Math.sign(speed) * acceleration < -easingOff)
 	);
 }
+// The lamps that driving itself switches on. On the open road only the brake
+// pedal lights the brake lamps: a car that rolls out slows down as well, but
+// the driver behind sees no lamp.
+export function drivingLamps(
+	s: Session,
+	command: Command,
+): Pick<Lights, "signal" | "brake" | "reverse"> {
+	const { dynamics, watching } = s;
+	const pressed = s.road
+		? (dynamics as RoadDynamics).brakeLevel > 0
+		: dynamics.gear && !watching
+			? command.brake
+			: stopLamps(
+					s.speed,
+					command.pedal,
+					command.brake,
+					watching,
+					dynamics.longitudinal,
+				);
+	return {
+		signal: s.indicator,
+		brake: s.instructorBrake || pressed,
+		reverse: s.gear === "R",
+	};
+}
+
+// Cars with a tow bar can run through the lamps on their own, so that one
+// person can check them from behind. Each one stays on for three flashes. The
+// marks say where to look.
+export const lampTest: readonly {
+	name: string;
+	lamps: Partial<Lights>;
+	marks: readonly FaultName[];
+}[] = [
+	{
+		name: "tail lamps and number plate",
+		lamps: { beam: true },
+		marks: ["leftTail", "rightTail", "plate"],
+	},
+	{ name: "left indicator", lamps: { signal: -1 }, marks: ["left"] },
+	{ name: "right indicator", lamps: { signal: 1 }, marks: ["right"] },
+	{
+		name: "brake lamps",
+		lamps: { beam: true, brake: true },
+		marks: ["leftBrake", "rightBrake"],
+	},
+	{
+		name: "reversing lamps",
+		lamps: { reverse: true },
+		marks: ["leftReversing", "rightReversing"],
+	},
+	{ name: "rear fog lamp", lamps: { beam: true, fog: true }, marks: ["fog"] },
+];
+export const testedLamp = (nowMs: number) =>
+	lampTest[Math.floor(nowMs / 2040) % lampTest.length];
+// The trailer has just been plugged in and its lamps have not been checked.
+export const testingLamps = (s: Session) =>
+	s.rigWork && s.procedure.available.includes("Check trailer lights");
+
 export function illuminate(
 	b: Lamps,
 	l: Lights,

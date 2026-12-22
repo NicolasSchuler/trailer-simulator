@@ -5,7 +5,7 @@ import { inside } from "../src/course.ts";
 import { DriveLog, stopLine } from "../src/drive.ts";
 import { blocked, mirrors, overlaps, parkedCars } from "../src/parking.ts";
 import { trailerProfiles } from "../src/profile.ts";
-import { body, carWidth, dt, outline, type Rig, standard } from "../src/rig.ts";
+import { body, carOf, dt, outline, type Rig, standard } from "../src/rig.ts";
 import { Session } from "../src/session.ts";
 import { actorFootprint, Encounter, type RoadUsers } from "../src/traffic.ts";
 
@@ -142,7 +142,10 @@ test("actors clear one another, parked vehicles and kerbs, and stop before the b
 			assert.ok(bike.every(inside) && actorFootprint(car).every(inside));
 			for (const obstacle of cars) {
 				assert.ok(
-					!overlaps(bike, outline(obstacle, carWidth, b.carFront, b.carBack)),
+					!overlaps(
+						bike,
+						outline(obstacle, carOf(standard).width, b.carFront, b.carBack),
+					),
 				);
 				assert.ok(!overlaps(bike, mirrors(obstacle, standard)));
 			}

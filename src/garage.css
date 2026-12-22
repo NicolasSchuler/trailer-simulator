@@ -1,0 +1,353 @@
+/* The garage: tiles with pictures, the weight check and the seat. It stands
+   beside the rig, so that every choice shows at once, or below it on an upright
+   tablet. The picture makes room, because the learner needs both mirrors to
+   adjust them. */
+:root {
+	--garage: 30rem;
+}
+@media (max-height: 30rem) {
+	:root {
+		--garage: min(24rem, 55vw);
+	}
+}
+dialog[data-size="side"]::backdrop {
+	background: none;
+}
+@media (min-width: 42.01rem), (max-height: 30rem) {
+	dialog[data-size="side"] {
+		width: var(--garage);
+		height: 100dvh;
+		max-height: none;
+		margin: 0 0 0 auto;
+		border-radius: var(--card) 0 0 var(--card);
+	}
+	body:has(dialog[data-size="side"][open]) #stage {
+		margin-right: var(--garage);
+	}
+}
+@media (min-width: 42.01rem) and (min-height: 30.01rem) and (
+		max-aspect-ratio: 1
+	) {
+	dialog[data-size="side"] {
+		width: 100vw;
+		max-width: none;
+		height: 58dvh;
+		margin: auto 0 0;
+		border-radius: var(--card) var(--card) 0 0;
+	}
+	body:has(dialog[data-size="side"][open]) #stage {
+		margin: 0 0 calc(58dvh - 3rem);
+	}
+}
+/* An upright phone has room for one thing at a time. The tiles show the
+   vehicles, so there the window fills the screen. For the seat it opens a gap
+   below the tabs, and the driver's view stands in it. */
+@media (max-width: 42rem) and (min-height: 30.01rem) {
+	body:has(#panel-seat:not([hidden])) {
+		/* From here on more height makes the mirrors no larger. */
+		--view: min(70vw, 40dvh);
+	}
+	dialog:has(#panel-seat:not([hidden])) {
+		background: none;
+	}
+	dialog:has(#panel-seat:not([hidden])) > header {
+		background: var(--panel);
+	}
+	/* Only the sliders scroll. A box that merely hides what sticks out would
+	   still move when one of them takes the focus. */
+	#content:has(#panel-seat:not([hidden])) {
+		padding: 0;
+		overflow: clip;
+	}
+	#setup:has(#panel-seat:not([hidden])) {
+		display: grid;
+		grid-template-rows: auto var(--view) minmax(0, 1fr) auto;
+		gap: 0;
+		height: 100%;
+	}
+	#setup:has(#panel-seat:not([hidden])) > [role="tablist"] {
+		margin: 0 var(--s4) var(--s4);
+		box-shadow: 0 0 0 var(--s4) var(--panel);
+	}
+	#setup > #panel-seat {
+		position: relative;
+		grid-row: 3;
+		grid-auto-rows: max-content;
+		padding: var(--s4);
+		overflow: auto;
+		background: var(--panel);
+	}
+	#setup > #panel-seat ~ .row {
+		grid-row: 4;
+	}
+	#setup:has(#panel-seat:not([hidden])) > .row {
+		margin: 0;
+	}
+	body:has(#panel-seat:not([hidden])) #stage {
+		position: fixed;
+		inset: calc(
+				var(--target) +
+				var(--segment) +
+				0.375rem +
+				2 *
+				var(--s2) +
+				var(--s4)
+			)
+			0 auto;
+		height: var(--view);
+	}
+}
+
+/* The weight check stays in place too. Whatever takes the focus scrolls to the
+   free space above it. */
+[data-size="side"] #content {
+	--below: 12.5rem;
+}
+/* Name, slider and value share a line in every width. */
+[data-size="side"] .sliders .line {
+	display: flex;
+	gap: var(--s2);
+}
+[data-size="side"] .sliders .line > span {
+	flex: none;
+	width: 7.25rem;
+}
+[data-size="side"] .sliders .line > output {
+	min-width: 3.25rem;
+}
+
+.tiles,
+.swatches {
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+.tiles {
+	display: grid;
+	grid-template-columns: repeat(
+			auto-fill,
+			minmax(min(9.5rem, 50% - var(--s1)), 1fr)
+		);
+	gap: var(--s2);
+}
+.tile {
+	position: relative;
+	display: grid;
+	align-content: start;
+	padding: var(--s2) var(--s3);
+	border-radius: var(--control);
+	background: var(--raised);
+	cursor: pointer;
+	transition: background-color 0.15s;
+}
+@media (hover: hover) {
+	.tile:hover {
+		background: var(--lifted);
+	}
+}
+/* As large as the tile, so that all of it scrolls into sight. */
+.tile input {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	opacity: 0;
+	cursor: inherit;
+}
+.tile canvas {
+	width: 100%;
+}
+.tile b {
+	font-weight: 600;
+	line-height: 1.3;
+}
+.tile small {
+	display: flex;
+	align-items: center;
+	gap: var(--s1);
+}
+.tile small i {
+	color: var(--red);
+}
+.tile small svg {
+	width: 1rem;
+	height: 1rem;
+}
+.tile:has(:checked) {
+	background: var(--lifted);
+	box-shadow: inset 0 0 0 2px var(--amber);
+}
+.tile:has(:focus-visible) {
+	outline: 2px solid var(--amber);
+	outline-offset: 2px;
+}
+.about p + p {
+	font-size: var(--caption);
+	color: var(--muted);
+}
+
+.swatches legend {
+	padding: 0;
+	font-weight: 600;
+}
+.swatches output {
+	margin-left: var(--s2);
+	font-weight: 450;
+	color: var(--muted);
+}
+.swatches label {
+	display: inline-grid;
+	place-items: center;
+	width: var(--target);
+	height: var(--target);
+	cursor: pointer;
+}
+.swatches input {
+	appearance: none;
+	width: 1.75rem;
+	height: 1.75rem;
+	border: 2px solid var(--edge);
+	border-radius: 50%;
+	background: var(--paint);
+	cursor: inherit;
+}
+.swatches :checked {
+	border-color: var(--panel);
+	box-shadow: 0 0 0 2px var(--amber);
+}
+.swatches :focus-visible {
+	outline-offset: 4px;
+}
+
+/* Both rigs after the same manoeuvre, and what that means in numbers. */
+.compare {
+	display: grid;
+	grid-template-columns: minmax(0, 10.25rem) minmax(0, 1fr);
+	gap: var(--s4);
+	align-items: start;
+	max-width: 30rem;
+}
+[data-complete="false"] .compare {
+	opacity: 0.4;
+}
+.compare figure {
+	margin: 0;
+}
+.compare figcaption {
+	font-size: var(--caption);
+	color: var(--muted);
+}
+.compare svg {
+	display: block;
+	width: 100%;
+	fill: none;
+	stroke-width: 0.07;
+	stroke-linejoin: round;
+}
+.compare .car {
+	fill: var(--lifted);
+}
+.compare .glass {
+	fill: var(--ink);
+}
+.compare .known {
+	stroke: var(--muted);
+	stroke-dasharray: 0.16 0.14;
+}
+.compare .now,
+.compare circle {
+	stroke: var(--amber);
+}
+.compare dl > div {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--s3);
+	padding: 0.1875rem 0;
+}
+.compare dt {
+	color: var(--muted);
+}
+.compare dd {
+	font-weight: 600;
+	white-space: nowrap;
+}
+.compare dd small {
+	margin-left: var(--s2);
+	font-weight: 450;
+}
+
+@media (max-width: 42rem) {
+	.compare {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.compare figure {
+		max-width: 17rem;
+	}
+}
+
+#measurements span {
+	display: flex;
+	align-items: center;
+	gap: var(--s2);
+	font-weight: 450;
+}
+#measurements input[type="number"] {
+	flex: 1;
+	min-width: 0;
+}
+
+/* The weight check stays in sight above the buttons. */
+#weight {
+	flex: 1 0 100%;
+	display: grid;
+	grid-template-columns: 1.75rem minmax(0, 1fr);
+	gap: var(--s2) var(--s3);
+}
+#weight .sign {
+	width: 1.75rem;
+	height: 1.75rem;
+}
+#weight b {
+	display: block;
+	line-height: 1.75rem;
+}
+.load {
+	grid-column: 1 / -1;
+	height: 0.375rem;
+	border-radius: 1rem;
+	background: var(--ink);
+	overflow: hidden;
+}
+.load i {
+	height: 100%;
+	background: var(--green);
+	transition: width 0.2s;
+}
+#weight[data-allowed="false"] .load i {
+	background: var(--red);
+}
+#restarts {
+	flex: 1 0 100%;
+}
+@media (max-height: 30rem) {
+	[data-size="side"] #content {
+		--below: 7rem;
+	}
+	#weight {
+		align-items: center;
+		font-size: var(--caption);
+	}
+	#weight b {
+		display: inline;
+		line-height: inherit;
+	}
+	#weight b::after {
+		content: ".";
+	}
+	.load,
+	#restarts {
+		display: none;
+	}
+}

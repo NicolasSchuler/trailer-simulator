@@ -1,62 +1,121 @@
-# Driving controls and handling
+# Gears, pedals and steering wheels
 
-Select the weather icon in the top bar to open **Practice settings**. Choose **Transmission**, adjust **Road and loading** or **Steering and hardware**, then choose **Apply settings**. Changing the gearbox, road, load, steering or wheel assignments restarts the exercise. Review your current drive first. These options last until the page reloads.
+Choose a gearbox like the one in your school car, connect a steering wheel, and try out a slope or another load.
 
-## Choose a transmission
+[Choose a gearbox](#choose-a-gearbox) · [Drive with an automatic](#drive-with-an-automatic) · [Drive with a clutch](#drive-with-a-clutch) · [Set up a steering wheel](#set-up-a-steering-wheel) · [Change how the wheel feels](#change-how-the-wheel-feels) · [Try a slope or another load](#try-a-slope-or-another-load) · [When the app pauses by itself](#when-the-app-pauses-by-itself)
 
-| Mode | Drive | Stop | Low-speed control |
-| --- | --- | --- | --- |
-| Assisted | W forward or S reverse | Release to slow down or press Space to brake | Hold Shift to creep. The car holds itself on slopes. |
-| Automatic | Select R or D, then W for throttle | Hold S or Space | Release the brake to creep. Shift limits throttle speed. |
-| Manual | Select reverse, first or second, then W for throttle | Hold Shift to disengage the clutch and S or Space to brake | Shift is the clutch pedal. Release it to take up drive. |
+## Choose a gearbox
 
-In Automatic and Manual, select a gear using the on-screen buttons or number keys. The little number on each button is its shortcut. The highlighted letter or number is the gear. Use **5** to set or release the parking brake while stationary.
+Open **Settings → Driving → Gearbox**. The exercise starts again when you close the window. Your choice stays for the next visit.
 
-| Selector | 1 | 2 | 3 | 4 |
+| Gearbox | <kbd>W</kbd> | <kbd>S</kbd> | <kbd>Shift</kbd> | What the car does |
 | --- | --- | --- | --- | --- |
-| Automatic | Park | Reverse | Neutral | Drive |
-| Manual | Neutral | Reverse | First | Second |
+| **Assisted** | Drives forward | Brakes, then drives back | Creep | It picks its gear, stops when you let go and holds itself on a hill. Start with this one. |
+| **Automatic** | Throttle | Brake | Creep | It creeps as soon as you let go of the brake, and it can roll back on a hill. |
+| **Manual** | Throttle | Brake | Clutch | The engine can stall, and the car rolls when you do not brake. |
 
-**Try Automatic first.** Leave the road level. Hold S, press 2 and check that R is highlighted. Release S briefly to feel the creep. Press S again to stop completely. Keep the brake down and select 4 to drive forward. Releasing W alone does not stop the car in gear.
+This page describes the yard and the town, where the gearboxes work at walking pace. The [open road](open-road.md#control-your-speed) has all the gears.
 
-**Try the clutch in Manual.** Start in the yard. The gearbox begins in neutral with the parking brake on. Hold Shift and press 2. Press 5 to release the parking brake on level ground. Hold W and release Shift. The digital pedal travels gradually through the bite zone. Watch the clutch reading fall from 100% (fully depressed) to 0% (released). For a short move, press Shift again before the clutch fully engages. Use S to brake.
+## Drive with an automatic
 
-**Practise a stall.** In this model, releasing the clutch in gear without enough throttle can stop the engine. Brake to a standstill, hold Shift and press O. Wait for the engine to return to idle, then try another launch. Keep the clutch down while changing gears. The simulator models reverse and two low forward gears. It limits speed for close manoeuvring.
+The gears stand in the middle of the lower edge, each with its number key. In a narrow window they move to the top.
 
-In the explicit transmission modes, the standard gamepad's right trigger is throttle and its left trigger is brake. A still brakes. X acts like Shift. Use the on-screen selector or the number keys to shift. The wheel, mirrors and view controls work as in the [main controls guide](controls.md).
+1. The car stands in **P**. Hold the brake <kbd>S</kbd> and press <kbd>2</kbd> for **R** or <kbd>4</kbd> for **D**.
+2. Let go of the brake. The car creeps.
+3. Press <kbd>W</kbd> if you want to go faster.
+4. Stop with <kbd>S</kbd>. Hold it down to choose another gear, or press <kbd>1</kbd> for **P**.
 
-## Change a single handling variable
+## Drive with a clutch
 
-Open **Road and loading** and change one slider at a time. **Level road and balanced load** resets all four.
+Begin on level ground. The yard needs only reverse, first and second gear.
 
-- **Slope to north** runs from −8% to +8%. A positive grade rises towards the top of the map. Turning changes the component of gravity along each vehicle. Try neutral with the parking brake off on a clear section of the practice ground, then hold the brake. The automatic and manual vehicles can roll backwards even if you have selected a forward gear.
-- **Surface texture** runs from 1× to 4×. Higher values increase uneven wheel inputs and rolling resistance. The car and trailer meet the same undulations at different times.
-- **Tow ball load** changes the simulated fraction of loaded trailer mass supported by the car. Compare how the rear suspension settles and how the driven wheels pull the combination.
-- **Load to right** shifts the simulated trailer load sideways. Negative values move it left. Look at the trailer body from behind in **Walk around**.
+1. The car stands in neutral with the parking brake on. Press <kbd>5</kbd> to release it.
+2. Hold the clutch <kbd>Shift</kbd> and press <kbd>2</kbd> for reverse or <kbd>3</kbd> for first gear.
+3. Hold <kbd>W</kbd> and let go of <kbd>Shift</kbd>. The clutch comes up gradually. The display shows how far it is pressed, from 100 % to 0 %.
+4. To stop, hold <kbd>Shift</kbd> again and press <kbd>S</kbd>.
 
-Open **Steering and hardware** to vary **Steering weight** and **Self-centring**. Higher weight slows keyboard steering, particularly at rest and near full lock. Higher centring makes the released wheel unwind more quickly when rolling. At rest it holds its angle. The [keyboard drill](vehicle-setup.md#calibrate-keyboard-steering) adjusts tap and hold timing separately. A mapped physical wheel commands a position directly.
+If the engine stalls, brake until you stand. Then hold <kbd>Shift</kbd> and press <kbd>O</kbd>.
 
-## Connect a steering wheel
+For a very short move, press <kbd>Shift</kbd> again before the clutch is all the way up.
 
-1. Connect the wheel and pedals to the computer. Open **Practice settings → Steering and hardware**. Press a button on the wheel to let the browser detect it.
-2. Select a **Steering wheel** device. Try another slot if the device name does not match. The browser has to expose the wheel and pedals as axes on the same controller.
-3. Centre the wheel and release all pedals. Choose **Learn** by **Wheel**. Turn fully right within three seconds. Wait for the reading, then return to centre.
-4. Repeat for each pedal separately. Press it fully during its three seconds. The simulator learns the direction and range automatically. Use the × button to clear an assignment.
-5. Check the readings before applying. The steering should show about −100% at left lock, 0% at centre and +100% at right lock. The pedals should read 0% when released and 100% when pressed. A shared throttle and brake axis cannot report both pedals at once.
-6. Choose Automatic or Manual to use the accelerator in both directions. Return the controls to neutral, then choose **Apply settings**. Shift with the selector or keyboard. Select **Standard gamepad** again to restore the usual gamepad mapping.
+## Set up a steering wheel
 
-Some browsers and drivers do not expose a wheel or every axis. Keyboard controls remain available. **Road and contact vibration** is optional. It requests short dual-rumble effects on supported devices. For a gentle, speed-dependent return to centre, see the [optional Mac steering wheel host](../native/README.md). This requires a compatible driver and an explicit switch in the Mac app. The website supports vibration only.
+1. Connect the wheel and its pedals. If the wheel has a switch for consoles and PC, set it to PC. Some wheels also need their maker's software for the full rotation and all pedals.
+2. Press any button on the wheel. Browsers show it to a page only after that. A Logitech G25, G29 or G923 for PlayStation is ready at once. A G27 needs the setup only for its shifter.
+3. For any other wheel, choose **Set it up** in the message that appears, or open **Settings → Driving → Steering wheel and pedals**. The window leads you through ten short steps. It goes on by itself as soon as it has understood you.
 
-## Pausing and switching windows
+| Step | What you do |
+| --- | --- |
+| Centre your wheel | Hold it straight, take your feet off the pedals and choose **Next**. |
+| Turn fully right | Turn until the stop and hold it there. |
+| A quarter turn | Go back to the centre, then give it a quarter turn to the right and hold it. |
+| Throttle, brake, clutch | Press each pedal all the way down, then let go. |
+| Gear paddles | Pull the paddle that shifts up, then the one that shifts down. |
+| H-pattern shifter | Move the lever into each gear. |
+| Buttons | Choose a function, then press the button you want for it. |
+| Try it out | Turn and press. The picture moves as you do. Choose **Save**. |
 
-Losing focus or disconnecting the active controller pauses a moving car. An unparked Automatic or Manual car can roll when the brake is released, so it pauses even at rest. Return the controls to neutral and check the gear before resuming. After an instructor warning, **Resume braking** holds the brakes until you press a drive or brake control again.
+Skip what you do not have. Pedals and shifters with their own USB plug work together with the wheel. The setup is kept for each device.
 
-## Demo, replay and handover
+**Drive with it:**
 
-The demo supplies its own motion. **Take the wheel** stops at the selected point. A fresh start or a normal rewind also resets the selector to Park in Automatic or neutral with the parking brake in Manual. Select the direction again. After coupling, select Drive or first to start the brake check.
+- In **Assisted**, the throttle always drives the way the gear says. Shift down to drive backwards and up to drive forwards.
+- In **Manual**, press the clutch pedal for every gear. If you have none, <kbd>Shift</kbd> is the clutch in the yard, and on the open road the clutch works by itself.
+- After a pause or a new start, the message **Turn your wheel to the centre to take over** may appear. From then on your wheel and the wheel on the screen move together.
 
-Press **P** to [review your attempt](controls.md#replay-your-drive). Replay preserves the recorded drivetrain state, so check the gear, braking and direction of travel before continuing from a recording. If the vehicle was moving, be ready to brake. In Solo, request the spotter before reversing left.
+**Change the setup later:** open the same window again. **Wheel and pedals** has the rotation, the dead zone and the response of brake and throttle. With less rotation than the car's 1,050°, your wheel moves one to one around the centre and faster near the stop. **One to one** sets how far. **Buttons and gears** lists every function. **Set up again** starts from the beginning.
 
-These are low-speed training approximations. The engine, clutch, traction, slope and suspension parameters have not been calibrated to a specific school vehicle. Slider limits are simulation settings and give no loading or towing recommendation for a real trailer. See [simulation limits](simulation.md).
+**Two pedals on one axis:** some wheels report throttle and brake together. Then press only one at a time, or look for separate pedals in the software of the wheel.
 
-[Practice guide](README.md) · [Vehicle setup](vehicle-setup.md) · [Controls](controls.md)
+<details>
+<summary>What the buttons of a Logitech G29 or G923 do</summary>
+
+| Button | What it does |
+| --- | --- |
+| Right and left paddle | Shift up and down |
+| R2 and L2 | Signal right and left |
+| R3 and L3 | Enlarge the right and the left mirror |
+| D-pad up | Return to the driver's seat |
+| D-pad left and right | Look left and right |
+| D-pad down | Lean out and look back |
+| Cross | Parking brake |
+| Square | Dipped headlights |
+| Circle | Hazard lights |
+| Triangle | Walk around the rig |
+| Share | Rewind |
+| Options | Pause |
+| Plus | Hold this speed on the open road |
+| Dial right | Cycle the wipers |
+| Enter | Restart a stalled engine |
+
+</details>
+
+The website can make a wheel vibrate, if the browser supports it. A gentle pull towards the centre needs the [Mac app](../native/README.md). The setup has been tested with scripted devices only, so tell us if yours behaves differently.
+
+## Change how the wheel feels
+
+These two sliders are for keys and mouse. A real wheel ignores them, except that the spring of the [Mac app](../native/README.md) follows **Self-centring**. Open **Settings → Driving → Feel of the steering with keys and mouse**.
+
+- **Steering weight:** more weight slows your keys down.
+- **Self-centring:** how quickly the wheel unwinds when you let go while the car rolls.
+
+To change how far one tap turns the wheel, [match the keys to your fingers](vehicle-setup.md#calibrate-keyboard-steering).
+
+## Try a slope or another load
+
+Open **Settings → Conditions → Slope, surface and load**. Change one slider at a time and drive the same exercise again. The exercise starts again when you close the window.
+
+| Slider | Range | What to watch |
+| --- | --- | --- |
+| Slope to the north | −8 to +8 % | A positive slope rises towards the top of the map. In Automatic and Manual the car can roll. |
+| Rough surface | 1 to 4 × | The rig shakes more and rolls less easily. |
+| Weight on the tow ball | 2 to 10 % of the trailer, usually 5 % | More weight pushes the tail of the car down. Too little lets the trailer [sway at speed](open-road.md#when-the-trailer-sways). |
+| Load to the right | −12 to +12 cm | The trailer leans to one side. Look at it from behind with <kbd>V</kbd>. |
+
+**Level road, balanced load** sets all four back. They also go back when you reload the page. The sliders are an experiment and no advice on loading a real trailer.
+
+## When the app pauses by itself
+
+The app pauses when you change to another window or unplug a gamepad or wheel, as long as the car moves or could roll. Look at the gear before you go on.
+
+[Practice guide](README.md) · [All controls](controls.md) · [Vehicle, view and conditions](vehicle-setup.md) · [Troubleshooting](troubleshooting.md)

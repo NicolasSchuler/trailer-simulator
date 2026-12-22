@@ -7,6 +7,7 @@ import {
 	streetX,
 } from "../src/challenge.ts";
 import { clearance } from "../src/clearance.ts";
+import { coaching } from "../src/coaching.ts";
 import { trailerProfiles } from "../src/profile.ts";
 import {
 	advance,
@@ -17,7 +18,7 @@ import {
 	lock,
 	rad,
 } from "../src/rig.ts";
-import { coaching, Session } from "../src/session.ts";
+import { Session } from "../src/session.ts";
 
 const first: ChallengePlan = {
 	site: "driveway",

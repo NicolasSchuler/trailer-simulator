@@ -13,8 +13,7 @@ export function renderCask({ version, sha256 }) {
   version "${version}"
   sha256 "${sha256}"
 
-  url "https://github.com/NicolasSchuler/trailer-simulator/releases/download/v#{version}/Rangierplatz-macOS-universal.dmg",
-      verified: "github.com/NicolasSchuler/trailer-simulator/"
+  url "https://github.com/NicolasSchuler/trailer-simulator/releases/download/v#{version}/Rangierplatz-macOS-universal.dmg"
   name "Rangierplatz"
   desc "First-person trailer simulator for German Klasse BE learners"
   homepage "https://nicolasschuler.github.io/trailer-simulator/"
@@ -36,8 +35,8 @@ export function renderCask({ version, sha256 }) {
 
   caveats <<~EOS
     Rangierplatz is ad-hoc signed rather than notarized with an Apple Developer ID.
-    If macOS Gatekeeper blocks the first launch, right-click the app and choose Open,
-    or allow it in System Settings -> Privacy & Security.
+    If macOS Gatekeeper blocks the first launch, open System Settings -> Privacy & Security,
+    scroll to Security and click Open Anyway.
   EOS
 end
 `;

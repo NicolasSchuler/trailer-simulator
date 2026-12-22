@@ -7,7 +7,7 @@ import {
 	advance,
 	axle,
 	body,
-	carWidth,
+	carOf,
 	lock,
 	outline,
 	rad,
@@ -28,7 +28,7 @@ function drive(d: Dimensions) {
 		const b = body(d);
 		const a = axle(p, d);
 		for (const pt of [
-			...outline(p, carWidth, b.carFront, b.carBack),
+			...outline(p, carOf(standard).width, b.carFront, b.carBack),
 			...outline(a, d.width, b.boxFront, b.boxBack),
 		]) {
 			assert.ok(

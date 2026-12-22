@@ -1,133 +1,170 @@
 # Troubleshooting
 
-[Opening the simulator](#opening-the-simulator) · [Driving](#driving) · [Guidance](#guidance) · [Finishing](#finishing)
+Find what you see, then try the steps in order.
 
-## Opening the simulator
+[Starting the app](#starting-the-app) · [Driving](#driving) · [Coach and replay](#coach-and-replay) · [Finishing an exercise](#finishing-an-exercise) · [Devices and sound](#devices-and-sound)
 
-### I cannot find Rangierplatz.html
+## Starting the app
 
-If you have the project files, [build the offline file](development.md#build-the-offline-file). Open `dist/Rangierplatz.html`. The top-level `index.html` is the development entry point and expects the [local server](development.md#run-locally).
+### The 3D picture could not start
 
-### The driving view does not load
+The app needs WebGL 2 and hardware acceleration.
 
-If you see **Could not start 3D rendering**, check that the browser supports WebGL 2 and that hardware acceleration is enabled. Restart the browser after changing its graphics settings, then reopen the file. If the problem persists, try a different WebGL 2 browser.
+1. Switch on hardware acceleration in the settings of your browser and restart it.
+2. Update the browser, or try Chrome, Edge, Firefox or Safari.
 
-### The gamepad does not respond
+### macOS does not open the app
 
-1. Close any open dialogue, click the simulator and release both sticks and triggers. Press a controller button.
-2. Open **Controls** with <kbd>H</kbd>. Look for **Gamepad · Connected**. Reopen the panel after connecting a controller to refresh the status.
-3. If you have the source, try the [local server](development.md#run-locally). Some browsers restrict controller access for local files.
+The app is not registered with Apple. [Allow it once](../native/README.md#open-it-for-the-first-time).
 
-In **Practice settings → Steering and hardware**, select **Standard gamepad**. The simulator then uses the first controller the browser reports with a standard mapping. If you steered with the mouse or keyboard, let the left stick return to neutral before moving it again. See [MDN’s gamepad guide](https://developer.mozilla.org/en-US/docs/Web/API/Gamepad_API/Using_the_Gamepad_API) for browser behaviour.
+### Windows warns about the installer
 
-### My saved setup or history is missing
+The installer is not signed. In the window of SmartScreen, choose **More info → Run anyway**. Do this only with a file from [GitHub Releases](https://github.com/NicolasSchuler/trailer-simulator/releases).
 
-Open the simulator in the browser and location you used before. Local files and the development server can have separate storage. If the browser blocks storage, the current setup lasts only for this session. In **Vehicle setup**, use **Load school rig** and **Apply setup** if you saved a separate preset.
+### The page stays empty when I open index.html
 
-### My idle recording does not play
+`index.html` in the source folder is only for development. Open `Rangierplatz.html` instead, or [build it](development.md#build-the-offline-file).
 
-Check that **Sound** is on and the file name appears next to **Active** in [Use my own idle sound](vehicle-setup.md#use-your-own-engine-recording). If the browser cannot read the file, try a short WAV or MP3 with a clearly audible engine from the start. Reloading the page restores the original sound.
+### The picture is not smooth
 
-### My steering wheel or pedals do not respond
+1. Choose **Settings → Sound and picture → Picture quality → Automatic** and drive for ten seconds. The app lowers the quality until it is smooth.
+2. If that is not enough, choose **Low** and make the window smaller.
+3. Plug in a laptop. Many slow down their graphics on battery.
+4. Check that the browser uses hardware acceleration.
 
-Check the device and each learned axis in [Steering and hardware](driving-controls.md#connect-a-steering-wheel). Start with the wheel centred and pedals released. Select Automatic or Manual to use the accelerator in reverse. Browser vibration and steering torque are separate features. For optional torque on compatible Macs see the [native host](../native/README.md).
+**Show the frame rate** in the same place tells you whether a step helped.
 
-### The instructor is silent
+### My stars and settings are gone
 
-Open **Instructor**, enable **Spoken cues** and choose **Test voice**. Local English voice availability varies. Pressing <kbd>N</kbd> controls the car and surroundings separately. Check [Adaptive or By eye](instructor.md#change-the-amount-of-help) if routine cues disappear.
+They are stored in one browser at one address. The website, the file on your disk and another browser each have their own. A private window forgets everything when you close it.
 
 ## Driving
 
 ### S brakes instead of reversing
 
-Select **Assisted · W / S** to reverse with <kbd>S</kbd>. In **Automatic**, stop and hold the brake, press <kbd>2</kbd> to select reverse, then release the brake to creep. In **Manual**, hold <kbd>Shift</kbd> to press the clutch, select reverse with <kbd>2</kbd>, release the parking brake with <kbd>5</kbd> on level ground, then hold <kbd>W</kbd> and release the clutch. Select a direction again after a normal rewind or demo handover. The <kbd>P</kbd> key opens review. Automatic Park uses <kbd>1</kbd>.
+You have chosen **Automatic** or **Manual**. There the gear decides the direction, and <kbd>S</kbd> is always the brake. [Drive with an automatic](driving-controls.md#drive-with-an-automatic) or [with a clutch](driving-controls.md#drive-with-a-clutch), or go back to **Settings → Driving → Gearbox → Assisted**.
 
-### The engine stalls or the vehicle rolls on release
+On the open road, let go of <kbd>S</kbd> once when you stand. Then press it again to reverse.
 
-For a Manual stall, brake to a stop, hold <kbd>Shift</kbd> and press <kbd>O</kbd>. Apply throttle as you release the clutch. Automatic can creep in gear. Both gearboxes can roll on a slope. Use <kbd>S</kbd> or <kbd>Space</kbd> for braking. See [Driving controls](driving-controls.md).
+### The engine stalls
+
+Brake until you stand. Hold <kbd>Shift</kbd>, press <kbd>O</kbd> and set off with more throttle. Let the clutch come up before you stop pressing <kbd>W</kbd>.
+
+### The car rolls when I let go
+
+That is right in Automatic and Manual, and on the open road. Brake with <kbd>S</kbd>. When you stand, press <kbd>5</kbd> for the parking brake or choose **P**.
 
 ### I cannot reverse in Solo
 
-In **Reverse left**, select **Request a spotter before reversing** on each new Solo attempt. If you’re in **Walk around**, choose **Driver**. If the attempt has already ended, open **View result** and choose **Try again**.
+- In **Reverse left**, choose **Ask for a spotter** first. You need it again for every new try.
+- If you are outside, press <kbd>F</kbd> to get back into your seat.
+
+### One tap turns the wheel too far
+
+[Match the keys to your fingers](vehicle-setup.md#calibrate-keyboard-steering).
 
 ### The wheel stays turned when I stop
 
-With keyboard steering, the wheel gently unwinds while rolling and holds its angle at rest. Hold <kbd>C</kbd> to centre the front wheels. If the trailer is already at an angle, it can keep turning as you reverse with centred wheels. Try [Pull forward](exercises.md#pull-forward) to see how the bend changes in the other direction.
+A real one does that too. Hold <kbd>C</kbd> to centre it. If the trailer stands at an angle, a straight wheel is not enough: [pull forward](exercises.md#pull-forward).
 
-### Small corrections turn the wheel too far
+### The view moves instead of the wheel
 
-Open **Vehicle setup → Keyboard** and lower **Tap sensitivity** or run the [calibration drill](vehicle-setup.md#calibrate-keyboard-steering). Choose **Repeat drill** to compare your second attempt with the first. Choose **Apply steering** to keep the changes.
+Press <kbd>F</kbd>. Then take hold of the outer rim and drag it in a circle. Dragging anywhere else turns your head.
+
+### The car stops and does not go on
+
+You have touched something. In Guided, drive away in the other direction, or press <kbd>Backspace</kbd> to rewind. If the drive has ended, press <kbd>R</kbd>.
 
 ### The trailer fills the mirror
 
-Open **Vehicle setup → Seat & mirrors**. Set the seat first, then move the affected mirror slightly outward. Try **Extended towing mirrors** with a wide trailer. Applying extensions changes the vehicle footprint and starts a fresh attempt.
+Set your seat first, then turn that mirror a little outward. Wide trailers need the extended towing mirrors. [Seat and mirrors](vehicle-setup.md#drivers-view)
 
-### Dragging moves the view instead of the wheel
+## Coach and replay
 
-Release any look or mirror keys. Press <kbd>F</kbd>, then start the drag on the outer rim and turn it in an arc. Dragging from the centre of the wheel or elsewhere in the scene turns your head. In **Walk around**, scrolling changes the viewing distance.
+### The amber mark is gone
 
-### The car stops after contact
+- The coach shows none while you should stop or look around. After a mistake it comes back as soon as you stand.
+- After good tries in **Reverse left**, the instructor takes the hint away and says so. Choose **Settings → Aids → Steering hints → Always** to get it back. [What each choice does](instructor.md#change-the-amount-of-help)
+- In Solo there are no hints.
 
-In **Guided**, release the drive key. Move away in the opposite direction or rewind with <kbd>Backspace</kbd>. Contact ends a Solo attempt. Contact with a moving road user ends either mode. Select **Try again** or press <kbd>R</kbd>.
+### Show me is missing
 
-## Guidance
+**Right turn**, **Reverse left**, **Couple the trailer** and the three drives on the open road have a demonstration, but only in **Guided**. **Show me** is in the card of the coach. It starts the exercise again, so at the hitch it is there only until you have connected the trailer.
 
-### Watch demo or Take the wheel is missing
+### Rewind does not work
 
-The demo is available during an open **Reverse left** attempt in **Guided**. Press <kbd>F</kbd> to return to **Driver** and close the enlarged map. If only the map is in the way, press <kbd>M</kbd> once instead. Select **Watch demo** to reveal **Turn in**, **Follow**, **Straighten** and **Take the wheel**.
+There is no rewind in Solo and after the end of a drive. It also waits while you check the vehicle, work at the hitch or test the brake. Each press goes back a few seconds, so press it again to go further. After **Take the wheel**, it goes back to that moment at most.
 
-Starting the demo resets the current attempt. To pause and inspect your own position instead, release the drive key and let the car stop.
+### I cannot watch my drive
 
-### The amber dot is missing
+- The replay shows the drive since the last start. A new start, a demonstration or a reload deletes it.
+- On the open road and during the pre-drive checks there is no replay.
+- In Solo, **From above** and **Beside the example** wait until the drive has ended.
 
-- In **Guided**, check **Practice settings** and enable **Suggest a steering angle**. If the window is very short, make it taller to see the scale.
-- **Instructor → Adaptive** can hide the target after successful repetitions. Try **Full cues**. **By eye** also hides routine targets during Reverse left.
-- While watching the demo you see the example driver’s wheel position. Choose **Take the wheel** for live suggestions.
-- If the coach says **Missed the opening**, **Too much bend** or **Off the example path**, stop and look at the mirrors. Rewind to an earlier position or reposition. At **Stop here**, brake to finish.
-
-### Rewind does not take me back to the start
-
-Rewind restores about three seconds of movement at a time. After **Take the wheel** the driving history begins at the handover. For an earlier demo position, start **Watch demo** again and use the slider. Press <kbd>R</kbd> for a fresh attempt.
-
-Rewind is unavailable in Solo, during pre-drive checks, hitch checklist work and the brake check, or after a result.
-
-### Replay my drive is missing
-
-Press <kbd>P</kbd> after starting a manoeuvre. A new attempt, a page reload or **Watch demo** clears the previous recording. **Take the wheel** starts a fresh recording from the handover. Older entries in **Recent results** contain summaries only. In Solo, finish the attempt before using **Overhead** or **Compare**. **Drive from here** is unavailable during mock exams and pre-drive checks. **Compare** is for driving sections. See [Replay your drive](controls.md#replay-your-drive).
-
-## Finishing
+## Finishing an exercise
 
 ### I reached the marker but the attempt is still open
 
-Come to a complete stop. If you chose **Take the wheel** at the very end of the demo, the vehicles were already stationary. In Assisted, creep back briefly with <kbd>Shift</kbd> + <kbd>S</kbd> and brake with <kbd>Space</kbd>. The simulator registers the finish when you come to a stop.
+1. **Stop completely.**
+2. **Look at both ends.** The nose of the car and the tail of the trailer count, not only the wheels.
+3. **Check the angle.** Car and trailer have to be parallel to the road.
+4. **Check the kerb.** In Reverse straight and Reverse left, the right side has to be within 1 m of it.
 
-The amber ring marks one example axle position. The other conditions depend on the exercise.
-
-- **[Reverse straight](exercises.md#reverse-straight)** can show **0.0 m to the stop mark** even when you’re too far sideways. Check the axle between the markers, alignment and the 1 m kerb gap.
-- **[Reverse left](exercises.md#reverse-left)** needs the nose of the car and the tail of the trailer clear of the junction. Check both ends of the wider vehicle’s right edge against the bright strip.
-- **[Drive through town](exercises.md#drive-through-town)** needs the entire car and trailer inside the bay. Check the near and far stripes.
+The ring on the map shows only one good place. [All conditions](simulation.md#how-the-finish-is-measured)
 
 ### Step out does not appear
 
-In **Couple the trailer**, choose **Driver** and stop before the tow ball passes the socket. The simulator checks all of these conditions together.
+The button appears when all of this is true at the same time:
 
-- The car is stationary and clear of contact.
-- The ball is level with the socket or less than 17 cm short of it.
-- The sideways offset is less than 14 cm.
+- The car stands still and touches nothing.
+- The tow ball is in front of the coupling, less than 17 cm away.
+- It is less than 14 cm to the left or right of it.
 - The car is less than 14° out of line with the trailer.
 
-If you overshoot, pull forward to line up or rewind in Guided. The remaining gap closes when you select **Engage coupling**.
+If you have gone too far or stand beside it, stop and pull forward. In Guided, the amber mark leads you back in line, and then you reverse again. The last centimetres close by themselves when you choose **Engage coupling**.
+
+### Space does not answer the window
+
+Space is the brake. When the instructor stops you, your finger may still be on it, so it does nothing in a window that opened by itself. Press <kbd>Enter</kbd> for the yellow button, or <kbd>Tab</kbd> to move to another one. After that, Space works as usual.
 
 ### The brake check does not finish
 
-In Assisted release <kbd>Shift</kbd>. Creep speed is too low for the check. In Automatic select Drive. In Manual select first, release the parking brake and engage the clutch with throttle. Depress the clutch again while braking to avoid stalling. Drive forward, start braking at 5–8 km/h and hold the brake continuously until stopped. If you started braking outside that range, release the brake before trying again.
+Drive forward at 5 to 8 km/h, then brake and keep braking until you stand. Creeping with <kbd>Shift</kbd> is too slow. If you braked too early, let go of the brake and speed up again.
 
 ### I looked both ways but the town exercise ended
 
-The simulator checks the camera direction **while stopped** at the line. Wait until the last road user has cleared the junction. Earlier looks during the crossing expire. Return to **Driver** with <kbd>F</kbd>. Hold <kbd>B</kbd>, then <kbd>X</kbd>, before moving off. A mirror close-up or a look back along the trailer does not count. Keep the left indicator on when leaving the line.
+The looks count only while you stand at the line, and only after the last road user has gone. Hold <kbd>X</kbd>, then <kbd>B</kbd>, and set off at once. An enlarged mirror does not count. Keep the left indicator on.
 
 ### I signalled right but the town exercise ended
 
-The right indicator must be on both **before** you move towards the bay and **as** you start pulling in. The wheel returning towards centre after a steering correction can cancel an earlier signal. Check the right arrow in the lighting toolbar. If it’s off, press <kbd>K</kbd> again before moving over.
+The right indicator has to be on before you move to the right, and still when you do. It goes off by itself when you turn the wheel back after the junction. So straighten up first, then press <kbd>K</kbd>.
 
-[Practice guide](README.md) · [Controls](controls.md) · [Exercise requirements](exercises.md)
+## Devices and sound
+
+### The steering wheel does not respond
+
+1. Press a button on it. Browsers show a wheel to a page only after that.
+2. If it has a switch for consoles and PC, set it to PC. Start the software of its maker.
+3. Read the message on the screen:
+   - **… is not set up yet:** choose **Set it up** beside the message, or open [Settings → Driving → Steering wheel and pedals](driving-controls.md#set-up-a-steering-wheel).
+   - **The pedals of … are not connected:** check the cable of the pedals.
+   - **Turn your wheel to the centre to take over:** do that once. The same goes for **Let go of the throttle once, then drive**.
+4. Try Chrome, Edge or Firefox. If you use the file from your disk, try the [website](https://nicolasschuler.github.io/trailer-simulator/), because some browsers give a local file no access to devices.
+
+### The gamepad does not respond
+
+Click the driving view, then press any button. If you have used keys or the mouse, let the left stick go back to its middle once. If that does not help, try step 4 above.
+
+### I hear nothing
+
+Press <kbd>N</kbd>. Then check the volume under **Settings → Sound and picture** and on your device. Browsers play sound only after your first click or key.
+
+### The instructor does not speak
+
+Switch on **Settings → Aids → Speak to me**. If it says **This device has no English voice**, install an English voice in the settings of your computer and reload the page. In German, the app needs a German voice.
+
+### My engine recording does not play
+
+Use one to eight seconds of steady idling as a WAV or MP3 file. The line below the buttons says whether it is in use. After a reload, load it again.
+
+[Practice guide](README.md) · [Controls](controls.md) · [The exercises](exercises.md)

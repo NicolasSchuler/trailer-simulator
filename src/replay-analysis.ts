@@ -1,4 +1,5 @@
 import type { Route, Sample } from "./course.ts";
+import { decimal, t } from "./language.ts";
 import {
 	advance,
 	angle,
@@ -17,6 +18,10 @@ import type { Session } from "./session.ts";
 import { contactWithUser } from "./traffic.ts";
 
 export type Stage = "turnIn" | "follow" | "align";
+
+// Only the plain left reverse is taught, judged and practised in these stages.
+export const standardCorner = (s: Session) =>
+	s.course === "corner" && !s.challenge;
 
 // Match the car's rear axle to the nearest point of the example. Clock time
 // would put a cautious learner behind the example even on the exact same arc.
@@ -73,21 +78,20 @@ export function deviation(s: Session, active: boolean) {
 			Math.abs(m.lateral) >= 0.28)
 	)
 		return { active: true };
+	const { trailer, yaw } = m.reference;
+	const more = Math.abs(s.bend) > Math.abs(angle(trailer - yaw));
 	const label =
 		Math.abs(m.bend) >= 6
-			? `Bend differs by ${Math.abs(m.bend).toFixed(1)}°`
+			? t`${Math.abs(m.bend).toFixed(0)}° ${more ? "more" : "less"} bend than the example`
 			: Math.abs(m.heading) >= 8
-				? `${s.attached ? "Trailer" : "Car"} angle differs by ${Math.abs(m.heading).toFixed(1)}°`
+				? t`${s.attached ? "Trailer" : "Car"} points ${Math.abs(m.heading).toFixed(0)}° away from the example`
 				: Math.abs(m.lateral) >= 0.55
-					? `${s.attached ? "Axle" : "Hitch"} offset · ${Math.abs(m.lateral).toFixed(2)} m`
+					? t`${decimal(Math.abs(m.lateral), 2)} m beside the example`
 					: undefined;
 	return {
 		active: !!label,
 		label,
-		stage:
-			s.course === "corner" && !s.challenge
-				? phase(s.route, m.reference.distance)
-				: undefined,
+		stage: standardCorner(s) ? phase(s.route, m.reference.distance) : undefined,
 	};
 }
 
@@ -115,7 +119,6 @@ export function projectSteering(s: Session, handwheel: number, distance = 2) {
 				source: "stick",
 			},
 			direction,
-			s.attached ? angle(p.trailer - p.yaw) : 0,
 		);
 		const next = advance(p, steer, direction * step, s.d);
 		if (!s.attached) next.trailer = s.route.target.yaw;

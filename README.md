@@ -1,46 +1,52 @@
 # <img src="docs/images/rangierplatz-icon-small.webp" width="72" height="72" align="absmiddle" alt=""> Rangierplatz
 
-**A first-person trailer simulator for German Klasse BE learners.** Practise between lessons from the driver’s seat. Watch a left reverse, pause as the trailer turns and take the wheel at the moment you want to try.
+**Practise driving with a trailer from the driver's seat.** For learners of the German licence class BE who want to rehearse between two lessons: reversing round a corner, coupling, town, country road and motorway.
 
-[**Drive online**](https://nicolasschuler.github.io/trailer-simulator/) · [Practice guide](docs/README.md) · [Nine base exercises](docs/exercises.md) · [Controls](docs/controls.md) · [Build from source](docs/development.md#build-the-offline-file)
+[**Drive online**](https://nicolasschuler.github.io/trailer-simulator/) · [Practice guide](docs/README.md) · [Exercises](docs/exercises.md) · [Controls](docs/controls.md) · [Build it yourself](docs/development.md)
 
 [![GitHub Pages deployment](https://github.com/NicolasSchuler/trailer-simulator/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/NicolasSchuler/trailer-simulator/actions/workflows/pages.yml)
 
-[![The demo paused at Follow. The left mirror shows the side of the trailer, the map shows the bend, and Take the wheel sits below the steering wheel.](docs/images/cockpit.webp)](docs/images/cockpit.webp)
+[![Reverse left from the driver's seat, paused at Follow. The left mirror shows the side of the trailer. The coach says Follow the trailer, and the map shows the bend.](docs/images/cockpit.webp)](docs/images/cockpit.webp)
 
-## Try a left reverse
+## Get it
 
-[Open the simulator](https://nicolasschuler.github.io/trailer-simulator/) in a desktop browser with WebGL 2—you can also install it as an offline web app (PWA) from the browser address bar. Alternatively, download `Rangierplatz.html` or a desktop package for macOS, Windows or Linux from [GitHub Releases](https://github.com/NicolasSchuler/trailer-simulator/releases), or install on macOS via Homebrew:
+- **In the browser:** [open the simulator](https://nicolasschuler.github.io/trailer-simulator/) on a computer. If you choose **Install** in the browser, it also works offline.
+- **In German or English:** the app follows your browser. The button at the bottom left of the menu changes the language.
+- **As a file:** download `Rangierplatz.html` from the [releases](https://github.com/NicolasSchuler/trailer-simulator/releases) and open it. It needs no network and no installation.
+- **As an app:** the releases also have packages for Mac, Windows and Linux. With Homebrew on a Mac:
 
 ```sh
 brew install --cask NicolasSchuler/tap/rangierplatz
 ```
 
-`Rangierplatz.html` runs offline with no installation; on a Mac, double-click it in Finder. In a source checkout, look in `dist/` or [build the offline file](docs/development.md#build-the-offline-file).
+macOS asks for [one confirmation](native/README.md#open-it-for-the-first-time) at the first start.
 
-1. Leave **Reverse left**, **Guided** and **Assisted** selected. Choose **Watch demo**, then **Follow**.
-2. Hold <kbd>Q</kbd> to enlarge the left mirror. The trailer is already pointing into the side street, yet the steering wheel is almost straight.
-3. Release <kbd>Q</kbd> and choose **Take the wheel**. Hold <kbd>Shift</kbd> + <kbd>S</kbd> to reverse slowly. Tap <kbd>A</kbd> to steer left and follow the trailer.
+## Try the key moment of a left reverse
 
-Release the keys to slow to a stop. Press <kbd>Backspace</kbd> to rewind a few seconds, or choose **Watch demo** and **Follow** again to repeat the same moment.
+1. Choose **Reverse left** in the menu, then **Start**. In the introduction, choose **Watch the demo**. Click **Follow** to stop at that moment.
+2. Hold <kbd>Q</kbd> to enlarge the left mirror. The trailer already points into the side street, but the steering wheel is almost straight.
+3. Choose **Take the wheel**. Reverse slowly with <kbd>Shift</kbd> and <kbd>S</kbd>, and steer left with <kbd>A</kbd> to follow the trailer.
 
-## What would you like to practise?
+Let go of the keys to stop. <kbd>Backspace</kbd> takes you back a few seconds.
 
-Select the exercise name at the top left to change exercises.
+## Learn step by step
 
-- [Start in the yard](docs/getting-started.md) and see how a small steering input moves the trailer.
-- [Work through the left reverse](docs/reverse-left.md) with matching mirror and map views.
-- [Catch the trailer](docs/instructor.md) with sets of ten short attempts. Practise changing steering direction with optional spoken cues and automatic pauses.
-- [Take a mock exam](docs/mock-exam.md) covering coupling, pre-drive checks, a left reverse, one town junction and uncoupling. See which stages needed a second try.
-- [Try five harder approaches](docs/challenges.md), from parked cars to a blind-side reverse. Vary the starting angle, road width and crossing traffic.
-- [Try the other exercises](docs/exercises.md), from coupling the trailer to driving through town.
-- [Calibrate keyboard steering](docs/vehicle-setup.md), select a trailer and set up both mirrors.
-- [Replay your own drive](docs/controls.md#replay-your-drive) with <kbd>P</kbd> before restarting. Try **Compare** on a Guided left reverse. Change the wheel angle in the preview, then choose **Drive from here** to practise the correction.
+- **[Start in an empty yard](docs/getting-started.md)** and make the trailer bend for the first time.
+- **[Understand why](docs/why-it-works.md)** the trailer goes the other way. Each exercise has one picture to remember.
+- **[Work through twelve exercises](docs/exercises.md)**, from the first metre to the motorway. Good drives earn stars.
+- **[Repeat one hard moment](docs/instructor.md)** ten times with the instructor, or try [five narrow places](docs/challenges.md).
+- **[Drive on the open road](docs/open-road.md)**, a country road and a motorway with lorries, wind and a trailer that can sway.
+- **[Drive a mock exam](docs/mock-exam.md)** without any help.
+- **[Watch your drive again](docs/controls.md#replay-your-drive)**, find the mistake and drive on from there.
 
-[Driving settings](docs/driving-controls.md) include Automatic and Manual, grades, load distribution and wheel calibration. Use <kbd>N</kbd> for vehicle sound, <kbd>J</kbd> and <kbd>K</kbd> to indicate, and <kbd>L</kbd> for dipped headlights. Hold <kbd>Z</kbd> to lean out and look back.
+You can [choose among five cars and eight trailers](docs/vehicle-setup.md) or enter the measurements of your school's rig. Keyboard, mouse, touch screen, gamepad and [steering wheel](docs/driving-controls.md#set-up-a-steering-wheel) all work.
 
-Press <kbd>H</kbd> for controls or <kbd>R</kbd> to restart. [Get help if you’re stuck](docs/troubleshooting.md).
+Stuck? Press <kbd>H</kbd> for the reason behind the coach's advice, or look at [troubleshooting](docs/troubleshooting.md).
 
-Results describe your attempt on a fictional course. Your instructor can help you relate the example to your own vehicle and assess your driving in traffic.
+## What it cannot tell you
 
-[Vehicle setup](docs/vehicle-setup.md) · [Simulation and limits](docs/simulation.md) · [Development](docs/development.md) · [LLM guide](llm.txt)
+The streets are invented, and the results describe your drive in this app. They do not say whether you would pass a test. Practise with a real trailer and your instructor, and read [what the simulation leaves out](docs/simulation.md).
+
+## Licence
+
+Rangierplatz is available under the [MIT License](LICENSE). The page it builds also contains [three.js](https://threejs.org) (MIT) and the [Inter](https://rsms.me/inter/) typeface (SIL Open Font License 1.1). Their notices are included.

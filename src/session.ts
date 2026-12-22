@@ -1,19 +1,23 @@
-import { Corrections, evaluate, maxKerbGap } from "./assessment.ts";
+import { Corrections, evaluate } from "./assessment.ts";
 import { Challenge, type ChallengePlan } from "./challenge.ts";
 import type { Course, Route, Sample } from "./course.ts";
 import {
 	collision,
 	dockError,
+	lateralDistance,
 	nearest,
 	route,
-	straightMarkerHalfLength,
+	sampleStep,
 } from "./course.ts";
 import { DriveLog, driveAdvice, drivingRoute } from "./drive.ts";
+import { gearDirection } from "./drivetrain.ts";
 import { Dynamics } from "./dynamics.ts";
+import { Example } from "./example.ts";
 import {
 	blocked,
 	coneContact,
 	detachedContact,
+	jackknifed,
 	parkedCars,
 	type Traffic,
 } from "./parking.ts";
@@ -23,7 +27,6 @@ import {
 	advance,
 	angle,
 	axle,
-	brakingDeceleration,
 	clamp,
 	dt,
 	handwheelDegrees,
@@ -33,8 +36,11 @@ import {
 	type WheelTravel,
 	wheelTravel,
 } from "./rig.ts";
+import { isRoad, RoadDrive } from "./road-drive.ts";
+import { RoadDynamics } from "./road-dynamics.ts";
 import { Steering } from "./steering.ts";
 import { Encounter, type RoadUsers } from "./traffic.ts";
+import { beforeTheStart, farEnough } from "./way-out.ts";
 import { yardAdvice, yardContact, yardRoute } from "./yard.ts";
 
 export interface Command {
@@ -55,14 +61,18 @@ interface Snapshot {
 	steer: number;
 	distance: number;
 	counter: Corrections;
+	reversed: number;
+	reversedAgain: number;
 	direction: number;
 	indicator: number;
 	cancelDirection: number;
 	log: DriveLog;
 	strikes: number;
+	noticed: string[];
 }
 export class Session {
 	challenge?: Challenge;
+	readonly road?: RoadDrive;
 	procedureErrors = 0;
 	elapsed = 0;
 	encounter: Encounter;
@@ -71,7 +81,7 @@ export class Session {
 	route: Route;
 	pose: Rig;
 	readonly steering = new Steering();
-	readonly dynamics = new Dynamics();
+	readonly dynamics: Dynamics;
 	get steer() {
 		return this.steering.angle;
 	}
@@ -81,8 +91,11 @@ export class Session {
 	speed = 0;
 	distance = 0;
 	wheels = stationaryWheels();
-	private demoWheels = [stationaryWheels()];
 	direction = 0;
+	reversed = 0; // metres rolled back in all
+	reversedAgain = Infinity; // and since the rig last went forward
+	farEnough = false; // it may stop going forward and reverse again
+	noticed: string[] = []; // faults that hurt nobody today
 	counter = new Corrections();
 	log = new DriveLog();
 	parkedVehicles: ReturnType<typeof parkedCars>;
@@ -96,14 +109,15 @@ export class Session {
 	get inspecting() {
 		return this.course === "prepare";
 	}
-	look = 0;
+	look = 0; // direction of the driver's view, positive to the right
+	glance = 0; // enlarged mirror, -1 left or 1 right
 	indicator = 0;
 	cancelDirection = 0;
 	toggleIndicator(side: number) {
 		this.indicator = this.indicator === side ? 0 : side;
 		this.cancelDirection = 0;
 	}
-	private checkStalk() {
+	checkStalk() {
 		// Approximate the steering-column cam. Arm only after turning into
 		// the selected side. Small corrections and hazards stay latched.
 		const side = this.indicator;
@@ -126,6 +140,9 @@ export class Session {
 	watching = false;
 	playhead = 0;
 	playing = false;
+	private exampleDrive?: Example;
+	// Who drove. Stars are for drives of one's own, from the start to the finish.
+	driven: "whole" | "partly" | "demonstration" = "whole";
 	outcome = "";
 	rigWork = false;
 	brakeTest = false;
@@ -134,6 +151,7 @@ export class Session {
 	// A Guided warning can pause the simulation at speed. When resuming,
 	// hold the pedals until the driver deliberately takes control.
 	instructorBrake = false;
+	halted = false; // a drill is over, whatever the driver still presses
 	procedure: Procedure;
 	history: Snapshot[] = [];
 	historyClock = 0;
@@ -146,6 +164,9 @@ export class Session {
 		plan?: ChallengePlan,
 	) {
 		if (plan && course === "corner") this.challenge = new Challenge(plan, d);
+		if (isRoad(course))
+			this.road = new RoadDrive(course, d, roadUsers === "off" ? 0 : 1);
+		this.dynamics = this.road ? new RoadDynamics() : new Dynamics();
 		this.encounter = new Encounter(
 			course === "drive" ? roadUsers : "off",
 			traffic,
@@ -158,6 +179,7 @@ export class Session {
 		this.d = d;
 		this.route =
 			this.challenge?.route ??
+			this.road?.route ??
 			(this.inYard
 				? yardRoute(course, d)
 				: course === "drive"
@@ -169,6 +191,11 @@ export class Session {
 		this.procedure = new Procedure(course === "couple");
 		this.direction = this.route.direction;
 		this.challenge?.tick(this);
+	}
+	// Begin at another place, before anybody has touched the controls.
+	startOn(route: Route) {
+		this.route = route;
+		this.pose = route.start;
 	}
 	// Removing a foot brake at rest can cause creep or roll on a grade.
 	get pauseOnControlLoss() {
@@ -198,23 +225,26 @@ export class Session {
 	// Only predict a gear change once actual travel has stopped.
 	get travelDirection() {
 		if (this.speed) return Math.sign(this.speed);
-		const gear = this.gear;
-		if (gear === "R") return -1;
-		if (gear === "D" || gear === "1" || gear === "2") return 1;
-		return this.direction || this.route.direction;
+		return gearDirection(this.gear) || this.direction || this.route.direction;
 	}
+	// The example shows the exercises that depend on the right moment to steer.
 	get canDemo() {
 		return (
 			!this.challenge &&
-			this.course === "corner" &&
 			!this.assessed &&
-			!this.outcome
+			!this.outcome &&
+			(this.course === "couple"
+				? !this.attached && !this.rigWork
+				: this.course === "corner" || this.course === "forward")
 		);
 	}
 	get canRewind() {
+		if (this.road)
+			return !this.assessed && !this.outcome && this.road.canRewind;
 		return (
 			!this.assessed &&
 			!this.outcome &&
+			!this.halted &&
 			!this.rigWork &&
 			!this.brakeTest &&
 			!this.inspecting
@@ -226,14 +256,20 @@ export class Session {
 	get end() {
 		return this.route.path.length - 1;
 	}
+	// The example stands at the target, so there is nothing left to take over.
+	get exampleDone() {
+		return this.watching && !this.playing && this.playhead >= this.end - 0.5;
+	}
 	get result() {
 		if (this.challenge) return this.challenge.result(this.pose);
+		if (this.road) return this.road.result(this.pose);
 		return evaluate(this.pose, this.d, this.course, this.route);
 	}
 	get dock() {
 		return dockError(this.pose, this.route.target, this.d);
 	}
 	contactAt(p: Rig) {
+		if (this.road) return this.contact;
 		if (this.challenge) return this.challenge.contact(p, this.encounter.actors);
 		if (this.inYard) return yardContact(p, this.d);
 		return (
@@ -268,6 +304,7 @@ export class Session {
 			this.course === "couple" &&
 			!this.outcome &&
 			!this.contact &&
+			!this.watching &&
 			!this.rigWork &&
 			!this.attached &&
 			!this.speed &&
@@ -294,69 +331,62 @@ export class Session {
 	get goalSteering() {
 		return this.steeringFor(this.sample);
 	}
-	steeringFor(t: Sample) {
-		if (this.pose === t || !this.attached || this.inYard) return t.steer;
+	// The wheel that brings the rig back to the example, driving in its direction
+	// or, after a mistake, the other way. It only moves the suggested angle.
+	steeringFor(t: Sample, direction = this.route.direction) {
+		// The lessons in the yard hold the wheel still. In front of the start of
+		// the first one the rig has to come back straight.
+		const early = this.course === "point" && beforeTheStart(this) > 0.3;
+		const example = direction === this.route.direction;
+		if (this.pose === t || (this.inYard && example && !early)) return t.steer;
+		const base = early ? 0 : t.steer;
 		const lateral = lateralDistance(this.pose, t);
-		if (this.route.direction > 0) {
-			// Curvature feedback per metre of cross-track error and per radian
-			// of heading error. This changes only the suggested handwheel angle.
-			const correction = 0.11 * lateral + 0.63 * angle(this.pose.yaw - t.yaw);
-			return clamp(
-				Math.atan(Math.tan(t.steer) - this.d.wheelbase * correction),
-				-lock,
-				lock,
-			);
+		if (direction > 0 || !this.attached) {
+			// Curvature per metre beside the line and per radian of heading. A car
+			// alone steers the other way round in reverse.
+			const turned = angle(this.pose.yaw - t.yaw);
+			const curve =
+				direction > 0
+					? -0.11 * lateral - 0.63 * turned
+					: -0.36 * lateral + 0.9 * turned;
+			const steer = Math.atan(Math.tan(base) + this.d.wheelbase * curve);
+			return clamp(steer, -lock, lock);
 		}
 		const a = angle(this.bend - (t.trailer - t.yaw));
 		const heading = angle(this.pose.trailer - t.trailer);
 		return clamp(
-			t.steer - 1.82 * a - 1.03 * heading + 0.19 * lateral,
+			base - 1.82 * a - 1.03 * heading + 0.19 * lateral,
 			-lock,
 			lock,
 		);
 	}
+	private get example() {
+		this.exampleDrive ??= new Example(this.route, this.d, this.attached);
+		return this.exampleDrive;
+	}
 	demo(index: number) {
 		if (!this.canDemo) return;
 		this.watching = true;
+		this.driven = "demonstration";
 		this.contact = "";
 		this.blockedDirection = 0;
 		this.instructorBrake = false;
-		this.direction = this.route.direction;
+		const { direction } = this.route;
+		this.direction = direction;
 		this.playhead = clamp(index, 0, this.end);
-		const i = Math.round(this.playhead);
-		// Cache the wheel readings at each visited point for arbitrary seeks.
-		const path = this.route.path;
-		for (let j = this.demoWheels.length; j <= i; j++) {
-			const start = path[j - 1],
-				end = path[j];
-			this.demoWheels.push(
-				wheelTravel(
-					this.demoWheels[j - 1],
-					start,
-					end,
-					start.distance - end.distance,
-					this.d,
-					true,
-				),
-			);
-		}
-		this.wheels = this.demoWheels[i];
-		this.pose = this.route.path[i];
-		this.distance = -this.route.path[i].distance;
-		this.steer = this.route.path[i].steer;
-		this.speed = this.playing ? -1 : 0;
-		if (this.playing) {
-			this.steering.rate =
-				(path[Math.min(i + 1, this.end)].steer -
-					path[Math.max(0, i - 1)].steer) /
-				0.04;
-		} else this.dynamics.reset(0, this.distance);
-		if (i === this.end) {
-			this.playing = false;
-			this.speed = 0;
-			this.steering.rate = 0;
-			this.dynamics.reset(0, this.distance);
-		}
+		if (Math.round(this.playhead) === this.end) this.playing = false;
+		const { sample, wheels, speed, turning } = this.playing
+			? this.example.passing(this.playhead)
+			: this.example.at(this.playhead);
+		this.pose = sample;
+		this.wheels = wheels;
+		this.distance = direction * sample.distance;
+		this.speed = this.playing ? direction * speed : 0;
+		this.steer = sample.steer;
+		this.steering.rate = turning;
+		if (this.course === "forward")
+			this.indicator = sample.distance < this.route.align ? 1 : 0;
+		if (!this.playing) this.dynamics.reset(0, this.distance);
 	}
 	pauseAt(moment: "turnIn" | "follow" | "align") {
 		if (!this.canDemo) return;
@@ -368,9 +398,12 @@ export class Session {
 	}
 	takeOver() {
 		if (!this.canDemo || !this.watching) return;
-		if (this.playhead > 0) this.counter.tick(-0.01);
-		this.watching = false;
 		this.playing = false;
+		this.demo(this.playhead); // stand exactly on a point of the example
+		if (this.playhead > 0) this.counter.tick(this.route.direction * 0.01);
+		this.reversed = Math.max(0, -this.distance);
+		this.driven = this.playhead > 0 ? "partly" : "whole";
+		this.watching = false;
 		this.speed = 0;
 		this.steering.reset(this.steer);
 		this.dynamics.reset(0, this.distance);
@@ -379,6 +412,7 @@ export class Session {
 	rewind() {
 		if (!this.canRewind) return;
 		this.instructorBrake = false;
+		if (this.road) return this.road.rewind(this);
 		if (this.watching) {
 			this.demo(this.playhead - 150);
 			return;
@@ -393,13 +427,12 @@ export class Session {
 		this.dynamics.reset(0, this.distance);
 		this.contact = "";
 		this.outcome = "";
+		this.farEnough = false;
 	}
 	handleProcedure(item: string) {
 		if (this.outcome || !this.rigWork) return;
 		if (!this.procedure.choose(item)) {
 			this.procedureErrors++;
-			if (this.assessed)
-				this.procedure.feedback = "Check the sequence and try again.";
 			return;
 		}
 		if (!this.attached && this.procedure.done.has("Engage coupling")) {
@@ -443,150 +476,120 @@ export class Session {
 	}
 	tick(c: Command) {
 		if (this.outcome) return this.settle();
+		if (this.road)
+			return this.road.tick(this, this.road.waiting ? c : this.instructed(c));
 		if (!this.watching) this.elapsed += dt;
 		if (this.couplingProgress < 1)
 			this.couplingProgress = Math.min(1, this.couplingProgress + dt / 0.4);
 		if (this.rigWork || this.inspecting) return;
-		if (this.instructorBrake) {
-			if (c.brake || c.pedal) this.instructorBrake = false;
-			else c = { ...c, brake: true, brakePedal: 1, slow: true, clutch: 1 };
-		}
-		if (!this.spotterRequested && (c.pedal < 0 || this.dynamics.gear))
-			c = { ...c, pedal: 0, brake: true, brakePedal: 1 };
-		if (this.course === "drive") {
-			this.log.tick(
-				this.pose,
-				this.d,
-				this.speed,
-				this.indicator,
-				dt,
-				this.look,
-			);
-			const violation = this.encounter.step(
-				this.pose,
-				this.d,
-				this.speed,
-				this.log,
-				dt,
-			);
-			if (this.log.missed || violation) {
-				if (violation.startsWith("Contact")) {
-					this.contact = violation;
-					this.strikes++;
-					this.dynamics.impact(this.speed);
-				}
-				this.fail(violation || this.log.missed);
-				return;
-			}
-			if (
-				!this.speed &&
-				driveAdvice(this.pose, this.d, this.route, this.log).done
-			) {
-				this.outcome = "Road exercise complete";
-				return;
-			}
-		}
-		if (this.watching) {
-			if (this.playing) {
-				this.demo(this.playhead + dt / 0.02);
-				// The instructor follows the recorded path. Feed the same speed into
-				// the running gear without letting the pedals move the recording.
-				if (this.playing) this.dynamics.demoStep(this.steer, this.bend, this.d);
-			}
-			return;
-		}
-		this.steering.step(c, this.speed, this.attached ? this.bend : 0);
+		const command = this.instructed(c);
+		if (this.course === "drive" && this.townRules()) return;
+		if (this.watching) return this.playDemo();
+		this.steering.step(command, this.speed);
 		this.checkStalk();
 		if (this.challenge) {
 			this.challenge.tick(this);
 			if (this.outcome) return;
 		}
-		if (this.contact) {
-			const gearDirection =
-				this.dynamics.gear === "R"
-					? -1
-					: this.dynamics.gear === "D" ||
-							this.dynamics.gear === "1" ||
-							this.dynamics.gear === "2"
-						? 1
-						: 0;
-			const intent = Math.sign(c.pedal) || (c.brake ? 0 : gearDirection);
-			let isBlocked = intent === this.blockedDirection;
-			if (this.contact === "Hitch angle limit" && intent) {
-				const probe = advance(this.pose, this.steer, intent * 0.005, this.d);
-				const probeBend = Math.abs(angle(probe.trailer - probe.yaw));
-				isBlocked =
-					probeBend >= Math.abs(this.bend) - 1e-9 &&
-					this.contactAt(probe) === "Hitch angle limit";
-			}
-			if (isBlocked) {
-				this.dynamics.step(
-					0,
-					{ ...c, pedal: 0, brake: true },
-					this.steer,
-					this.bend,
-					this.d,
-					this.attached,
-				);
-				return;
-			}
+		if (this.contact && this.pushesOn(command)) {
+			this.advanceForces(0, { ...command, pedal: 0, brake: true });
+			return;
 		}
-		if (this.brakeTest) {
-			if (!c.brake) this.brakeStarted = false;
-			if (c.brake && !this.brakeHeld)
-				this.brakeStarted = this.speed * 3.6 >= 5 && this.speed * 3.6 <= 8;
-			this.brakeHeld = c.brake;
-		}
+		if (this.brakeTest) this.watchBrakeTest(command);
 		this.dynamics.heading = this.pose.yaw;
-		const nextSpeed = this.dynamics.step(
-			this.speed,
+		const speed = this.speed;
+		this.speed = this.advanceForces(speed, command);
+		this.move((speed + this.speed) * 0.5 * dt, command);
+	}
+	private advanceForces(speed: number, c: Command) {
+		return this.dynamics.step(
+			speed,
 			c,
 			this.steer,
 			this.attached ? this.bend : 0,
 			this.d,
 			this.attached,
 		);
-		const step = (this.speed + nextSpeed) * 0.5 * dt;
-		this.speed = nextSpeed;
+	}
+	// Pedals are taken over after an instructor stop, and while Solo practice
+	// waits for the driver to be ready.
+	private instructed(c: Command): Command {
+		if (this.halted)
+			return { ...c, pedal: 0, brake: true, brakePedal: 1, slow: true };
+		if (this.instructorBrake) {
+			if (c.brake || c.pedal) this.instructorBrake = false;
+			else return { ...c, brake: true, brakePedal: 1, slow: true, clutch: 1 };
+		}
+		if (this.unwatched(c))
+			return { ...c, pedal: 0, brake: true, brakePedal: 1 };
+		return c;
+	}
+	// In Solo the car does not reverse before somebody stands behind the trailer.
+	unwatched({ pedal }: Command) {
+		return !this.spotterRequested && (pedal < 0 || !!this.dynamics.gear);
+	}
+	// Stop line, right of way and signals in town. True once the drive is over.
+	private townRules() {
+		this.log.tick(this.pose, this.d, this.speed, this.indicator, dt, this.look);
+		const violation = this.encounter.step(
+			this.pose,
+			this.d,
+			this.speed,
+			this.log,
+			dt,
+		);
+		if (this.log.missed || violation) {
+			if (violation.startsWith("Contact")) {
+				this.contact = violation;
+				this.strikes++;
+				this.dynamics.impact(this.speed);
+			}
+			this.fail(violation || this.log.missed);
+		} else if (
+			!this.speed &&
+			driveAdvice(this.pose, this.d, this.route, this.log).done
+		)
+			this.outcome = "Road exercise complete";
+		return !!this.outcome;
+	}
+	private playDemo() {
+		if (!this.playing) return;
+		const { speed } = this.example.passing(this.playhead);
+		this.demo(this.playhead + (dt * speed) / sampleStep);
+		// The instructor follows the recorded path. Feed the same speed into
+		// the running gear without letting the pedals move the recording.
+		if (this.playing)
+			this.dynamics.demoStep(this.speed, this.steer, this.bend, this.d);
+	}
+	// After a contact, only driving away from the obstacle is allowed.
+	private pushesOn(c: Command) {
+		const intent =
+			Math.sign(c.pedal) || (c.brake ? 0 : gearDirection(this.dynamics.gear));
+		if (this.contact === jackknifed && intent) {
+			const probe = advance(this.pose, this.steer, intent * 0.005, this.d);
+			const probeBend = Math.abs(angle(probe.trailer - probe.yaw));
+			return (
+				probeBend >= Math.abs(this.bend) - 1e-9 &&
+				this.contactAt(probe) === jackknifed
+			);
+		}
+		return intent === this.blockedDirection;
+	}
+	private watchBrakeTest(c: Command) {
+		if (!c.brake) this.brakeStarted = false;
+		if (c.brake && !this.brakeHeld)
+			this.brakeStarted = this.speed * 3.6 >= 5 && this.speed * 3.6 <= 8;
+		this.brakeHeld = c.brake;
+	}
+	private move(step: number, c: Command) {
 		if (step === 0) return;
 		const p = advance(this.pose, this.steer, step, this.d);
 		if (!this.attached) p.trailer = this.route.target.yaw;
 		const impact = this.contactAt(p);
-		if (impact) {
-			const fresh = !this.contact;
-			if (fresh) this.strikes++;
-			this.blockedDirection = Math.sign(step);
-			this.contact = impact;
-			if (fresh) this.dynamics.impact(this.speed);
-			this.speed = 0;
-			if (this.assessed || impact.startsWith("Contact with "))
-				this.fail(impact);
-			return;
-		}
+		if (impact) return this.touch(impact, Math.sign(step));
 		this.contact = "";
-		if (this.direction !== Math.sign(step)) {
-			this.direction = Math.sign(step);
-		}
-		if (this.historyClock <= 0) {
-			const { pose, steer, distance, direction, strikes } = this;
-			this.history.push({
-				elapsed: this.elapsed,
-				encounter: this.encounter.copy(),
-				pose,
-				wheels: this.wheels,
-				steer,
-				distance,
-				counter: this.counter.copy(),
-				direction,
-				indicator: this.indicator,
-				cancelDirection: this.cancelDirection,
-				strikes,
-				log: Object.assign(new DriveLog(), this.log),
-			});
-			if (this.history.length > 600) this.history.shift();
-			this.historyClock = 0.1;
-		}
-		this.historyClock -= dt;
+		this.direction = Math.sign(step);
+		this.remember();
 		if (this.course === "corner") {
 			this.counter.tick(step);
 			if (this.corrections > 3) {
@@ -602,9 +605,60 @@ export class Session {
 			this.d,
 			this.attached,
 		);
+		if (this.course === "forward") this.watchSignal(p);
 		this.pose = p;
 		this.distance += step;
-		if (this.speed !== 0) return;
+		if (step > 0) this.reversedAgain = 0;
+		else {
+			this.reversed -= step;
+			this.reversedAgain -= step;
+		}
+		this.farEnough = step > 0 && this.route.direction < 0 && farEnough(this);
+		if (this.speed === 0) this.checkFinish(c);
+	}
+	// Somebody behind has to know about the turn before it begins.
+	private watchSignal(next: Rig) {
+		const { route, pose, indicator } = this;
+		const turning = (p: Rig) => nearest(p, route).distance >= route.turnIn;
+		const slip = "Turned without signalling";
+		if (indicator === 1 || !turning(next) || turning(pose)) return;
+		if (!this.noticed.includes(slip)) this.noticed.push(slip);
+	}
+	private touch(impact: string, direction: number) {
+		const fresh = !this.contact;
+		if (fresh) this.strikes++;
+		this.blockedDirection = direction;
+		this.contact = impact;
+		if (fresh) this.dynamics.impact(this.speed);
+		this.speed = 0;
+		if (this.assessed || impact.startsWith("Contact with ")) this.fail(impact);
+	}
+	private remember() {
+		if (this.historyClock <= 0) {
+			const { pose, steer, distance, direction, strikes } = this;
+			this.history.push({
+				elapsed: this.elapsed,
+				encounter: this.encounter.copy(),
+				pose,
+				wheels: this.wheels,
+				steer,
+				distance,
+				counter: this.counter.copy(),
+				reversed: this.reversed,
+				reversedAgain: this.reversedAgain,
+				direction,
+				indicator: this.indicator,
+				cancelDirection: this.cancelDirection,
+				strikes,
+				noticed: [...this.noticed],
+				log: Object.assign(new DriveLog(), this.log),
+			});
+			if (this.history.length > 600) this.history.shift();
+			this.historyClock = 0.1;
+		}
+		this.historyClock -= dt;
+	}
+	private checkFinish(c: Command) {
 		if (this.brakeTest) {
 			if (this.brakeStarted && c.brake) this.outcome = "Brake check complete";
 			this.brakeStarted = false;
@@ -616,266 +670,4 @@ export class Session {
 		)
 			this.outcome = "Target reached";
 	}
-}
-
-function lateralDistance(p: Rig, t: Sample) {
-	return (p.x - t.x) * Math.cos(t.yaw) + (p.z - t.z) * Math.sin(t.yaw);
-}
-
-export function coaching(s: Session) {
-	const { course, route: r, pose: p } = s;
-	const stage = (
-		title: string,
-		detail: string,
-		part: number,
-		aim: number | null = null,
-	) => ({ title, detail, part, aim });
-	if (s.outcome) return stage(s.outcome, "Restart to practise again.", -1);
-	if (s.contact)
-		return stage(
-			s.contact,
-			"Stop. Move away in the opposite direction or rewind to try again.",
-			-1,
-		);
-	if (s.brakeTest)
-		return stage(
-			"Brake check",
-			"Drive forward at 5–8 km/h, then hold the brake until stopped.",
-			3,
-		);
-	if (s.challenge) return s.challenge.coach(s);
-
-	const t = s.sample;
-	const aim = s.steeringFor(t);
-	const headingOffset = Math.abs(angle(p.yaw - t.yaw));
-	const lateralOffset = Math.abs(lateralDistance(p, t));
-	// Along the exit straight, driving farther than the example can still
-	// be a valid finish. Limit steering advice by heading and cross-track error.
-	const missedTurn = headingOffset > 18 * rad || lateralOffset > 1.35;
-	const retryTurn = () =>
-		stage(
-			"Off the example path",
-			"Stop and check all around. Rewind to practise the turn from the approach.",
-			-1,
-		);
-	if (s.inYard || course === "drive") {
-		const tip = s.inYard
-			? yardAdvice(course, p, s.d, r)
-			: driveAdvice(p, s.d, r, s.log);
-		if (course === "drive" && !tip.done && tip.part >= 0 && missedTurn)
-			return retryTurn();
-		if (course === "drive" && s.encounter.advice && !tip.done)
-			return stage("Check the crossing", s.encounter.advice, 1, aim);
-		return {
-			...tip,
-			aim: tip.done || tip.part < 0 ? null : aim,
-		};
-	}
-	if (!s.attached) {
-		const err = s.dock;
-		if (s.nearHitch)
-			return stage("At the hitch", "Step out to connect the trailer.", 3);
-		const side = err.lateral < 0 ? "left" : "right";
-		const lateral = Math.abs(err.lateral);
-		if (s.speed > 0)
-			return stage(
-				"Repositioning",
-				"Check all around. Stop before reversing again.",
-				-1,
-			);
-		if (
-			err.back < 0 ||
-			(err.back < 0.2 && lateral >= 0.14) ||
-			lateralOffset > 0.22 ||
-			headingOffset > 8 * rad
-		)
-			return stage(
-				"Pull forward",
-				"Stop. Pull forward when clear or rewind. Line up the ball with the socket before reversing again.",
-				-1,
-			);
-		if (
-			err.back < 0.17 + s.speed ** 2 / (2 * brakingDeceleration) &&
-			lateral < 0.14
-		)
-			return stage(
-				"Brake at the hitch",
-				"Stop with the ball just short of the socket before stepping out.",
-				3,
-			);
-		return stage(
-			"Line up the hitch",
-			`Socket ${err.back.toFixed(2)} m back, ${lateral.toFixed(2)} m ${side}. Stop less than 17 cm short and within 14 cm sideways.`,
-			1,
-			aim,
-		);
-	}
-
-	const q = t.distance;
-	const bend = s.bend / rad;
-	const wheelOffLine = Math.abs(s.steer - aim) > 2 * rad;
-	const pos = s.result;
-	if (Math.abs(bend) > 46)
-		return stage(
-			"Check the angle",
-			"Stop. Check all around and pull forward gently to reduce the bend.",
-			-1,
-		);
-	if (pos.done) {
-		const detail =
-			course === "straight"
-				? "The trailer axle is between the markers."
-				: course === "forward"
-					? "Both vehicles are clear of the junction and aligned in the lane."
-					: "Both vehicles are parallel, clear of the corner and within the kerb limit.";
-		return stage("Stop here", `${detail} Brake to finish.`, 3);
-	}
-	if (s.speed * r.direction < 0)
-		return stage(
-			"Repositioning",
-			"Check the mirrors and your surroundings. Stop before changing direction.",
-			-1,
-		);
-	if (course === "straight") {
-		const remaining = r.target.z - s.parked.z;
-		if (remaining < -straightMarkerHalfLength)
-			return stage(
-				"Pull forward",
-				"Move the trailer axle back between the cones.",
-				-1,
-			);
-		return stage(
-			"Reverse straight",
-			Math.abs(bend) > 1.5 || wheelOffLine
-				? `${wheelInstruction(s.steer, aim)} Compare the trailer edges in both mirrors.`
-				: `Compare both mirrors. ${Math.max(0, remaining).toFixed(1)} m to the stop mark.`,
-			1,
-			aim,
-		);
-	}
-	if (course === "forward") {
-		if (missedTurn) return retryTurn();
-		if (q < r.turnIn)
-			return stage(
-				"Approach the junction",
-				`${wheelOffLine ? wheelInstruction(s.steer, aim) : s.indicator !== 1 ? "Check mirrors and signal right (K)." : "Hold Shift to creep."} Begin the right turn in ${(r.turnIn - q).toFixed(1)} m.`,
-				0,
-				aim,
-			);
-		if (q < r.align - 0.5)
-			return stage(
-				"Right turn",
-				`${wheelInstruction(s.steer, aim)} Watch the inside wheel in the right mirror. Allow room for it to cut in.`,
-				1,
-				aim,
-			);
-		return stage(
-			"Straighten up",
-			`${wheelInstruction(s.steer, aim)} Clear the junction with the whole trailer.`,
-			3,
-			aim,
-		);
-	}
-
-	// Distance alone cannot tell whether the trailer has started to turn.
-	// Retire the reference as soon as the real bend or heading departs too
-	// far from it. These are coaching thresholds, never scoring boundaries.
-	const bendError = angle(s.bend - (t.trailer - t.yaw)) / rad;
-	const headingError = angle(p.trailer - t.trailer) / rad;
-	if (pos.clear && pos.gap > maxKerbGap)
-		return stage(
-			"Check the gap",
-			`Stop. The wider vehicle is ${pos.gap.toFixed(2)} m from the kerb. Reposition within 1 m.`,
-			-1,
-		);
-	if (
-		Math.hypot(p.x - t.x, p.z - t.z) > 1.75 ||
-		Math.abs(headingError) > 14 ||
-		Math.abs(bendError) > 12 ||
-		bend < -6
-	) {
-		const reason =
-			bend < -6
-				? "Trailer turning right"
-				: bendError < -12 && bend < 4
-					? "Missed the opening"
-					: bendError > 12
-						? "Too much bend"
-						: "Off the example path";
-		return stage(
-			reason,
-			"Stop and check both mirrors. Pull forward to reposition when clear, or rewind and retry.",
-			-1,
-		);
-	}
-	const action = wheelInstruction(s.steer, aim);
-	if (q < r.turnIn - 0.04)
-		return stage(
-			"Approach the corner",
-			Math.abs(bend) > 1.5 || wheelOffLine
-				? `${action} Line up the trailer before it reaches the opening.`
-				: `Reverse straight. In ${(r.turnIn - q).toFixed(1)} m the trailer axle will be near the entrance. Watch the left mirror.`,
-			0,
-			aim,
-		);
-	// The paused example and an exact handover are already at the target.
-	// Explain the next movement as the driver resumes reversing. Once the
-	// driver deviates, follow the live feedback angle instead.
-	const exampleIndex = Math.round(s.playhead);
-	const next =
-		p === r.path[exampleIndex] && s.steer === aim
-			? r.path[exampleIndex + 1]
-			: undefined;
-	if (q < r.align && p.trailer < 1.27) {
-		if (bend < 6 || (q < r.follow && aim >= 0)) {
-			let detail = `${action} Watch the left trailer wheel as the trailer enters the side street.`;
-			if (next && next.steer < t.steer && aim > 0)
-				detail =
-					"Ease off the right lock as you reverse. Watch the left trailer wheel enter the side street.";
-			else if (bend < 4 && aim > 0 && s.steer <= aim)
-				detail =
-					"Turn right so the bottom of the wheel moves left. Watch the trailer wheel at the opening.";
-			else if (next && next.steer > t.steer)
-				detail =
-					"Add a little more right steering as you reverse. Watch the trailer start to turn left.";
-			return stage("Point the trailer", detail, 1, aim);
-		}
-		return stage(
-			"Follow the trailer",
-			next && next.steer < t.steer && aim <= 0
-				? "As you reverse, steer left to follow the trailer. Watch the inside wheel and the front swing."
-				: `${action} Watch the inside wheel and the front swing.`,
-			2,
-			aim,
-		);
-	}
-	if (Math.abs(bend) > 3) {
-		let detail = `${action} Watch the angle shrink as the trailer lines up with the kerb.`;
-		if (next && next.steer < t.steer && aim < 0)
-			detail =
-				"Add a little left steering as you reverse to bring the car in line. Watch the hitch angle shrink.";
-		else if (next && next.steer > t.steer && aim < 0)
-			detail =
-				"Ease the wheel back towards centre as you reverse. Compare the trailer edges in both mirrors.";
-		return stage("Bring the car in line", detail, 3, aim);
-	}
-	return stage(
-		"Finish parallel",
-		`${action} Clear the corner and stop parallel to the kerb.`,
-		3,
-		aim,
-	);
-}
-
-// Describe movement towards the same road-wheel angle used by the HUD.
-// A decreasing right-hand angle calls for unwinding, not more right lock.
-function wheelInstruction(current: number, aim: number) {
-	if (handwheelDegrees(aim) === 0) return "Ease the wheel to centre.";
-	const side = aim > 0 ? "right" : "left";
-	if (Math.abs(aim - current) < 0.3 * rad)
-		return `Hold a ${side} steering angle.`;
-	if (current * aim < 0) return `Unwind through centre and steer ${side}.`;
-	if (Math.abs(current) > Math.abs(aim))
-		return "Ease the wheel back towards centre.";
-	return `Steer ${side}.`;
 }

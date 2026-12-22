@@ -1,11 +1,13 @@
 import { type PerspectiveCamera, Vector3 } from "three";
+import { decimal, shown, t } from "./language.ts";
+import { attribute, el, label, on, show } from "./page.ts";
 import { canCompare, measure, projectSteering } from "./replay-analysis.ts";
 import {
 	angle,
 	axle,
 	ball,
 	body,
-	carWidth,
+	carOutline,
 	handwheelDegrees,
 	lock,
 	offset,
@@ -16,39 +18,30 @@ import {
 	steeringRatio,
 } from "./rig.ts";
 import type { Session } from "./session.ts";
+import { wheelWords } from "./words.ts";
 
-const amber = "#ffd266";
-const mint = "#69ffd9";
-const max = handwheelDegrees(lock);
-const byId = <T extends HTMLElement = HTMLElement>(id: string) =>
-	document.getElementById(id) as T;
-const wheel = (degrees: number) =>
-	degrees === 0 ? "Centre" : `${Math.abs(degrees)}° ${degrees < 0 ? "L" : "R"}`;
-const bend = (p: Rig) => `${(angle(p.trailer - p.yaw) / rad).toFixed(1)}°`;
+// The three lines on the road. replay.css shows a piece of each in the panel.
+const own = "#f2f7ff";
+const example = "#ffbf48";
+const trial = "#7db8ff";
+const most = handwheelDegrees(lock);
 
-export const comparePanel = `
-<div id="compareLayer" hidden>
-<canvas id="comparisonPlot" aria-hidden="true"></canvas>
-<aside aria-label="Steering comparison" class="comparePanel">
-<div class="matchTable">
-<div class="matchLegend"><small>At this point</small><small>Wheel</small><small id="headingMetric">Hitch</small></div>
-<div><span>As driven</span><strong id="actualWheel"></strong><strong id="actualBend"></strong></div>
-<div class="idealPath"><span>Example</span><strong id="idealWheel"></strong><strong id="idealBend"></strong></div>
-</div>
+const row = (line: string, name: string, wheel: string, bend: string) =>
+	`<tr><th scope="row" data-line="${line}">${t(name)}</th><td id="${wheel}"></td><td id="${bend}"></td></tr>`;
+export const comparePanel = `<canvas id="comparisonPlot" aria-hidden="true" hidden></canvas>
+<aside id="comparePanel" aria-label="${t("You beside the example")}" hidden>
+<table><thead><tr><td></td><th scope="col">${t("Wheel")}</th><th scope="col" id="headingMetric">${t("Bend")}</th></tr></thead>
+<tbody>${row("own", "You", "actualWheel", "actualBend")}${row("example", "Example", "idealWheel", "idealBend")}</tbody></table>
 <p id="matchDistance"></p>
-<button id="firstDeparture" hidden>First departure ↗</button>
-<details id="experiment" open>
-<summary>Try different steering</summary>
-<label class="testLock">Target wheel <output for="trialWheel" id="trialReading"></output></label>
-<input aria-label="Alternative steering wheel angle in degrees" id="trialWheel" type="range" min="-${max}" max="${max}" step="1" value="0">
-<div class="experimentPresets"><button id="trialLeft">−30°</button><button id="trialCentre">Centre</button><button id="trialSample">Example</button><button id="trialRight">+30°</button></div>
-<p id="testDistance"></p>
-<div class="testVehicle"><span>Keep wheel</span><b id="holdResult"></b></div>
-<div class="testVehicle trialPath"><span>Try instead</span><b id="turnResult"></b></div>
-<small>Traffic held still. Only the preview changes.</small>
-</details>
-</aside>
-</div>`;
+<button type="button" id="firstDeparture" hidden>${t("Show where you left it")}</button>
+<details id="experiment" open><summary>${t("What if you had steered differently?")}</summary><div>
+<p data-line="trial" id="trialReading"></p>
+<input id="trialWheel" type="range" min="-${most}" max="${most}" step="1" value="0" aria-label="${t("Another steering angle")}">
+<div class="presets"><button type="button" id="trialLeft">${t("More left")}</button><button type="button" id="trialCentre">${t("Straight")}</button><button type="button" id="trialSample">${t("Example")}</button><button type="button" id="trialRight">${t("More right")}</button></div>
+<h3 id="testDistance"></h3>
+<dl class="facts"><div><dt data-line="own">${t("As you steered")}</dt><dd id="holdResult"></dd></div><div><dt data-line="trial">${t("Steered like this")}</dt><dd id="turnResult"></dd></div></dl>
+</div></details>
+</aside>`;
 
 // Project the paths through the actual overhead camera. This keeps them
 // registered to the road on tall screens and after any field-of-view change.
@@ -94,11 +87,15 @@ function plot(canvas: HTMLCanvasElement, camera: PerspectiveCamera) {
 	};
 }
 
+// Where the trailer points against the car, or the car alone without one.
+const turned = (s: Session, p: Rig) =>
+	Math.round(angle(s.attached ? p.trailer - p.yaw : p.yaw) / rad);
+const steerFor = (degrees: number) => (degrees * rad) / steeringRatio;
+
 export class Comparison {
-	private layer = byId("compareLayer");
-	private slider = byId<HTMLInputElement>("trialWheel");
-	private experiment = byId<HTMLDetailsElement>("experiment");
-	private reference = 0;
+	private slider = el<HTMLInputElement>("trialWheel");
+	private experiment = el<HTMLDetailsElement>("experiment");
+	private reference = 0; // steering wheel of the example, degrees
 	private camera: PerspectiveCamera;
 	private trace: Point[];
 
@@ -110,106 +107,131 @@ export class Comparison {
 	) {
 		this.camera = camera;
 		this.trace = trace;
+		const { slider, experiment } = this;
 		const set = (value: number) => {
-			this.slider.value = String(value);
+			slider.value = String(value);
 			refresh();
 		};
-		this.slider.oninput = refresh;
-		this.experiment.ontoggle = refresh;
-		byId("trialLeft").onclick = () => set(Number(this.slider.value) - 30);
-		byId("trialRight").onclick = () => set(Number(this.slider.value) + 30);
-		byId("trialCentre").onclick = () => set(0);
-		byId("trialSample").onclick = () => set(this.reference);
-		if (departure) {
-			byId("firstDeparture").hidden = false;
-			byId("firstDeparture").onclick = departure;
-		}
+		slider.oninput = refresh;
+		experiment.ontoggle = refresh;
+		// On a phone the experiment would push the two bends out of sight.
+		const small = "(max-width: 42rem), (max-height: 30rem)";
+		if (globalThis.matchMedia?.(small).matches) experiment.open = false;
+		on("trialLeft", () => set(Number(slider.value) - 30));
+		on("trialRight", () => set(Number(slider.value) + 30));
+		on("trialCentre", () => set(0));
+		on("trialSample", () => set(this.reference));
+		show("firstDeparture", !!departure);
+		if (departure) on("firstDeparture", departure);
 	}
-	hide() {
-		this.layer.hidden = true;
+	hide(hidden = true) {
+		show("comparisonPlot", !hidden);
+		show("comparePanel", !hidden);
 	}
 	draw(s: Session) {
 		if (!canCompare(s)) return this.hide();
-		this.layer.hidden = false;
-		const m = measure(s);
-		const d = s.d,
-			b = body(d);
-		const line = plot(byId<HTMLCanvasElement>("comparisonPlot"), this.camera);
+		this.hide(false);
+		const line = plot(el<HTMLCanvasElement>("comparisonPlot"), this.camera);
 		if (!line) return;
+		const { d } = s;
 		const centre = (p: Rig) => (s.attached ? axle(p, d) : ball(p, d));
-		const ghost = (p: Rig, color: string, dash: number[]) => {
-			line(outline(p, carWidth, b.carFront, b.carBack), color, dash, true);
-			const nose = offset(p, 0, -b.carFront + 0.32);
-			line(
-				[
-					offset(p, -0.5, -b.carFront + 0.95),
-					nose,
-					offset(p, 0.5, -b.carFront + 0.95),
-				],
-				color,
-			);
-			if (s.attached) {
-				const a = axle(p, d);
-				line(outline(a, d.width, b.boxFront, b.boxBack), color, dash, true);
-				line(
-					[
-						offset(a, -d.width * 0.34, -b.boxFront),
-						ball(p, d),
-						offset(a, d.width * 0.34, -b.boxFront),
-					],
-					color,
-					[],
-					false,
-					1.3,
-				);
-				line(
-					[offset(a, -d.width / 2, 0), offset(a, d.width / 2, 0)],
-					color,
-					[],
-					false,
-					2.4,
-				);
-			}
-		};
-		const route = s.route.path
-			.filter((_, i) => !(i % 8) || i === s.end)
-			.map(centre);
-		line(this.trace, "#f2f7ff", [], false, 1.9);
-		line(route, amber, [6, 6]);
-		ghost(m.reference, amber, [7, 4]);
-		this.reference = handwheelDegrees(m.reference.steer);
-		const label = (id: string, text: string) => {
-			const element = byId(id);
-			if (element.textContent !== text) element.textContent = text;
-		};
-		const angleText = (p: Rig) =>
-			s.attached ? bend(p) : `${(angle(p.yaw) / rad).toFixed(1)}°`;
-		label("actualWheel", wheel(handwheelDegrees(s.steer)));
-		label("idealWheel", wheel(this.reference));
-		label("headingMetric", s.attached ? "Hitch" : "Car");
-		label("actualBend", angleText(s.pose));
-		label("idealBend", angleText(m.reference));
-		label(
-			"matchDistance",
-			`${s.attached ? "Trailer axle" : "Tow ball"} · ${Math.abs(m.lateral) < 0.005 ? "on the example line" : `${Math.abs(m.lateral).toFixed(2)} m ${m.lateral < 0 ? "left" : "right"} of example`}`,
+		const { reference, lateral } = measure(s);
+		line(this.trace, own, [], false, 1.9);
+		line(
+			s.route.path.filter((_, i) => !(i % 8) || i === s.end).map(centre),
+			example,
+			[6, 6],
 		);
+		drawRig(line, s, reference, example, [7, 4]);
+		this.reference = handwheelDegrees(reference.steer);
+		this.describe(s, reference, lateral);
 		if (!this.experiment.open) return;
-		const alternative = Number(this.slider.value);
-		const current = projectSteering(s, (s.steer * steeringRatio) / rad);
-		const variant = projectSteering(s, alternative);
-		line(variant.path.map(centre), mint);
-		ghost(variant.path[variant.path.length - 1], mint, []);
-		label("trialReading", wheel(alternative));
-		this.slider.setAttribute("aria-valuetext", wheel(alternative));
+
+		const degrees = Number(this.slider.value);
+		const kept = projectSteering(s, handwheelDegrees(s.steer));
+		const tried = projectSteering(s, degrees);
+		line(tried.path.map(centre), trial);
+		drawRig(line, s, tried.path[tried.path.length - 1], trial, []);
+		label("trialReading", wheelWords(steerFor(degrees)));
+		attribute("trialWheel", "aria-valuetext", wheelWords(steerFor(degrees)));
 		label(
 			"testDistance",
-			`${s.attached ? "Hitch angle" : "Car angle"} · 2 m ${variant.direction < 0 ? "back" : "ahead"} at 1 m/s`,
+			t`${s.attached ? "Bend" : "Direction of the car"} after 2 m ${tried.direction < 0 ? "back" : "forward"}`,
 		);
-		const report = (path: typeof current) =>
-			path.stopped
-				? `${path.stopped} · ${path.travelled.toFixed(2)} m`
-				: angleText(path.path[path.path.length - 1]);
-		label("holdResult", report(current));
-		label("turnResult", report(variant));
+		const outcome = ({ path, stopped, travelled }: typeof kept) =>
+			stopped
+				? t`${shown(stopped)} after ${decimal(travelled, 1)}\u00a0m`
+				: `${Math.abs(turned(s, path[path.length - 1]))}°`;
+		label("holdResult", outcome(kept));
+		label("turnResult", outcome(tried));
 	}
+	private describe(
+		s: Session,
+		reference: Rig & { steer: number },
+		lateral: number,
+	) {
+		const mine = turned(s, s.pose),
+			good = turned(s, reference);
+		const opposite =
+			mine * good < 0 && Math.min(Math.abs(mine), Math.abs(good)) > 1;
+		label("headingMetric", s.attached ? "Bend" : "Direction");
+		label("actualWheel", wheelWords(s.steer));
+		label("idealWheel", wheelWords(reference.steer));
+		label(
+			"actualBend",
+			`${Math.abs(mine)}°${t(opposite ? " the other way" : "")}`,
+		);
+		label("idealBend", `${Math.abs(good)}°`);
+		const part = s.attached ? "trailer" : "tow ball";
+		label(
+			"matchDistance",
+			Math.abs(lateral) < 0.05
+				? t`Your ${part} is right on the line of the example.`
+				: t`Your ${part} is ${decimal(Math.abs(lateral), 2)} m ${lateral < 0 ? "left" : "right"} of the example.`,
+		);
+	}
+}
+
+type Line = NonNullable<ReturnType<typeof plot>>;
+// The outline of car and trailer, with an arrow for the car's nose.
+function drawRig(
+	line: Line,
+	s: Session,
+	p: Rig,
+	color: string,
+	dash: number[],
+) {
+	const { d } = s;
+	const { carFront, boxFront, boxBack } = body(d);
+	const nose = 0.32 - carFront;
+	line(carOutline(p, d), color, dash, true);
+	line(
+		[
+			offset(p, -0.5, nose + 0.63),
+			offset(p, 0, nose),
+			offset(p, 0.5, nose + 0.63),
+		],
+		color,
+	);
+	if (!s.attached) return;
+	const a = axle(p, d);
+	line(outline(a, d.width, boxFront, boxBack), color, dash, true);
+	line(
+		[
+			offset(a, -d.width * 0.34, -boxFront),
+			ball(p, d),
+			offset(a, d.width * 0.34, -boxFront),
+		],
+		color,
+		[],
+		false,
+		1.3,
+	);
+	line(
+		[offset(a, -d.width / 2, 0), offset(a, d.width / 2, 0)],
+		color,
+		[],
+		false,
+		2.4,
+	);
 }

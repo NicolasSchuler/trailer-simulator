@@ -285,3 +285,93 @@ test("hitch sound responds to coupling, overrun and roughness without rattling a
 	assert.deepEqual(tick({ roughness: 0.9 }, 4.06), []);
 	assert.deepEqual(tick({ speed: 0 }, 5), []);
 });
+
+test("on the open road the tyres and the wind drown the engine, and nothing overloads the speakers", () => {
+	const clips = recordings();
+	const rms = (pcm: Float32Array) =>
+		Math.sqrt(pcm.reduce((sum, x) => sum + x * x, 0) / pcm.length);
+	const own = { passing: clips.tread, ...clips };
+	const loudness = (kmh: number, patch: Partial<SoundFrame> = {}) => {
+		const frame = {
+			...rest,
+			rpm: kmh ? 1900 : 820,
+			speed: kmh / 3.6,
+			...patch,
+		};
+		const mix = levels(frame, 0.4);
+		mix.passing.level *= perspective(frame).traffic.level;
+		const part = (names: (keyof typeof mix)[]) =>
+			Math.hypot(...names.map((name) => mix[name].level * rms(own[name][0])));
+		return {
+			engine: part(["idle", "power", "exhaust"]),
+			road: part(["road", "tread"]),
+			wind: part(["air"]),
+			all: part(Object.keys(mix) as (keyof typeof mix)[]),
+		};
+	};
+	let last = 0;
+	for (const kmh of [0, 10, 30, 50, 80, 100, 130]) {
+		const { all } = loudness(kmh);
+		assert.ok(all > last, `${kmh} km/h is louder than less`);
+		last = all;
+	}
+	const town = loudness(30),
+		motorway = loudness(100);
+	assert.ok(town.engine > town.wind);
+	assert.ok(motorway.road > motorway.engine * 0.8);
+	assert.ok(motorway.wind > town.wind * 4);
+	// Everything at once stays below the point where the output is bent.
+	const storm = loudness(100, {
+		load: 1,
+		rpm: 4000,
+		rain: true,
+		roughness: 1,
+		buffet: 900,
+		other: { x: -4, z: -2, speed: 25, closing: 20, heavy: true },
+	});
+	assert.ok(storm.all < 0.36, `${storm.all}`);
+});
+
+test("traffic passes from ahead to behind, sinks in pitch and a lorry is louder than a car", () => {
+	const drive = { ...rest, speed: 22 };
+	const heard = (z: number, heavy = false): SoundFrame => ({
+		...drive,
+		other: { x: -4, z, speed: 22, closing: z < 0 ? 44 : -44, heavy },
+	});
+	assert.equal(levels(drive, 0).passing.level, 0);
+	const coming = heard(-60),
+		beside = heard(-1),
+		gone = heard(60);
+	assert.ok(levels(coming, 0).passing.rate > levels(gone, 0).passing.rate);
+	assert.ok(
+		perspective(beside).traffic.level > 5 * perspective(coming).traffic.level,
+	);
+	assert.ok(perspective(beside).traffic.pan < -0.3);
+	assert.ok(
+		levels(heard(-1, true), 0).passing.level > levels(beside, 0).passing.level,
+	);
+	// Outside there is no glass in between.
+	const walk = perspective({ ...beside, view: "walk" }).traffic;
+	assert.ok(walk.level > perspective(beside).traffic.level);
+	assert.ok(walk.cutoff > perspective(beside).traffic.cutoff);
+});
+
+test("toggle safely leaves sound off when AudioContext is missing or throws", (t) => {
+	const previous = globalThis.AudioContext;
+	t.after(() => {
+		globalThis.AudioContext = previous;
+	});
+	const engine = new Engine();
+	Object.assign(globalThis, { AudioContext: undefined });
+	assert.doesNotThrow(() => engine.toggle());
+	assert.equal(engine.enabled, false);
+	Object.assign(globalThis, {
+		AudioContext: class {
+			constructor() {
+				throw new Error("blocked");
+			}
+		},
+	});
+	assert.doesNotThrow(() => engine.toggle());
+	assert.equal(engine.enabled, false);
+});

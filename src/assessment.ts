@@ -1,12 +1,8 @@
 import type { Course, Route } from "./course.ts";
-import {
-	cornerRadius,
-	endRoad,
-	halfRoad,
-	straightMarkerHalfLength,
-} from "./course.ts";
+import { cornerRadius, endRoad, halfRoad } from "./course.ts";
+import { straightMarkerHalfLength } from "./parking.ts";
 import type { Dimensions, Point, Rig } from "./rig.ts";
-import { angle, axle, body, carWidth, outline, rad } from "./rig.ts";
+import { angle, axle, body, carOf, carOutline, outline, rad } from "./rig.ts";
 
 // The catalogue specifies "approximately parallel". These angular thresholds
 // and the straight exercise's marker spacing are simulator tolerances.
@@ -21,7 +17,8 @@ export const maxKerbGap = 1;
 export function evaluate(p: Rig, d: Dimensions, course: Course, route: Route) {
 	const trailer = axle(p, d);
 	const size = body(d);
-	const carCorners = outline(p, carWidth, size.carFront, size.carBack);
+	const carWidth = carOf(d).width;
+	const carCorners = carOutline(p, d);
 	const boxCorners = outline(trailer, d.width, size.boxFront, size.boxBack);
 	const corners = [...carCorners, ...boxCorners];
 

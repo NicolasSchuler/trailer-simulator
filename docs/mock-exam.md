@@ -1,34 +1,44 @@
-# Take a mock exam
+# Mock exam
 
-Select the exercise name at the top left, then **Mock exam → Start exam**. You’ll drive five **Solo** exercises in sequence. Each starts with the vehicles in position. The town section covers one junction. The final report helps you choose what to practise next. It cannot predict a German BE test result.
+Five exercises in a row, in **Solo**: no coach, no map, no rewind. At the end you get a report that tells you what to practise next.
 
-Choose your [vehicle](vehicle-setup.md), [transmission](driving-controls.md) and conditions before you start. With an unbraked trailer selected, **all five stages** use the braked school box. In Automatic and Manual, select a gear at the start of each drive. In these modes <kbd>S</kbd> is the brake.
+It is practice. It cannot tell you whether you would pass a real test, and the road part is only one junction.
 
-## What to do at each stage
+## Before you start
 
-| Stage | What the simulator checks |
+1. Choose your vehicle, [gearbox](driving-controls.md#choose-a-gearbox) and weather. If your trailer has no brake, the exam uses the braked box of the driving school.
+2. Click the name of the exercise at the top left. Choose **Mock exam**, then **Start the exam**.
+
+Do all five parts in one sitting. If you reload the page in between, the exam is lost. The bar at the top shows how far you are, for example **Part 2 of 5**.
+
+## The five parts
+
+| Part | What you do |
 | --- | --- |
-| 1. [Couple the trailer](exercises.md#couple-the-trailer) | Reverse the tow ball to the socket, stop and choose **Step out**. Complete the connections and the moving brake check. |
-| 2. [Pre-drive checks](exercises.md#pre-drive-checks) | Confirm all eleven items. At each lamp check, use **Test lights** and confirm while the test is active. |
-| 3. [Reverse left](exercises.md#reverse-left) | Request the spotter before reversing. Stop past the corner, parallel to the kerb, with both vehicles in the lane. You have three forward corrections. A fourth ends this attempt. |
-| 4. [Drive through town](exercises.md#drive-through-town) | Stop at the line. Wait for traffic to clear and look both ways again while stopped. Signal left for the turn and right before pulling in. Stop with both vehicles inside the bay. |
-| 5. [Uncouple the trailer](exercises.md#uncouple-the-trailer) | Secure both vehicles and complete the disconnection sequence. |
+| 1. [Couple the trailer](exercises.md#couple-the-trailer) | Reverse to the trailer, connect it and test its brake. |
+| 2. [Pre-drive checks](exercises.md#pre-drive-checks) | Walk round the rig, test the lamps, set seat and mirrors. |
+| 3. [Reverse left](exercises.md#reverse-left) | Ask for a spotter, reverse into the side street and stop at the kerb. You may pull forward three times. |
+| 4. [Drive through town](exercises.md#drive-through-town) | Stop at the line, let everybody cross, look both ways again, turn left and park. |
+| 5. [Uncouple the trailer](exercises.md#uncouple-the-trailer) | Secure both vehicles and disconnect the trailer. |
 
-Solo hides the map, steering suggestions and projected paths. Rewind and instructor interventions are off. Stop before choosing **Walk around** and return to **Driver** to move. Contact ends the current driving attempt.
+Two things are easy to forget: choose **Ask for a spotter** before you reverse, and stop before you get out to look. A contact ends the part.
 
-## Retry or move on
+## Repeat a part or go on
 
-- **Retry stage** starts that stage again. During a drive, <kbd>R</kbd> also restarts the stage. A restart is different from pulling forward to correct a reverse.
-- Choose **Next stage** after a successful attempt or **Record & continue** to keep a failed result and move on. **Final report** records the fifth result.
-- To check progress, select the exercise name or press <kbd>Esc</kbd> and choose **Mock exam progress**. Choose **Resume**, **Skip stage** for unfinished work or **Record result** for a finished attempt. **Leave exam** discards the unfinished report. Recorded exercise results remain in practice history.
-- [Review a drive](controls.md#replay-your-drive) before retrying or advancing. During an unfinished stage you can replay only the recorded view. **Drive from here** is unavailable throughout the exam.
+- **Next part** goes on after a good try.
+- **Try again** or <kbd>R</kbd> repeats the part. The report shows it.
+- **Record and go on** keeps a failed part and continues.
+- <kbd>Esc</kbd> → **Mock exam progress** shows where you are. There you can continue, skip the part or leave the exam. After that you drive in Guided or Solo again, as before the exam.
+
+You can [watch your drive](controls.md#replay-your-drive) after each part. While a part is still open, you see only what you saw from your seat.
 
 ## Read the report
 
-**Completed** counts stages whose recorded attempt succeeded. **First try** counts those completions with no restarts or sequence errors. A successful reverse with forward corrections can still count as first try. A successful retry increases **Completed** only.
+The first line says how many parts you finished, how many of them on the first try, and how long you took. Below it, each part has its own line with restarts, wrong steps, contacts and forward corrections.
 
-Time, contacts and sequence errors include earlier tries at each stage. The forward correction count for **Reverse left** describes the final try. Skipped and failed stages remain visible. Choose **Practise** to open the suggested stage in Guided or **Exercises** to pick another. After five first-try completions, **Repeat exam** starts a fresh sequence.
+- **On the first try** means without a restart and without a wrong step. Pulling forward in the reverse is allowed.
+- The button on the right starts the part that needs practice, in Guided. If everything worked on the first try, it says **Once more**.
 
-If local storage is available, **Mock exam → Last report** reopens the most recent report in this browser. Only the results are saved. Reloading during the exam loses the unfinished sequence.
+The app keeps your last complete report under **Mock exam → Last report**. Show it to your driving instructor if you like. They can judge what the app cannot see: whether you really looked, and how you drive in traffic.
 
-[Practice guide](README.md) · [All exercises](exercises.md) · [Assessment limits](simulation.md#what-the-simulator-can-assess)
+[Practice guide](README.md) · [All exercises](exercises.md) · [What the app can judge](simulation.md#what-the-simulator-can-assess)

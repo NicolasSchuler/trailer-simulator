@@ -2,6 +2,10 @@ import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
 export type Paint = string | T.Material;
+// Camera layers. Every lens sees layer 0. The windscreen and its rain belong
+// to the driver, small scenery skips the mirrors, and casters only ever reach
+// the shadow map. Seen from above, crowns of trees would hide the kerbs.
+export const layers = { glass: 1, detail: 2, caster: 3, crowns: 4 } as const;
 type SharedResource = T.BufferGeometry | T.Material | T.Texture;
 const shared = new WeakSet<SharedResource>();
 export function keepShared<Item extends SharedResource>(
@@ -43,11 +47,12 @@ const materials = new Map<string, T.Material>();
 const cube = keepShared(new T.BoxGeometry());
 export const vec = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
 
-export function paint(p: Paint) {
+function paint(p: Paint) {
 	if (typeof p !== "string") return p;
 	let m = materials.get(p);
 	if (!m) {
 		m = keepShared(new T.MeshStandardMaterial({ color: p, roughness: 0.83 }));
+		m.userData.plain = true;
 		materials.set(p, m);
 	}
 	return m;
@@ -141,15 +146,35 @@ export function panel(
 	m.castShadow = false;
 	return m;
 }
+// A level rectangle. Its texture coordinates are metres.
+export function slab(
+	parent: T.Object3D,
+	col: Paint,
+	x: number,
+	y: number,
+	z: number,
+	w: number,
+	l: number,
+) {
+	const geometry = new T.PlaneGeometry(w, l);
+	const uv = geometry.getAttribute("uv");
+	for (let i = 0; i < uv.count; i++)
+		uv.setXY(i, (uv.getX(i) - 0.5) * w, (uv.getY(i) - 0.5) * l);
+	const m = mesh(parent, geometry, col, x, y, z);
+	m.rotation.x = -Math.PI / 2;
+	m.castShadow = false;
+	return m;
+}
 export function canvasTexture(
 	w: number,
 	h: number,
 	draw: (ctx: CanvasRenderingContext2D) => void,
+	readable = false,
 ) {
 	const canvas = document.createElement("canvas");
 	canvas.width = w;
 	canvas.height = h;
-	const ctx = canvas.getContext("2d");
+	const ctx = canvas.getContext("2d", { willReadFrequently: readable });
 	if (!ctx) throw new Error("Canvas 2D context unavailable");
 	draw(ctx);
 	const tex = new T.CanvasTexture(canvas);
@@ -180,47 +205,4 @@ export function grain(color: string, spread: number, n = 512) {
 	});
 	tex.wrapS = tex.wrapT = T.RepeatWrapping;
 	return tex;
-}
-
-// Collapse repeated static shapes into one draw call per geometry / finish.
-export function batch(root: T.Group) {
-	root.updateWorldMatrix(true, true);
-	const inv = root.matrixWorld.clone().invert();
-	const buckets = new Map<string, T.Mesh[]>();
-	root.traverse((o) => {
-		if (
-			!(o instanceof T.Mesh) ||
-			o instanceof T.InstancedMesh ||
-			Array.isArray(o.material)
-		)
-			return;
-		const key = [
-			o.geometry.id,
-			o.material.id,
-			o.castShadow,
-			o.receiveShadow,
-		].join("/");
-		const arr = buckets.get(key) ?? [];
-		arr.push(o);
-		buckets.set(key, arr);
-	});
-	for (const items of buckets.values()) {
-		if (items.length < 2) continue;
-		const first = items[0];
-		const combined = new T.InstancedMesh(
-			first.geometry,
-			first.material,
-			items.length,
-		);
-		combined.castShadow = first.castShadow;
-		combined.receiveShadow = first.receiveShadow;
-		items.forEach((item, i) => {
-			combined.setMatrixAt(
-				i,
-				new T.Matrix4().multiplyMatrices(inv, item.matrixWorld),
-			);
-			item.removeFromParent();
-		});
-		root.add(combined);
-	}
 }

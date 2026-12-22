@@ -4,6 +4,7 @@ import {
 	recordings,
 	sampleRate,
 } from "./audio-clips.ts";
+import { t } from "./language.ts";
 import {
 	brakingDeceleration,
 	clamp,
@@ -47,10 +48,18 @@ export interface SoundFrame {
 	parked: Pose;
 	procedureStep?: number;
 	volume?: number;
+	buffet?: number; // side force of gusts and passing lorries, N
+	other?: Heard; // the vehicle that is loudest right now
+}
+// Another vehicle on the road, and how fast it comes closer.
+export interface Heard extends Point {
+	speed: number;
+	closing: number;
+	heavy: boolean;
 }
 
 const unit = (n: number) => clamp(n, 0, 1);
-type Location = "front" | "dash" | "rear" | "exhaust";
+type Location = "front" | "dash" | "rear" | "exhaust" | "traffic";
 
 type IdleRecording = { name: string; rpm: number; buffer: AudioBuffer };
 
@@ -58,10 +67,10 @@ type IdleRecording = { name: string; rpm: number; buffer: AudioBuffer };
 // cancelling low frequencies in stereo recordings made with spaced mics.
 export function idleLoop(channels: Float32Array[], rpm: number) {
 	if (channels.length < 1 || channels.length > 2)
-		throw new Error("Choose a mono or stereo engine recording.");
+		throw new Error(t("Choose a mono or stereo engine recording."));
 	const length = Math.min(channels[0].length, 8 * sampleRate);
 	if (length < sampleRate)
-		throw new Error("Choose at least one second of steady engine idle.");
+		throw new Error(t("Choose at least one second of steady engine idle."));
 	const overlap = 0.08 * sampleRate;
 	// Match whole four-stroke cycles where possible. Blend the spare tail
 	// over the head so ordinary RPM drift cannot create a click at the seam.
@@ -85,7 +94,7 @@ export function idleLoop(channels: Float32Array[], rpm: number) {
 		}
 	}
 	if (best < 0.0001)
-		throw new Error("Recording too quiet. Choose a clip with audible idle.");
+		throw new Error(t("Recording too quiet. Choose a clip with audible idle."));
 	// Match generated idle RMS, retaining headroom for sharp peaks.
 	const peak = loop.reduce((p, x) => Math.max(p, Math.abs(x)), 0);
 	const gain = Math.min(0.213 / best, 0.94 / peak);
@@ -94,14 +103,22 @@ export function idleLoop(channels: Float32Array[], rpm: number) {
 }
 
 export function idleRate(rpm: number, reference: number) {
-	return clamp(rpm, 0.55 * recordedRpm, 3.5 * recordedRpm) / reference;
+	return clamp(rpm, 0.55 * recordedRpm, 5.2 * recordedRpm) / reference;
 }
 
 // Project world-space sources onto the rendered camera's right axis.
 export function perspective(f: SoundFrame) {
-	const { listener, pose, dimensions, parked } = f;
+	const { listener, pose, dimensions, parked, other = pose } = f;
 	const driver = f.view === "driver";
-	function point(source: Point, height: number, level: number, cutoff: number) {
+	// Parts of the own car keep their level for the driver. Everything else
+	// fades with distance.
+	function point(
+		source: Point,
+		height: number,
+		level: number,
+		cutoff: number,
+		own = true,
+	) {
 		const dx = source.x - listener.x,
 			dy = height - listener.y,
 			dz = source.z - listener.z;
@@ -112,7 +129,10 @@ export function perspective(f: SoundFrame) {
 			distance;
 		return {
 			pan,
-			level: driver ? level : Math.min(1.35, 3.8 / (distance + 0.6)),
+			level:
+				driver && own
+					? level
+					: (driver ? level : 1) * Math.min(1.35, 3.8 / (distance + 0.6)),
 			cutoff: driver ? cutoff : 7400,
 		};
 	}
@@ -126,6 +146,7 @@ export function perspective(f: SoundFrame) {
 		),
 		rear: point(offset(parked, 0, -dimensions.drawbar / 2), 0.47, 0.47, 1200),
 		dash: point(offset(pose, -0.3, -0.7 * dimensions.wheelbase), 0.96, 1, 5800),
+		traffic: point(other, 0.6, 0.8, 2600, false),
 	};
 }
 
@@ -138,12 +159,21 @@ export function levels(f: SoundFrame, time: number) {
 	const revs = idleRate(f.rpm, recordedRpm);
 	const outside = f.view !== "driver";
 	const roll = unit(speed / 2.36);
+	// Beyond manoeuvring speed the tyres and then the wind drown the engine.
+	const pace = unit(speed / 36);
+	const wind = pace ** 2;
 	const scrub = unit(
-		Math.abs(f.steerRate) * 1.5 +
-			moving * (0.39 * Math.abs(f.steering) + 0.26 * Math.abs(f.lateral)),
+		Math.abs(f.steerRate) * 1.5 * (1 - unit(speed / 8)) +
+			moving *
+				(1 - 0.6 * pace) *
+				(0.39 * Math.abs(f.steering) + 0.26 * Math.abs(f.lateral)),
 	);
 	const gust =
-		1 + 0.2 * Math.sin(time * 1.1) + 0.12 * Math.sin(time * 2.7 + 1.2);
+		1 +
+		(1 - 0.7 * pace) *
+			(0.2 * Math.sin(time * 1.1) + 0.12 * Math.sin(time * 2.7 + 1.2));
+	const buffet = unit(Math.abs(f.buffet ?? 0) / 900);
+	const { other } = f;
 	const wiping =
 		f.rain && f.wiper > 0 && f.wiper < 1
 			? Math.abs(Math.sin(f.wiper * 2 * Math.PI))
@@ -161,19 +191,36 @@ export function levels(f: SoundFrame, time: number) {
 			rate: 0.18 + 0.97 * speed,
 		},
 		road: {
-			level: moving * (0.024 + 0.037 * roll + 0.055 * unit(f.roughness)),
-			rate: 0.56 + 0.69 * roll,
+			level:
+				moving *
+				(0.024 + 0.037 * roll + 0.055 * unit(f.roughness) + 0.31 * pace),
+			rate: 0.56 + 0.69 * roll + 0.55 * pace,
 		},
 		tread: {
-			level: moving * (0.008 + 0.04 * roll) * (f.rain ? 1.65 : 1),
-			rate: 0.6 + 0.57 * roll,
+			level: moving * (0.008 + 0.04 * roll + 0.23 * pace) * (f.rain ? 1.65 : 1),
+			rate: 0.6 + 0.57 * roll + 0.6 * pace,
 		},
 		scrub: { level: 0.091 * scrub, rate: 0.62 + 0.32 * scrub + 0.22 * roll },
 		brakes: { level: 0.112 * moving * brake, rate: 0.5 + 0.58 * moving },
 		air: {
-			level: gust * (outside ? 0.046 + 0.022 * roll : 0.009 + 0.004 * roll),
-			rate: 0.72 + 0.17 * roll,
+			level:
+				gust *
+					(outside
+						? 0.046 + 0.022 * roll + 0.07 * pace
+						: 0.009 + 0.004 * roll + 0.3 * wind) +
+				0.13 * buffet,
+			rate: 0.72 + 0.17 * roll + 0.45 * pace + 0.2 * buffet,
 		},
+		// Oncoming traffic sounds higher until it has passed.
+		passing: other
+			? {
+					level: (other.heavy ? 1.5 : 0.95) * unit(other.speed / 30),
+					rate:
+						(other.heavy ? 0.72 : 1.05) *
+						(0.7 + 0.3 * unit(other.speed / 30)) *
+						(1 + other.closing / 343),
+				}
+			: { level: 0, rate: 1 },
 		shower: { level: f.rain ? (outside ? 0.166 : 0.083) : 0, rate: 1 },
 		blade: { level: 0.064 * wiping, rate: 0.52 + 0.6 * wiping },
 	};
@@ -311,6 +358,7 @@ function mixer(ctx: AudioContext) {
 		exhaust: spatialBus(ctx, vehicle),
 		rear: spatialBus(ctx, vehicle),
 		dash: spatialBus(ctx, vehicle),
+		traffic: spatialBus(ctx, vehicle),
 	};
 	const buffers = new Map<Clip, AudioBuffer>();
 	for (const [id, channels] of Object.entries(recordings())) {
@@ -332,13 +380,13 @@ function mixer(ctx: AudioContext) {
 		return { source, gain };
 	}
 	const start = ctx.currentTime + 0.015;
-	function continuous(clip: Loop, location?: Location) {
+	function continuous(loop: Loop, location?: Location, clip = loop as Clip) {
 		const { source, gain } = voice(clip, location);
 		source.loop = true;
 		source.start(start);
 		return (mix: ReturnType<typeof levels>, now: number) => {
-			ramp(gain.gain, mix[clip].level, now, clip === "scrub" ? 0.022 : 0.05);
-			ramp(source.playbackRate, mix[clip].rate, now, 0.034);
+			ramp(gain.gain, mix[loop].level, now, loop === "scrub" ? 0.022 : 0.05);
+			ramp(source.playbackRate, mix[loop].rate, now, 0.034);
 		};
 	}
 	const loops = [
@@ -351,6 +399,7 @@ function mixer(ctx: AudioContext) {
 		continuous("scrub", "front"),
 		continuous("brakes", "front"),
 		continuous("blade", "dash"),
+		continuous("passing", "traffic", "tread"),
 		continuous("air"),
 		continuous("shower"),
 	];
@@ -418,7 +467,7 @@ function mixer(ctx: AudioContext) {
 			}
 			for (const set of loops) set(mix, now);
 			const positions = perspective(frame);
-			for (const id of ["front", "exhaust", "dash", "rear"] as const)
+			for (const id of ["front", "exhaust", "dash", "rear", "traffic"] as const)
 				buses[id].move(positions[id], now);
 			events.step(frame, now, play);
 		},
@@ -443,9 +492,9 @@ export class Engine {
 			return;
 		}
 		if (!Number.isFinite(rpm) || rpm < 500 || rpm > 1500)
-			throw new Error("Enter the recorded idle speed from 500 to 1500 RPM.");
+			throw new Error(t("Enter the recorded idle speed from 500 to 1500 RPM."));
 		if (!file.size || file.size > 12 * 1024 * 1024)
-			throw new Error("Choose a non-empty recording up to 12 MiB.");
+			throw new Error(t("Choose a non-empty recording up to 12 MiB."));
 		let decoder: OfflineAudioContext;
 		let decoded: AudioBuffer;
 		try {
@@ -456,7 +505,7 @@ export class Engine {
 		} catch {
 			if (selection !== this.selection) return;
 			throw new Error(
-				"Could not read the recording. Try a short WAV or MP3 file.",
+				t("Could not read the recording. Try a short WAV or MP3 file."),
 			);
 		}
 		if (selection !== this.selection) return;
@@ -474,9 +523,16 @@ export class Engine {
 	}
 	toggle() {
 		if (!this.context) {
-			this.context = new AudioContext();
-			this.scene = mixer(this.context);
-			this.scene.useRecording(this.recording);
+			if (typeof AudioContext === "undefined") return;
+			try {
+				this.context = new AudioContext();
+				this.scene = mixer(this.context);
+				this.scene.useRecording(this.recording);
+			} catch {
+				this.context = undefined;
+				this.scene = undefined;
+				return;
+			}
 		}
 		this.enabled = !this.enabled;
 		if (this.enabled) {

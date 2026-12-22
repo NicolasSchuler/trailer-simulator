@@ -81,7 +81,28 @@ static FFCONDITION spring(LONG value) {
     };
 }
 
-@interface WheelHost : NSObject <NSApplicationDelegate, NSWindowDelegate, WKScriptMessageHandler, WKNavigationDelegate>
+typedef NS_ENUM(NSInteger, NavDecision) {
+    NavCancel = 0,
+    NavAllow = 1,
+    NavReload = 2,
+};
+
+static BOOL sameLocalFile(NSURL *url, NSURL *file) {
+    if (!url || !file) return NO;
+    if ([url.standardizedURL.absoluteString isEqualToString:file.absoluteString]) return YES;
+    return url.isFileURL && file.isFileURL &&
+        [url.standardizedURL.path isEqualToString:file.path];
+}
+
+static NavDecision decideNavigation(BOOL mainFrame, BOOL loaded, BOOL isReload, NSURL *url, NSURL *file) {
+    if (!mainFrame) return NavCancel;
+    BOOL local = [url.absoluteString isEqualToString:@"about:blank"] || sameLocalFile(url, file);
+    if (!local) return NavCancel;
+    if (!loaded) return NavAllow;
+    return isReload ? NavReload : NavCancel;
+}
+
+@interface WheelHost : NSObject <NSApplicationDelegate, NSWindowDelegate, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate>
 @end
 
 @implementation WheelHost {
@@ -89,6 +110,8 @@ static FFCONDITION spring(LONG value) {
     NSButton *_button;
     NSTextField *_status;
     WKWebView *_web;
+    NSString *_html;
+    NSURL *_file;
     FFDeviceObjectReference _device;
     FFEffectObjectReference _effect;
     NSTimer *_watchdog;
@@ -110,7 +133,7 @@ static FFCONDITION spring(LONG value) {
     _effect = NULL;
     _device = NULL;
     _button.title = @"Enable wheel spring";
-    _status.stringValue = @"Off · Map your steering wheel in Practice settings before enabling.";
+    _status.stringValue = @"Off · Set up your steering wheel in Settings before enabling.";
 }
 
 - (BOOL)prepareSpring {
@@ -186,16 +209,84 @@ static FFCONDITION spring(LONG value) {
 }
 - (void)applicationWillTerminate:(NSNotification *)note { [self disable]; }
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)app { return YES; }
-- (void)webViewWebContentProcessDidTerminate:(WKWebView *)webView { [self disable]; }
+- (void)reloadSimulator {
+    [self disable];
+    _loaded = NO;
+    [_web loadHTMLString:_html baseURL:_file];
+}
+
+- (void)webViewWebContentProcessDidTerminate:(WKWebView *)webView {
+    (void)webView;
+    [self reloadSimulator];
+}
 
 - (void)webView:(WKWebView *)webView decidePolicyForNavigationAction:(WKNavigationAction *)action
     decisionHandler:(void (^)(WKNavigationActionPolicy))handler {
-    NSURL *url = action.request.URL;
-    BOOL local = action.targetFrame.isMainFrame && !_loaded &&
-        ([url.absoluteString isEqualToString:@"about:blank"] ||
-         [url.standardizedURL.absoluteString isEqualToString:simulatorFile().absoluteString]);
-    if (local) _loaded = YES;
-    handler(local ? WKNavigationActionPolicyAllow : WKNavigationActionPolicyCancel);
+    (void)webView;
+    NavDecision decision = decideNavigation(
+        action.targetFrame.isMainFrame,
+        _loaded,
+        action.navigationType == WKNavigationTypeReload,
+        action.request.URL,
+        _file ?: simulatorFile()
+    );
+    if (decision == NavAllow) {
+        _loaded = YES;
+        handler(WKNavigationActionPolicyAllow);
+    } else if (decision == NavReload) {
+        handler(WKNavigationActionPolicyCancel);
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self reloadSimulator];
+        });
+    } else {
+        handler(WKNavigationActionPolicyCancel);
+    }
+}
+
+- (void)webView:(WKWebView *)webView
+    runOpenPanelWithParameters:(WKOpenPanelParameters *)parameters
+              initiatedByFrame:(WKFrameInfo *)frame
+             completionHandler:(void (^)(NSArray<NSURL *> * _Nullable))completionHandler {
+    (void)parameters;
+    if (!frame.isMainFrame || webView != _web) {
+        completionHandler(nil);
+        return;
+    }
+    [self disable];
+    NSOpenPanel *panel = [NSOpenPanel openPanel];
+    panel.canChooseFiles = YES;
+    panel.canChooseDirectories = NO;
+    panel.allowsMultipleSelection = NO;
+    [panel beginSheetModalForWindow:_window completionHandler:^(NSModalResponse result) {
+        completionHandler(result == NSModalResponseOK ? panel.URLs : nil);
+    }];
+}
+
+- (void)setupMainMenu {
+    NSMenu *mainMenu = [NSMenu new];
+
+    NSMenuItem *appMenuItem = [NSMenuItem new];
+    NSMenu *appMenu = [NSMenu new];
+    [appMenu addItemWithTitle:@"Quit Rangierplatz" action:@selector(terminate:) keyEquivalent:@"q"];
+    appMenuItem.submenu = appMenu;
+    [mainMenu addItem:appMenuItem];
+
+    NSMenuItem *editMenuItem = [NSMenuItem new];
+    NSMenu *editMenu = [[NSMenu alloc] initWithTitle:@"Edit"];
+    [editMenu addItemWithTitle:@"Cut" action:@selector(cut:) keyEquivalent:@"x"];
+    [editMenu addItemWithTitle:@"Copy" action:@selector(copy:) keyEquivalent:@"c"];
+    [editMenu addItemWithTitle:@"Paste" action:@selector(paste:) keyEquivalent:@"v"];
+    [editMenu addItemWithTitle:@"Select All" action:@selector(selectAll:) keyEquivalent:@"a"];
+    editMenuItem.submenu = editMenu;
+    [mainMenu addItem:editMenuItem];
+
+    NSMenuItem *windowMenuItem = [NSMenuItem new];
+    NSMenu *windowMenu = [[NSMenu alloc] initWithTitle:@"Window"];
+    [windowMenu addItemWithTitle:@"Close" action:@selector(performClose:) keyEquivalent:@"w"];
+    windowMenuItem.submenu = windowMenu;
+    [mainMenu addItem:windowMenuItem];
+
+    NSApp.mainMenu = mainMenu;
 }
 
 - (void)applicationDidFinishLaunching:(NSNotification *)note {
@@ -209,7 +300,9 @@ static FFCONDITION spring(LONG value) {
     }
     // A single trusted in-memory document with no external fetches or navigation.
     NSString *policy = @"<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; form-action 'none'; base-uri 'none'\">";
-    html = [html stringByReplacingCharactersInRange:head withString:policy];
+    _file = file;
+    _html = [html stringByReplacingCharactersInRange:head withString:policy];
+    [self setupMainMenu];
     WKWebViewConfiguration *config = [WKWebViewConfiguration new];
     [config.userContentController addScriptMessageHandler:self name:@"wheelSpring"];
     _window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0,0,1240,810)
@@ -222,6 +315,7 @@ static FFCONDITION spring(LONG value) {
     NSView *content = _window.contentView;
     _web = [[WKWebView alloc] initWithFrame:NSMakeRect(0,0,1240,770) configuration:config];
     _web.navigationDelegate = self;
+    _web.UIDelegate = self;
     _web.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
     [content addSubview:_web];
     _button = [NSButton buttonWithTitle:@"Enable wheel spring" target:self action:@selector(toggle:)];
@@ -233,7 +327,7 @@ static FFCONDITION spring(LONG value) {
     _status.autoresizingMask = NSViewWidthSizable | NSViewMinYMargin;
     [content addSubview:_status];
     [self disable];
-    [_web loadHTMLString:html baseURL:file];
+    [_web loadHTMLString:_html baseURL:_file];
     [_window center];
     [_window makeKeyAndOrderFront:nil];
     if (@available(macOS 14.0, *)) [NSApp activate];
@@ -259,6 +353,17 @@ static int test(void) {
     assert(!supportsSpring(caps));
     FFCONDITION condition = spring(strength(@1));
     assert(condition.lPositiveCoefficient == 500 && condition.lNegativeCoefficient == 500);
+    NSURL *blank = [NSURL URLWithString:@"about:blank"];
+    NSURL *hashed = [NSURL URLWithString:[file.absoluteString stringByAppendingString:@"#corner"]];
+    NSURL *foreign = [NSURL URLWithString:@"https://example.com/"];
+    assert(decideNavigation(YES, NO, NO, blank, file) == NavAllow);
+    assert(decideNavigation(YES, NO, NO, file, file) == NavAllow);
+    assert(decideNavigation(YES, YES, YES, file, file) == NavReload);
+    assert(decideNavigation(YES, YES, YES, hashed, file) == NavReload);
+    assert(decideNavigation(YES, YES, NO, file, file) == NavCancel);
+    assert(decideNavigation(YES, NO, NO, foreign, file) == NavCancel);
+    assert(decideNavigation(YES, YES, YES, foreign, file) == NavCancel);
+    assert(decideNavigation(NO, NO, NO, file, file) == NavCancel);
     puts("Wheel spring bounds and device filters passed without hardware.");
     return 0;
 }

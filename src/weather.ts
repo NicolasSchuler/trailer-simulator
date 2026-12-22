@@ -1,9 +1,12 @@
 import * as T from "three";
 import { Illumination } from "./illumination.ts";
-import { randomSource } from "./shapes.ts";
+import { wetness } from "./materials.ts";
+import { lightWindows } from "./panes.ts";
+import { layers, randomSource } from "./shapes.ts";
+import { type Look, Sky } from "./sky.ts";
 
 export type Weather = "clear" | "overcast" | "rain" | "fog" | "night";
-export type WiperMode = "off" | "intermittent" | "continuous";
+type WiperMode = "off" | "intermittent" | "continuous";
 
 const wiperCycle = 2.86;
 const wiperSwing = 1.35;
@@ -50,122 +53,89 @@ class WiperDrive {
 	}
 }
 
-const skies = {
-	night: {
-		haze: 0x293853,
-		density: 0.016,
-		cloud: 0x050a1d,
-		sun: 0.17,
-		diffuse: 0.28,
-		reflections: 0.077,
+const looks: Record<Weather, Look> = {
+	clear: {
+		zenith: "#3f70ad",
+		horizon: "#c1d4e4",
+		cover: 0.3,
+		lit: "#fbf8f1",
+		base: "#a3b3c6",
+		sun: "#fff0d9",
+		power: 4.3,
+		softness: 2,
+		above: "#bcd3f2",
+		below: "#a59d8a",
+		ambient: 1.5,
+		density: 0.0008,
+		exposure: 1,
+		interior: 1.12,
 	},
 	overcast: {
-		haze: 0xc2cbd0,
-		density: 0.014,
-		cloud: 0x8292a1,
-		sun: 0.49,
-		diffuse: 2.08,
-		reflections: 0.45,
+		zenith: "#8f9ba8",
+		horizon: "#c6ced3",
+		cover: 0.95,
+		lit: "#cfd5da",
+		base: "#8d99a5",
+		sun: "#eef2f6",
+		power: 0.55,
+		softness: 5,
+		above: "#dfe8f1",
+		below: "#9b9b94",
+		ambient: 2.75,
+		density: 0.0018,
+		exposure: 1.3,
+		interior: 1,
 	},
 	rain: {
-		haze: 0x9caeb9,
-		density: 0.023,
-		cloud: 0x536573,
-		sun: 0.24,
-		diffuse: 1.75,
-		reflections: 0.38,
+		zenith: "#66737f",
+		horizon: "#9fabb3",
+		cover: 1,
+		lit: "#98a3ac",
+		base: "#5f6c78",
+		sun: "#dfe7ee",
+		power: 0.25,
+		softness: 5,
+		above: "#cfdbe6",
+		below: "#83878a",
+		ambient: 2.2,
+		density: 0.0046,
+		exposure: 1.45,
+		interior: 0.95,
 	},
 	fog: {
-		haze: 0xd3dadb,
-		density: 0.047,
-		cloud: 0xbfcacf,
-		sun: 0.15,
-		diffuse: 2.13,
-		reflections: 0.42,
+		zenith: "#c3ccd0",
+		horizon: "#cdd4d6",
+		cover: 1,
+		lit: "#ccd3d6",
+		base: "#bcc6ca",
+		sun: "#f2f4f4",
+		power: 0.2,
+		softness: 5,
+		above: "#e3eaee",
+		below: "#a5a9a9",
+		ambient: 2.6,
+		density: 0.028,
+		exposure: 1.12,
+		interior: 0.95,
+	},
+	night: {
+		zenith: "#070d1d",
+		horizon: "#1f2b41",
+		cover: 0.25,
+		lit: "#36425a",
+		base: "#0d1424",
+		sun: "#9dbfff",
+		power: 0.19,
+		softness: 3,
+		above: "#a8c1f0",
+		below: "#6a7283",
+		ambient: 0.32,
+		density: 0.0022,
+		exposure: 2.3,
+		interior: 1.05,
+		stars: true,
 	},
 };
-
-// A mottled roughness map breaks up reflected highlights on wet asphalt.
-function wetPatches() {
-	const size = 192;
-	const pixels = new Uint8Array(size * size * 4);
-	const rand = randomSource(359);
-	for (let y = 0; y < size; y++) {
-		for (let x = 0; x < size; x++) {
-			const u = (x * 2 * Math.PI) / size,
-				v = (y * 2 * Math.PI) / size;
-			const t =
-				Math.sin(u + 2 * v) +
-				Math.cos(v - u) +
-				0.6 * Math.cos(4 * u + Math.sin(7 * v)) +
-				0.4 * Math.sin(5 * v - 7 * u);
-			const rough =
-				0.15 + 0.46 * T.MathUtils.smoothstep(t, -1.7, 0.45) + rand() * 0.12;
-			const i = (y * size + x) * 4;
-			pixels[i + 1] = Math.round(rough * 255);
-			pixels[i + 3] = 255;
-		}
-	}
-	const map = new T.DataTexture(pixels, size, size);
-	map.wrapS = map.wrapT = T.RepeatWrapping;
-	map.repeat.set(0.11, 0.11);
-	map.magFilter = T.LinearFilter;
-	map.minFilter = T.LinearMipmapLinearFilter;
-	map.generateMipmaps = true;
-	map.needsUpdate = true;
-	return map;
-}
-
-function cloudCover() {
-	return new T.ShaderMaterial({
-		side: T.BackSide,
-		depthWrite: false,
-		uniforms: {
-			haze: { value: new T.Color() },
-			cloud: { value: new T.Color() },
-			night: { value: false },
-		},
-		vertexShader: `
-      varying vec3 direction;
-      void main(){
-        direction=position;
-        gl_Position=projectionMatrix * modelViewMatrix * vec4(position,1.);
-      }
-    `,
-		fragmentShader: `
-      varying vec3 direction;
-      uniform vec3 haze, cloud;
-      uniform bool night;
-      float hash(vec2 p) {
-        vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));
-        q+=dot(q,q.yzx+33.33);
-        return fract((q.x+q.y)*q.z);
-      }
-      float noise(vec2 p) {
-        vec2 i=floor(p),f=fract(p);
-        f=f*f*(3.-2.*f);
-        return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),
-                   mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);
-      }
-      void main(){
-        vec3 ray=normalize(direction);
-        float h=max(0.,ray.y);
-        vec2 p=ray.xz/(h+.1)*.84;
-        float n=noise(p)*.52+noise(p*2.7)*.28+noise(p*5.7)*.14+noise(p*12.)*.06;
-        vec3 colour=mix(haze, cloud*(.5+n),smoothstep(.0,.68,h));
-        if(night) {
-          vec2 field=ray.xy*185.+ray.z*.2;
-          float star=1.-smoothstep(.035,.22,length(fract(field)-.5));
-          colour+=vec3(.62,.75,1.)*step(.986,hash(floor(field)))*star*smoothstep(.15,.55,h);
-          float d=distance(ray,normalize(vec3(.32,.23,-1.)));
-          colour+=vec3(.85,.91,1.)*(.92*(1.-smoothstep(.016,.017,d))+.14*exp(-19.*d));
-        }
-        gl_FragColor=vec4(colour,1.);
-        #include <colorspace_fragment>
-      }
-    `,
-	});
-}
 
 // A single, depth-tested world-space shower shared by all three cameras.
 function shower() {
@@ -229,7 +199,6 @@ function windshield() {
 		new T.ShaderMaterial({
 			transparent: true,
 			depthWrite: false,
-			depthTest: false,
 			uniforms: {
 				time: { value: 0 },
 				elapsed: { value: saturated },
@@ -309,7 +278,7 @@ function windshield() {
 	screen.renderOrder = 20;
 	screen.visible = false;
 	// Only the main view sees the windscreen. Mirror cameras retain layer zero.
-	screen.layers.set(1);
+	screen.layers.set(layers.glass);
 	return screen;
 }
 
@@ -346,7 +315,6 @@ function sideWindows() {
 				uniforms: { time: { value: 0 } },
 				transparent: true,
 				depthWrite: false,
-				depthTest: false,
 				vertexShader: `varying vec2 pane;void main(){pane=uv*vec2(1.46,.65);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
 				fragmentShader: `varying vec2 pane; uniform float time;
 			${dropShader}
@@ -360,7 +328,7 @@ function sideWindows() {
 		);
 		pane.rotation.y = (-side * Math.PI) / 2;
 		pane.position.set(side * 0.845, 1.21, 0.074);
-		pane.layers.set(1);
+		pane.layers.set(layers.glass);
 		pane.renderOrder = 19;
 		sides.add(pane);
 	}
@@ -368,7 +336,8 @@ function sideWindows() {
 }
 
 export class Conditions {
-	lighting: Illumination;
+	readonly sky: Sky;
+	readonly lighting: Illumination;
 	get raining() {
 		return this.weather === "rain";
 	}
@@ -378,134 +347,63 @@ export class Conditions {
 	previousStroke = saturated;
 	rainTime = 0;
 	private drive = new WiperDrive();
-	private scene: T.Scene;
-	private sun: T.DirectionalLight;
-	private ambient: T.HemisphereLight;
-	private globe: T.Mesh<T.SphereGeometry, T.ShaderMaterial>;
-	private road: T.Mesh<T.ShapeGeometry, T.MeshStandardMaterial>;
-	private initial;
-	private wet: T.MeshStandardMaterial;
-	private clouds = cloudCover();
 	private glass = windshield();
 	private sides = sideWindows();
 	private drops = shower();
 	private weather: Weather = "clear";
+	private clearness = 1;
 	private windshieldCamera?: T.PerspectiveCamera;
 
-	constructor(scene: T.Scene, _canvas?: HTMLCanvasElement) {
-		this.scene = scene;
+	constructor(scene: T.Scene) {
+		this.sky = new Sky(scene);
 		this.lighting = new Illumination(scene);
-		this.sun = scene.children.find(
-			(o) => o instanceof T.DirectionalLight,
-		) as T.DirectionalLight;
-		this.ambient = scene.children.find(
-			(o) => o instanceof T.HemisphereLight,
-		) as T.HemisphereLight;
-		this.globe = scene.children.find(
-			(o) =>
-				o instanceof T.Mesh &&
-				o.geometry instanceof T.SphereGeometry &&
-				o.material instanceof T.ShaderMaterial,
-		) as typeof this.globe;
-		this.road = scene.getObjectByName("asphalt") as typeof this.road;
-		if (!this.road || !this.sun || !this.ambient || !this.globe)
-			throw new Error(
-				"Build the street, sky and daylight before initialising weather",
-			);
-		this.initial = {
-			origin: this.sun.position.clone(),
-			asphalt: this.road.material,
-			sky: this.globe.material,
-			fog: scene.fog,
-			reflections: scene.environmentIntensity,
-			sun: this.sun.intensity,
-			light: this.sun.color.clone(),
-			diffuse: this.ambient.intensity,
-			skyColor: this.ambient.color.clone(),
-			ground: this.ambient.groundColor.clone(),
-		};
-		this.wet = this.road.material.clone();
-		this.wet.color.set(0xa6b1bb);
-		this.wet.roughnessMap = wetPatches();
-		this.wet.roughness = 0.91;
-		this.wet.envMapIntensity = 1.35;
 		scene.add(this.drops);
-		scene.add(this.sun.target);
+		this.set("clear");
 	}
 
-	// Follow the centre of each practice area with sky and shadow camera.
-	location(centre: number, grade: number, buildings?: T.Object3D) {
-		if (!this.lighting.location(centre, grade, buildings)) return false;
-		this.globe.position.x = centre;
-		this.globe.rotation.x = -Math.atan(grade / 100);
-		this.sun.position.copy(this.initial.origin);
-		this.sun.position.x += centre;
-		this.sun.target.position.x = centre;
-		this.sun.target.updateMatrixWorld();
-		buildings?.traverse((o) => {
-			if (
-				!(o instanceof T.Mesh) ||
-				!(o.material instanceof T.MeshStandardMaterial)
-			)
-				return;
-			if (o.material.name === "Lamp diffuser")
-				o.material.emissiveIntensity = this.lighting.active ? 2 : 0;
-			if (o.material.name === "Occupied windows")
-				o.material.emissiveIntensity = this.lighting.active ? 0.61 : 0;
-		});
+	// Lamps and the horizon belong to the place the driver is in. The result
+	// tells whether shadows have to be drawn again.
+	enter(area: T.Object3D | undefined, grade: number, clearness = 1) {
+		if (this.clearness !== clearness) {
+			this.clearness = clearness;
+			this.sky.show(looks[this.weather], clearness);
+		}
+		if (!this.lighting.survey(area, grade)) return false;
+		this.sky.tilt(grade);
 		return true;
 	}
 
 	// The driver can move independently of the windscreen. Attach the
-	// wipers to the sprung shell, including when a new car is configured.
-	mountWindshield(bonnet: T.Group, wheelbase: number) {
+	// wipers to the sprung shell, including when a new car is configured. Like
+	// the cabin, the windows have their place around the usual eye point.
+	mountWindshield(bonnet: T.Group, eye: T.Vector3Like, wheelbase: number) {
 		bonnet.add(this.glass, this.sides);
-		this.sides.position.z = 1.46 - wheelbase;
-		this.glass.position.set(0, 1.24, 0.65 - wheelbase);
+		const { x, y, z } = eye;
+		this.sides.position.set(x + 0.39, y - 1.255, z + 0.07 - wheelbase);
+		this.glass.position.set(x + 0.39, y - 0.015, z - 0.74 - wheelbase);
 		this.glass.rotation.x = 0.842;
 	}
 
 	set(weather: Weather) {
-		const original = this.initial;
 		if (weather !== this.weather) {
 			this.drive.reset();
 			this.wiperPhase = 1;
 			this.wiperElapsed = saturated;
 		}
 		this.weather = weather;
-		this.lighting.active = weather === "night";
+		const night = weather === "night";
+		this.sky.show(looks[weather], this.clearness);
+		this.lighting.active = night;
+		lightWindows(night);
+		wetness.value = this.raining ? 1 : 0;
 		this.clearLayer();
 		this.glass.visible = false;
 		this.sides.visible = false;
-		this.drops.visible = weather === "rain";
-		this.road.material = weather === "rain" ? this.wet : original.asphalt;
-		if (weather === "clear") {
-			this.globe.material = original.sky;
-			this.scene.fog = original.fog;
-			this.scene.environmentIntensity = original.reflections;
-			this.sun.color.copy(original.light);
-			this.sun.intensity = original.sun;
-			this.ambient.color.copy(original.skyColor);
-			this.ambient.groundColor.copy(original.ground);
-			this.ambient.intensity = original.diffuse;
-			return;
-		}
-		const settings = skies[weather];
-		this.globe.material = this.clouds;
-		this.clouds.uniforms.haze.value.set(settings.haze);
-		this.clouds.uniforms.cloud.value.set(settings.cloud);
-		this.clouds.uniforms.night.value = weather === "night";
-		this.scene.fog = new T.FogExp2(settings.haze, settings.density);
-		this.scene.environmentIntensity = settings.reflections;
-		this.sun.color.set(weather === "night" ? 0x9dbfff : 0xe4eeff);
-		this.sun.intensity = settings.sun;
-		this.ambient.color.set(weather === "night" ? 0xa8c1f0 : 0xe2edff);
-		this.ambient.groundColor.set(weather === "night" ? 0x6a7283 : 0xa1a8ad);
-		this.ambient.intensity = settings.diffuse;
+		this.drops.visible = this.raining;
 	}
 
 	private clearLayer() {
-		this.windshieldCamera?.layers.disable(1);
+		this.windshieldCamera?.layers.disable(layers.glass);
 		this.windshieldCamera = undefined;
 	}
 	tick(
@@ -516,7 +414,7 @@ export class Conditions {
 		replayElapsed?: number,
 		previousStroke?: number,
 	) {
-		if (this.weather !== "rain") return;
+		if (!this.raining) return;
 		// Scrubbing through a recording must not advance the live wiper motor.
 		if (replayPhase === undefined) this.drive.step(timeSeconds, this.wipers);
 		this.rainTime = timeSeconds;
@@ -534,8 +432,8 @@ export class Conditions {
 		this.sides.visible = inCabin;
 		if (!inCabin || this.windshieldCamera !== camera) this.clearLayer();
 		if (!inCabin) return;
-		if (!camera.layers.isEnabled(1)) {
-			camera.layers.enable(1);
+		if (!camera.layers.isEnabled(layers.glass)) {
+			camera.layers.enable(layers.glass);
 			this.windshieldCamera = camera;
 		}
 		const glass = this.glass.material.uniforms;

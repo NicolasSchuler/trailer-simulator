@@ -3,7 +3,7 @@ import {
 	advance,
 	axle,
 	ball,
-	carHalfTrack,
+	carOf,
 	clamp,
 	offset,
 	trailerHalfTrack,
@@ -49,7 +49,11 @@ export class Guides {
 						? axle(current, d)
 						: { ...ball(current, d), yaw: current.yaw };
 			const half =
-				direction > 0 ? carHalfTrack : attached ? trailerHalfTrack(d) : 0.1;
+				direction > 0
+					? carOf(d).halfTrack
+					: attached
+						? trailerHalfTrack(d)
+						: 0.1;
 			for (const band of this.bands) {
 				for (const [j, lateral] of [-0.046, 0.046].entries()) {
 					const point = offset(reference, half * band.side + lateral, 0);

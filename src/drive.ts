@@ -1,9 +1,11 @@
 import * as T from "three";
 import type { Route, Sample } from "./course.ts";
 import { halfRoad, nearest } from "./course.ts";
+import { t } from "./language.ts";
 import type { Dimensions, Rig } from "./rig.ts";
-import { advance, angle, axle, body, carWidth, outline, rad } from "./rig.ts";
+import { advance, angle, axle, body, carOutline, outline, rad } from "./rig.ts";
 import { box, canvasTexture, cylinder, group, mesh } from "./shapes.ts";
+import { about } from "./words.ts";
 
 // The approach runs east on the side street. Positive Z is the driver's right.
 // Line, observation window and parking bay are training targets in this scene.
@@ -28,8 +30,7 @@ const settle = 3;
 const pullIn = 12;
 
 function gapToLine(p: Rig, d: Dimensions) {
-	const b = body(d);
-	const [left, right] = outline(p, carWidth, b.carFront, b.carBack);
+	const [left, right] = carOutline(p, d);
 	return stopLine.x - Math.max(left.x, right.x);
 }
 
@@ -143,35 +144,39 @@ export function driveAdvice(p: Rig, d: Dimensions, r: Route, log: DriveLog) {
 		done,
 	});
 	if (log.missed)
-		return tip("Retry the junction", `${log.missed} Restart the exercise.`, -1);
+		return tip(
+			"Retry the junction",
+			t`${t(log.missed)} Restart the exercise.`,
+			-1,
+		);
 	if (!log.entered) {
 		const gap = gapToLine(p, d);
 		if (!log.stopped) {
-			const distance = `Stop before the white line, ${Math.max(0, gap).toFixed(1)} m ahead.`;
+			const distance = t`Stop before the white line, ${about(gap)} ahead.`;
 			return tip(
 				"Approach the stop sign",
 				log.signalLeft
 					? distance
-					: `Check mirrors and signal left. ${distance}`,
+					: t`Check mirrors and signal left. ${distance}`,
 				0,
 			);
 		}
 		if (!log.signalLeft)
 			return tip(
 				"Signal left",
-				"Check mirrors and switch on the left indicator before proceeding.",
+				"Check mirrors and switch on the left indicator {with signalLeft} before proceeding.",
 				1,
 			);
 		if (!log.left || !log.right) {
 			const side =
 				!log.left && !log.right
-					? "left (B) and right (X)"
+					? "left {with lookLeft} and right {with lookRight}"
 					: !log.left
-						? "left (B)"
-						: "right (X)";
+						? "left {with lookLeft}"
+						: "right {with lookRight}";
 			return tip(
 				"Check the main road",
-				`Stay stopped. Look ${side} or drag the view. Check for cyclists and pedestrians.`,
+				t`Stay stopped. Look ${t(side)} or drag the view. Check for cyclists and pedestrians.`,
 				1,
 			);
 		}
@@ -181,7 +186,7 @@ export function driveAdvice(p: Rig, d: Dimensions, r: Route, log: DriveLog) {
 		if (remaining > 0.25)
 			return tip(
 				"Give way",
-				`When clear, move ahead ${remaining.toFixed(1)} m before turning left. Keep checking both ways.`,
+				t`When clear, move ahead ${about(remaining)} before turning left. Keep checking both ways.`,
 				1,
 			);
 		return tip(
@@ -201,7 +206,7 @@ export function driveAdvice(p: Rig, d: Dimensions, r: Route, log: DriveLog) {
 	if (!log.signalRight)
 		return tip(
 			"Pull in ahead",
-			"Signal right (K) before moving towards the marked area.",
+			"Signal right {with signalRight} before moving towards the marked area.",
 			2,
 		);
 	const a = axle(p, d);
@@ -211,7 +216,7 @@ export function driveAdvice(p: Rig, d: Dimensions, r: Route, log: DriveLog) {
 		Math.abs(angle(p.yaw - a.yaw)) < 5 * rad;
 	const b = body(d);
 	const corners = [
-		...outline(p, carWidth, b.carFront, b.carBack),
+		...carOutline(p, d),
 		...outline(a, d.width, b.boxFront, b.boxBack),
 	];
 	// Painted lines count as part of this practice bay. The kerb is a
@@ -227,7 +232,7 @@ export function driveAdvice(p: Rig, d: Dimensions, r: Route, log: DriveLog) {
 	if (remaining > margin)
 		return tip(
 			"Pull in on the right",
-			`The trailer is ${remaining.toFixed(1)} m short of the near stripe. Pull in parallel to the kerb.`,
+			t`The trailer is ${about(remaining)} short of the near stripe. Pull in parallel to the kerb.`,
 			3,
 		);
 	if (

@@ -23,7 +23,6 @@ const view = {
 	pitch: 0,
 	walk: false,
 	lean: false,
-	outside: false,
 	zoom: 8,
 	focus: 0,
 };
@@ -57,7 +56,7 @@ test("the Follow example and a held wheel give distinct bends after the same two
 	assert.ok(Math.abs(left.travelled - 2) < 1e-8);
 	assert.equal(right.stopped, "");
 	assert.ok(right.bend > held.bend + 15);
-	assert.equal(farRight.stopped, "Hitch angle limit");
+	assert.equal(farRight.stopped, "Trailer jack-knifed");
 	assert.ok(farRight.travelled < 4 && farRight.bend > 80);
 	assert.deepEqual(s.pose, pose);
 	assert.deepEqual(s.steering, steering);
@@ -113,7 +112,7 @@ test("departure marker pins the first threshold crossing, clears with hysteresis
 	assert.equal(run.seek(markers[0].time - dt).deviating, false);
 	const straight = new Session("straight", standard);
 	straight.pose = { ...straight.pose, x: straight.pose.x - 0.58 };
-	assert.match(deviation(straight, false).label ?? "", /Axle offset/);
+	assert.match(deviation(straight, false).label ?? "", /m beside the example/);
 });
 
 test("a fork reproduces a live drivetrain, stalk and challenge at the frame and can diverge independently", () => {
@@ -150,6 +149,8 @@ test("a fork reproduces a live drivetrain, stalk and challenge at the frame and 
 		summary = run.summary;
 	const fork = run.branch(at);
 	assert.equal(fork.time, at);
+	// Whoever drives on from the middle has not driven the whole exercise.
+	assert.equal(fork.session.driven, "partly");
 	assert.equal(fork.record.duration, at);
 	assert.deepEqual(fork.session.pose, begin.pose);
 	assert.equal(fork.session.dynamics.rpm, begin.rpm);
@@ -176,6 +177,25 @@ test("a fork reproduces a live drivetrain, stalk and challenge at the frame and 
 		run.seek(at).session.encounter.actors[0].x,
 		s.encounter.actors[0].x,
 	);
+});
+
+test("a drive that goes on from the replay keeps what the instructor has noticed", () => {
+	const s = new Session("forward", standard);
+	const run = new Recording();
+	capture(run, s);
+	// Into the turn without a signal, back out of it and in again.
+	const { path, turnIn } = s.route;
+	s.pose = path.find((p) => p.distance > turnIn - 0.4) ?? s.pose;
+	for (const pedal of [0.6, -0.6, 0.6])
+		for (let i = 0; i < 2.5 / dt; i++) {
+			s.tick({ ...reverse, pedal });
+			capture(run, s);
+		}
+	assert.deepEqual(s.noticed, ["Turned without signalling"]);
+	const { session } = run.branch(run.duration);
+	assert.deepEqual(session.noticed, s.noticed);
+	session.noticed.push("Something else");
+	assert.deepEqual(run.branch(run.duration).session.noticed, s.noticed);
 });
 
 test("active Solo and inspections cannot branch; a finished Solo reopens only into Guided at a live sample", () => {

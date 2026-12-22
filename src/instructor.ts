@@ -1,7 +1,9 @@
-import { type Course, courses } from "./course.ts";
+import { type Cue, coaching } from "./coaching.ts";
+import { controlWords } from "./control-words.ts";
+import type { Course } from "./course.ts";
+import { check, radios } from "./fields.ts";
 import {
 	type Alert,
-	additionalExercise,
 	assessSegment,
 	diagnose,
 	forecast,
@@ -15,14 +17,22 @@ import {
 	setLength,
 	stages,
 } from "./instructor-training.ts";
+import { decimal, inGerman, shown, t } from "./language.ts";
 import { cueFor, cues } from "./local-cues.ts";
+import { mistakeIn } from "./mistakes.ts";
+import { el, label, on } from "./page.ts";
 import { readLocal, writeLocal } from "./preferences.ts";
 import type { Recording } from "./recording.ts";
-import { phase } from "./replay-analysis.ts";
-import { coaching, type Session } from "./session.ts";
+import { phase, standardCorner } from "./replay-analysis.ts";
+import type { Session } from "./session.ts";
+import { sign } from "./signs.ts";
+import { reasonFor } from "./teaching.ts";
+import { say } from "./toast.ts";
+import type { Popup } from "./windows.ts";
+import { lower } from "./words.ts";
 
-type Cue = ReturnType<typeof coaching>;
 const bank =
+	!inGerman() &&
 	import.meta.env &&
 	import.meta.env.MODE !== "pages" &&
 	import.meta.env.MODE !== "desktop"
@@ -34,24 +44,43 @@ const bank =
 			)[0]
 		: undefined;
 interface Controls {
-	popup(title: string, html: string): void;
+	popup: Popup;
+	// Opens a window that nobody has asked for.
+	interrupt(open: () => void): void;
+	// Runs once when the window that is open now goes away.
+	leaving(action?: () => void): void;
 	close(): void;
 	brake(): void;
 	rewind(): void;
 	start(course?: Course): Session;
+	// Take over the example at one of its samples.
+	join(sample: number): void;
+	// Back to the choice of drills, with the result of the last one.
+	drills(stage: Stage, result: string): void;
 }
 interface Preferences {
 	help: "adaptive" | "full" | "quiet";
 	voice: boolean;
 	pause: boolean;
+	alone: Stage[]; // moments that the learner steers without the amber mark
 }
 interface Drill {
 	stage: Stage;
 	end: number;
 	scores: boolean[];
 }
-const get = <T extends HTMLElement = HTMLButtonElement>(id: string) =>
-	document.getElementById(id) as T;
+const helpLevels = [
+	["adaptive", "As needed"],
+	["full", "Always"],
+	["quiet", "Never"],
+] as const;
+const helpNotes: Record<Preferences["help"], string> = {
+	adaptive:
+		"An amber mark in the steering gauge shows a good angle. In Reverse left it goes away after two good tries, and the words after four. A miss brings them back.",
+	full: "An amber mark in the steering gauge always shows a good angle.",
+	quiet:
+		"No amber mark. The coach says which way to turn, but in Reverse left you steer by eye. Warnings before a contact stay on.",
+};
 
 function storedPreferences(): Preferences {
 	const saved = readLocal("instructor") as Partial<Preferences> | null;
@@ -62,10 +91,11 @@ function storedPreferences(): Preferences {
 				: "adaptive",
 		voice: saved?.voice === true,
 		pause: saved?.pause !== false,
+		alone: stages.filter((stage) => saved?.alone?.includes?.(stage)),
 	};
 }
 
-function englishVoice() {
+function localVoice() {
 	if (
 		typeof speechSynthesis === "undefined" ||
 		typeof SpeechSynthesisUtterance === "undefined"
@@ -73,36 +103,43 @@ function englishVoice() {
 		return;
 	const voices = speechSynthesis
 		.getVoices()
-		.filter((v) => v.localService && /^en(-|_|$)/i.test(v.lang));
-	return voices.find((v) => v.lang === "en-GB") ?? voices[0];
+		.filter(
+			(v) =>
+				v.localService &&
+				(inGerman() ? /^de(-|_|$)/i : /^en(-|_|$)/i).test(v.lang),
+		);
+	const best = inGerman() ? "de-DE" : "en-GB";
+	return voices.find((v) => v.lang === best) ?? voices[0];
 }
 
-function standardCorner(s: Session) {
-	return s.course === "corner" && !s.challenge;
-}
-function live(s: Session) {
-	return (
-		!s.assessed && !s.watching && !s.outcome && !s.rigWork && !s.inspecting
-	);
-}
+const guided = (s: Session) =>
+	!s.assessed && !s.watching && !s.rigWork && !s.inspecting;
+const live = (s: Session) => guided(s) && !s.outcome;
+// Before the trailer's wheel reaches the opening there is nothing to steer yet.
+const approaching = ({ sample, route }: Session) =>
+	sample.distance < route.turnIn - 0.04;
+const lookFirst = 2600; // ms for the mirrors, before a window covers them
 
 export class Instructor {
 	private controls: Controls;
 	private prefs = storedPreferences();
 	private log = restoreProgress(readLocal("drillHistory"));
 	private drill?: Drill;
-	private archived?: Session;
+	private judged = new WeakSet<Session>(); // no attempt counts twice
 	private warning?: Alert;
 	private voiced = "";
 	private voiceTime = -Infinity;
 	private scanTime = -Infinity;
 	private pausedRisk?: string;
+	private stops = new Map<string, number>(); // windows in this attempt
+	private over?: { cue: Cue; at: number; open: () => void }; // a drill
 	private speaking = false;
 	private utterance?: SpeechSynthesisUtterance;
 	private speechToken = 0;
 	private speechTimer?: ReturnType<typeof setTimeout>;
 	private clip?: HTMLAudioElement;
-	private persisted = true;
+	private clipBlocked = false;
+	saved = true; // this browser keeps the results of the drills
 
 	constructor(controls: Controls) {
 		this.controls = controls;
@@ -121,8 +158,9 @@ export class Instructor {
 		this.speaking = false;
 	}
 	private say(text: string): boolean {
-		const voice = englishVoice();
+		const voice = localVoice();
 		if (!voice) {
+			if (this.clipBlocked) return false;
 			const key = cueFor(text);
 			const source = key && bank?.[key];
 			if (!source?.startsWith("data:audio/mp4;base64,")) return false;
@@ -131,10 +169,7 @@ export class Instructor {
 			this.clip.src = source;
 			void this.clip.play().catch((err) => {
 				if (err instanceof DOMException && err.name === "AbortError") return;
-				const info = get("voiceInfo");
-				if (info)
-					info.textContent =
-						"Audio could not start. Press Test voice to retry.";
+				this.clipBlocked = true;
 			});
 			return true;
 		}
@@ -166,21 +201,56 @@ export class Instructor {
 
 	private remember(row: Performance) {
 		this.log = [row, ...this.log.slice(0, 29)];
-		this.persisted = writeLocal("drillHistory", this.log);
+		this.saved = writeLocal("drillHistory", this.log);
 	}
 
+	// From the first metre of a try until its window has opened.
+	get drilling() {
+		return !!(this.drill || this.over);
+	}
+	// A try says itself how it went, also when it ends inside the target. Then
+	// there is no window with the result.
+	holdsResult(s: Session) {
+		return this.drilling || s.halted;
+	}
 	finish(s: Session, record: Recording) {
 		this.silence();
-		if (this.archived === s || this.drill) return;
+		if (this.judged.has(s) || this.drill) return;
+		// Whoever has left it half-way may come back and drive it to the end.
 		const row = diagnose(s, record);
-		if (row) this.remember(row);
-		this.archived = s;
+		if (!row) return;
+		this.remember(row);
+		this.judged.add(s);
 	}
 	reset(s: Session, record: Recording) {
 		this.finish(s, record);
-		this.archived = undefined;
 		this.drill = undefined;
+		this.over = undefined;
+		this.stops.clear();
 		this.clearAlerts();
+	}
+	// Say it once when the amber mark goes away. Without a word it looks like a
+	// fault. Returns whether it was time to say so.
+	announceFading(s: Session) {
+		const { prefs } = this;
+		if (!standardCorner(s) || !guided(s) || prefs.help !== "adaptive")
+			return false;
+		const before = prefs.alone;
+		prefs.alone = stages.filter((stage) => this.level(stage) > 0);
+		writeLocal("instructor", prefs);
+		if (prefs.alone.every((stage) => before.includes(stage))) return false;
+		say(
+			"Two good tries. Where you are sure, the amber mark now stays away.",
+			"done",
+			{
+				label: "Keep it",
+				act: () => {
+					prefs.help = "full";
+					writeLocal("instructor", prefs);
+				},
+			},
+		);
+		return true;
 	}
 	private clearAlerts() {
 		this.voiceTime = this.scanTime = -Infinity;
@@ -199,10 +269,13 @@ export class Instructor {
 	// replay and comparisons always comes from the original coaching model.
 	cue(s: Session, base: Cue): Cue {
 		if (!live(s)) return base;
+		if (this.over) return this.over.cue;
 		const prefix = this.drill
 			? `${this.drill.scores.length + 1}/${setLength} · `
 			: "";
 		const cue = { ...base, title: prefix + base.title };
+		// "Stop" and the way out of a mistake need no second opinion.
+		if (base.stop || base.way) return cue;
 		if (this.warning && s.speed && !s.contact) {
 			const { title, detail, keepAim } = this.warning;
 			const visible =
@@ -215,6 +288,7 @@ export class Instructor {
 				title: prefix + title,
 				detail,
 				aim: visible ? base.aim : null,
+				wheel: visible ? base.wheel : undefined,
 			};
 		}
 		if (!standardCorner(s) || base.part < 0 || base.aim === null) return cue;
@@ -223,10 +297,13 @@ export class Instructor {
 		const level = this.level(stage);
 		if (level > 0) {
 			cue.aim = null;
-			cue.detail =
-				level === 1
-					? lessons[stage].cue
-					: "Try this stage by eye. Compare the trailer edges and check the kerb.";
+			cue.wheel = undefined;
+			// The way to the opening stays: it says when to begin.
+			if (!approaching(s))
+				cue.detail =
+					level === 1
+						? lessons[stage].cue
+						: "Try this stage by eye. Compare the trailer edges and check the kerb.";
 		} else if (
 			q > s.route.follow - 0.42 &&
 			q < s.route.follow + 0.12 &&
@@ -248,7 +325,11 @@ export class Instructor {
 			cue.part < 0 ||
 			cue.title.startsWith("Stop");
 		let id = this.warning?.title ?? cue.title;
-		let text = this.warning?.voice ?? cue.detail;
+		// Ears cannot see the gauge, so say which way the wheel has to turn.
+		const { wheel = "" } = cue;
+		const kept = [t("Keep the wheel straight."), t("Hold the wheel there.")];
+		const turn = kept.includes(wheel) ? "" : wheel;
+		let text = this.warning?.voice ?? `${turn} ${t(cue.detail)}`.trim();
 		if (!urgent && standardCorner(s) && this.prefs.help === "quiet") return;
 		if (!urgent && standardCorner(s) && cue.aim !== null) {
 			const q = s.sample.distance;
@@ -282,35 +363,24 @@ export class Instructor {
 			id = text;
 		if (id === this.voiced || (!urgent && s.elapsed - this.voiceTime < 1.6))
 			return;
-		if (!this.say(text)) return;
+		if (!this.say(controlWords(t(text)))) return;
 		this.voiced = id;
 		this.voiceTime = s.elapsed;
 	}
 
-	update(s: Session, record: Recording, _challenge?: boolean) {
-		if (
-			this.drill &&
-			s.outcome &&
-			!s.assessed &&
-			!s.watching &&
-			!s.rigWork &&
-			!s.inspecting
-		) {
+	update(s: Session, record: Recording) {
+		if (this.over) {
+			if (performance.now() < this.over.at) return;
+			const { open } = this.over;
+			this.over = undefined;
+			return this.controls.interrupt(open);
+		}
+		if (this.drill && guided(s)) {
 			const result = assessSegment(s, this.drill.end);
-			if (result) {
-				this.completed(s, this.drill, result);
-				return;
-			}
+			if (result) return this.completed(s, this.drill, result);
 		}
 		if (!live(s)) return;
 		if (s.elapsed < this.scanTime) this.clearAlerts();
-		if (this.drill) {
-			const result = assessSegment(s, this.drill.end);
-			if (result) {
-				this.completed(s, this.drill, result);
-				return;
-			}
-		}
 		if (s.elapsed - this.scanTime < 0.08) return;
 		this.scanTime = s.elapsed;
 		this.warning = forecast(s);
@@ -328,53 +398,79 @@ export class Instructor {
 			!s.instructorBrake
 		) {
 			this.pausedRisk = risk;
-			this.warningDialog(s, this.warning, record.ready);
+			const { warning } = this;
+			this.controls.interrupt(() =>
+				this.warningDialog(s, warning, record.ready),
+			);
 			return;
 		}
 		if (s.speed || s.contact || this.voiced) this.speakCue(s);
 	}
 
 	private warningDialog(s: Session, risk: Alert, ready: boolean) {
+		const { controls, prefs } = this;
 		const rewind = ready && s.canRewind && !!s.history.length;
-		this.controls.popup(
-			"Instructor pause",
-			`
-			<section class="teaching">
-			<strong>${risk.title}</strong>
-			<p>${risk.detail}</p>
-			<p class="footnote">The simulation is paused. Release the controls. The instructor will brake on return. Hold the brake or accelerate to take over.</p>
-			<label><input id="keepPausing" type="checkbox" checked> Pause again for new risks</label>
-			<div class="row">${rewind ? '<button id="lessonRewind">Rewind</button>' : ""}<button id="lessonResume" class="action">Resume braking</button></div>
-			</section>`,
+		const title = risk.title.replace("Risk · ", "");
+		const times = (this.stops.get(title) ?? 0) + 1;
+		this.stops.set(title, times);
+		// A number says how bad it is. The cause says what to change.
+		const mistake = mistakeIn(s);
+		const cause = risk.title.startsWith("Bend ") ? mistake : undefined;
+		const seen = t(cause?.seen ?? risk.detail);
+		const next = cause ? t(cause.next) : reasonFor(s.course, risk.title)?.why;
+		const again = times > 1 && standardCorner(s) && !this.drill;
+		controls.popup(
+			"Stop for a moment",
+			`<div class="notice"><i class="sign">${sign("caution")}</i><div><h3>${shown(title)}</h3><p>${seen}</p></div></div>
+			${next ? `<p>${next}</p>` : ""}
+			${again ? `<p><button type="button" id="practise">${t("Practise this moment")}</button></p>` : ""}
+			<p class="footnote">${t(rewind ? "If you carry on, I hold the brake until you use a pedal." : "I hold the brake until you use a pedal.")}</p>
+			${check("pauseEarly", true, "Stop me again before the next mistake")}
+			<div class="row">${
+				rewind
+					? `<button type="button" id="lessonResume">${t("Carry on")}</button><button type="button" id="lessonRewind" class="action" autofocus>${t("Rewind 3 seconds")}</button>`
+					: `<button type="button" id="lessonResume" class="action" autofocus>${t("Carry on")}</button>`
+			}</div>`,
+			"small",
 		);
-		if (this.prefs.voice) this.say(risk.voice);
+		// However the window closes, the instructor's foot is on the brake.
+		controls.leaving(() => {
+			this.silence();
+			controls.brake();
+		});
+		if (prefs.voice) this.say(t(risk.voice));
 		this.voiced = risk.title;
 		this.voiceTime = s.elapsed;
-		get<HTMLInputElement>("keepPausing").onchange = (e) => {
-			this.prefs.pause = (e.target as HTMLInputElement).checked;
-			writeLocal("instructor", this.prefs);
+		const box = el("content").querySelector("input") as HTMLInputElement;
+		box.onchange = () => {
+			prefs.pause = box.checked;
+			writeLocal("instructor", prefs);
 		};
-		get("lessonResume").onclick = () => {
-			this.silence();
-			this.controls.brake();
-			this.controls.close();
-		};
-		if (rewind)
-			get("lessonRewind").onclick = () => {
-				this.clearAlerts();
-				get("lessonResume").remove();
-				this.controls.close();
-				this.controls.rewind();
-			};
+		const stage = mistake?.stage ?? phase(s.route, s.sample.distance);
+		on("practise", () => this.begin(stage));
+		on("lessonResume", controls.close);
+		on("lessonRewind", () => {
+			this.clearAlerts();
+			controls.leaving(undefined);
+			controls.close();
+			controls.rewind();
+		});
 	}
 
-	private begin(stage: Stage, scores: boolean[]) {
+	// ---------------------------------------------------------------- Drills ---
+
+	get weakest() {
+		return recommend(this.log);
+	}
+	tries(stage: Stage) {
+		return progress(this.log, stage);
+	}
+	begin(stage: Stage, scores: boolean[] = []) {
 		this.silence();
 		this.controls.close();
-		const s = this.controls.start("corner");
-		const { start, end } = segment(s.route, stage, scores.length);
-		s.demo(start);
-		s.takeOver();
+		const { route } = this.controls.start("corner");
+		const { start, end } = segment(route, stage, scores.length);
+		this.controls.join(start);
 		this.drill = { stage, end, scores };
 	}
 
@@ -389,150 +485,106 @@ export class Instructor {
 		const count = scores.filter(Boolean).length;
 		this.remember({ [stage]: result.passed });
 		this.drill = undefined;
-		this.archived = s;
+		this.judged.add(s);
 		this.clearAlerts();
-		const caption = done
-			? `Set complete · ${count} of ${setLength} on target`
-			: `Repetition ${scores.length} of ${setLength}`;
-		this.controls.popup(
-			caption,
-			`
-			<section class="teaching">
-			<strong>${lessons[stage].title} · ${result.passed ? "On target" : "Try again"}</strong>
-			<div aria-hidden="true" class="repTrack">${Array.from({ length: setLength }, (_, i) => `<b class="${i >= scores.length ? "" : scores[i] ? "hit" : "miss"}"></b>`).join("")}</div>
-			<p>${result.text}</p>
-			<dl class="repStats">
-				<div><dt>Bend error</dt><dd>${Math.abs(result.delta).toFixed(1)}°</dd></div>
-				<div><dt>Heading error</dt><dd>${result.heading.toFixed(1)}°</dd></div>
-				<div><dt>Axle offset</dt><dd>${result.offset.toFixed(2)} m</dd></div>
-			</dl>
-			<p class="footnote">Compared at the same position along the example. Practice targets are 6° of bend error, 8° of trailer heading error and 0.55 m of sideways offset. Contact or a pull-up ends the repetition.</p>
-			<p class="footnote">${count} of ${scores.length} on target. ${done ? "Try the whole corner next." : "Choosing Continue drive ends the set."}</p>
-			<div class="row"><button id="endDrill">Continue drive</button><button id="nextRep" class="action">${done ? "Full reverse left" : "Next repetition"}</button></div>
-			</section>`,
-		);
-		get("nextRep").onclick = () => {
-			if (done) {
-				this.controls.close();
-				this.controls.start("corner");
-			} else this.begin(stage, scores);
+		const { controls } = this;
+		const verdict = result.passed ? "Spot on" : "Not quite yet";
+		const summary = t`${count} of ${scores.length} close to the example`;
+		const open = () => {
+			controls.popup(
+				done ? summary : verdict,
+				`<ol class="tries" aria-label="${t`${count} of ${scores.length} tries were close`}">${Array.from({ length: setLength }, (_, i) => `<li data-state="${i >= scores.length ? "open" : scores[i] ? "hit" : "miss"}"></li>`).join("")}</ol>
+			<p>${t(result.text)}</p>
+			<details><summary>${t("All readings")}</summary><dl class="facts">
+				<div><dt>${t("Bend")}</dt><dd>${t`${decimal(Math.abs(result.delta), 1)}° off`}</dd></div>
+				<div><dt>${t("Direction of the trailer")}</dt><dd>${t`${decimal(result.heading, 1)}° off`}</dd></div>
+				<div><dt>${t("Sideways")}</dt><dd>${t`${decimal(result.offset, 2)} m off`}</dd></div>
+			</dl><p class="footnote">${t("Measured against the example at the same place. Close means up to 6° of bend, 8° of direction and 0.55 m sideways. Other good paths exist.")}</p></details>
+			<div class="row"><button type="button" id="endDrill">${t("Stop here [button]")}</button><button type="button" id="nextRep" class="action" autofocus>${done ? t("Now the whole corner") : t`Try ${scores.length + 1} of ${setLength}`}</button></div>`,
+			);
+			on("nextRep", () => {
+				if (done) {
+					controls.close();
+					controls.start("corner");
+				} else this.begin(stage, scores);
+			});
+			on("endDrill", () => {
+				controls.close();
+				controls.start("corner");
+				controls.drills(stage, `${summary}.`);
+			});
+			// Whoever closes the window may drive on from here.
+			controls.leaving(() => {
+				s.halted = false;
+				controls.brake();
+			});
 		};
-		get("endDrill").onclick = () => this.controls.close();
-		get("nextRep").focus({ preventScroll: true });
+		// The car stops, and there is time for the one picture to remember.
+		s.halted = true;
+		const cue: Cue = {
+			title: verdict,
+			detail: "Look into the left mirror. This is where the trailer is now.",
+			part: 3,
+			aim: null,
+		};
+		this.over = { cue, at: performance.now() + lookFirst, open };
 	}
 
-	open() {
-		const choice = recommend(this.log);
-		const other = additionalExercise(readLocal("history"));
-		const order = [choice, ...stages.filter((s) => s !== choice)];
-		this.controls.popup(
-			"Driving instructor",
-			`
-		<section class="teaching">
-			<label class="assistLevel">Guidance in Reverse left
-				<select id="helpLevel">
-					<option value="adaptive">Adaptive</option>
-					<option value="full">Full cues</option>
-					<option value="quiet">By eye</option>
-				</select>
-			</label>
-			<p class="footnote" id="levelNote"></p>
-			<label><input type="checkbox" id="pauseEarly" ${this.prefs.pause ? "checked" : ""}> Pause before a predicted mistake</label>
-			<div class="voiceRow"><label><input id="speakCues" type="checkbox" ${this.prefs.voice ? "checked" : ""}> Spoken cues</label>
-				<button type="button" id="tryVoice">Test voice</button>
-			</div>
-			<p class="footnote" id="voiceInfo" role="status"></p>
-			<hr>
-			<h3>Personal practice · Reverse left</h3>
-			<p class="footnote">Start a new Guided drive with ten short repetitions. Each begins just before the steering change. Results count the last eight tries per stage.</p>
-			${order
-				.map((stage) => {
-					const score = progress(this.log, stage);
-					const tip = score.total
-						? `${score.total - score.misses} of ${score.total} close to the example`
-						: "No attempts yet";
-					return `<button class="lesson" data-lesson="${stage}">
-				<b>${lessons[stage].title}</b><span>${tip}</span>
-				<small>${stage === choice ? "Suggested · " : ""}Start 10 →</small>
-				</button>`;
-				})
-				.join("")}
-			${other ? `<p class="footnote">${other.reason}</p><button id="extraPractice">Practise · ${courses[other.course].title} →</button>` : ""}
-			<details><summary>How the instructor chooses</summary>
-				<p class="footnote">The first noticeable departure from the example points to a stage to practise. Repeated misses carry more weight. A clean run helps restore confidence. The examples describe one possible path. Different successful lines may also work.</p>
-			</details>
-			<div class="row"><span id="saveTeacher" role="status"></span><button class="action" id="returnToDrive">Back to drive</button></div>
-		</section>`,
-		);
-		const note = get("levelNote");
-		const mode = get<HTMLSelectElement>("helpLevel");
-		const check = get<HTMLInputElement>("speakCues");
-		const pause = get<HTMLInputElement>("pauseEarly");
-		mode.value = this.prefs.help;
-		function explain() {
-			note.textContent =
-				mode.value === "adaptive"
-					? "Two clean tries in a stage hide its steering target. Four also fade spoken prompts. A miss restores help. Solo always runs without coaching."
-					: mode.value === "quiet"
-						? "Practise Reverse left without steering targets. Spoken warnings remain available in Guided."
-						: "Keep the prompts and steering targets in Guided. You can hide the targets in Practice settings.";
-		}
-		explain();
-		const status = get("saveTeacher");
-		status.textContent = this.persisted
-			? "Guided only · Changes apply now"
-			: "Progress stays in this tab.";
-		const change = () => {
-			this.prefs = {
-				help: mode.value as Preferences["help"],
-				voice: check.checked,
-				pause: pause.checked,
-			};
-			if (!this.prefs.voice) this.silence();
-			status.textContent = writeLocal("instructor", this.prefs)
-				? "Saved in this browser"
-				: "Applied in this tab";
-			explain();
+	// -------------------------------------------------------------- Settings ---
+
+	get help() {
+		const [, name] = helpLevels.find(([id]) => id === this.prefs.help) ?? [];
+		return lower(t(name ?? ""));
+	}
+	// Whether the steering gauge shows the coach's angle at all.
+	get marks() {
+		return this.prefs.help !== "quiet";
+	}
+	// Other aids may stand in the same list.
+	aids(others: string) {
+		const { help, pause, voice } = this.prefs;
+		return `<div>${radios("help", "Steering hints", helpLevels, help)}<p class="footnote" id="levelNote"></p></div>
+			<div class="checks">${check("pause", pause, "Stop me before a mistake", "The picture freezes, and you can rewind.")}
+			${check("voice", voice, "Speak to me", " ")}
+			${others}</div>`;
+	}
+	// Returns what to do when the window closes.
+	bind(form: HTMLFormElement) {
+		const { prefs } = this;
+		const field = (name: string) =>
+			form.elements.namedItem(name) as HTMLInputElement;
+		const voice = field("voice");
+		const note = voice.parentElement?.querySelector("small") as HTMLElement;
+		const describe = () => label("levelNote", helpNotes[prefs.help]);
+		const listen = () => {
+			const found = localVoice();
+			voice.disabled = !found && !bank?.preview;
+			note.textContent = found
+				? t`With the voice ${found.name} of this device`
+				: t(
+						bank?.preview
+							? "Short recorded sentences"
+							: "This device has no English voice",
+					);
 		};
-		mode.onchange = check.onchange = pause.onchange = change;
-		const preview = get("tryVoice");
-		const info = get("voiceInfo");
-		const voices = () => {
-			const voice = englishVoice();
-			check.disabled = preview.disabled = !voice && !bank?.preview;
-			info.textContent = voice
-				? `On-device English voice · ${voice.name}`
-				: bank?.preview
-					? "Offline English cues · Key steering prompts and warnings. Read the coach for details."
-					: "Spoken cues need a local English voice. Text coaching is available.";
-		};
-		voices();
-		if (typeof speechSynthesis !== "undefined") {
-			speechSynthesis.addEventListener("voiceschanged", voices);
-			check
-				.closest("dialog")
-				?.addEventListener(
-					"close",
-					() => speechSynthesis.removeEventListener("voiceschanged", voices),
-					{ once: true },
-				);
-		}
-		preview.onclick = () => this.say(cues.preview);
-		for (const stage of stages) {
-			const button = document.querySelector<HTMLButtonElement>(
-				`[data-lesson="${stage}"]`,
-			);
-			if (button) button.onclick = () => this.begin(stage, []);
-		}
-		if (other)
-			get("extraPractice").onclick = () => {
-				this.silence();
-				this.controls.close();
-				this.controls.start(other.course);
-			};
-		get("returnToDrive").onclick = () => {
+		describe();
+		listen();
+		form.addEventListener("change", () => {
+			const speaks = voice.checked && !prefs.voice;
+			prefs.help = field("help").value as Preferences["help"];
+			prefs.pause = field("pause").checked;
+			prefs.voice = voice.checked;
+			if (voice.checked) this.clipBlocked = false;
+			if (speaks) this.say(t(cues.preview));
+			else if (!prefs.voice) this.silence();
+			writeLocal("instructor", prefs);
+			describe();
+		});
+		if (typeof speechSynthesis === "undefined") return () => this.silence();
+		speechSynthesis.addEventListener("voiceschanged", listen);
+		return () => {
 			this.silence();
-			this.controls.close();
+			speechSynthesis.removeEventListener("voiceschanged", listen);
 		};
 	}
 }

@@ -1,57 +1,82 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import * as T from "three";
+import { cars } from "../src/cars.ts";
 import { dark } from "../src/lights.ts";
+import { wetness } from "../src/materials.ts";
 import { standard } from "../src/rig.ts";
+import { eyePoint } from "../src/view-setup.ts";
 import { Conditions, wiperProgress } from "../src/weather.ts";
 
+const eye = eyePoint(cars.estate, false);
 function fixture() {
 	const scene = new T.Scene();
-	const day = new T.FogExp2(0xd5e5ee, 0.0105);
-	scene.fog = day;
-	const road = new T.Mesh(new T.ShapeGeometry(), new T.MeshStandardMaterial());
-	road.name = "asphalt";
-	const sky = new T.Mesh(new T.SphereGeometry(), new T.ShaderMaterial());
-	const sun = new T.DirectionalLight(0xffeed3, 2.38);
-	const ambient = new T.HemisphereLight(0xe1f0ff, 0xd1bb93, 1.68);
-	scene.add(sun, ambient, road, sky);
-	return {
-		scene,
-		road,
-		sky,
-		sun,
-		ambient,
-		day,
-		conditions: new Conditions(scene),
-	};
+	return { scene, conditions: new Conditions(scene) };
 }
+const haze = (scene: T.Scene) => {
+	assert.ok(scene.fog instanceof T.FogExp2);
+	return scene.fog.density;
+};
 
 test("Switching through rain and fog restores dry surfaces, sky and daylight", () => {
-	const { scene, road, sky, sun, ambient, day, conditions } = fixture();
-	const oldSky = sky.material;
-	const dry = road.material;
+	const { scene, conditions } = fixture();
+	const { sun, ambient, dome } = conditions.sky;
+	const state = () => ({
+		sun: [sun.intensity, sun.color.getHex()],
+		ambient: [ambient.intensity, ambient.groundColor.getHex()],
+		clouds: dome.material.uniforms.cover.value,
+		horizon: dome.material.uniforms.horizon.value.getHex(),
+		haze: haze(scene),
+		wet: wetness.value,
+	});
+	const clear = state();
+	assert.equal(clear.wet, 0);
 	conditions.set("overcast");
-	assert.notEqual(sky.material, oldSky);
-	assert.ok(sun.intensity < 2.38);
-	assert.equal(road.material, dry);
+	const overcast = state();
+	assert.ok(overcast.sun[0] < clear.sun[0] / 2);
+	assert.ok(overcast.ambient[0] > clear.ambient[0]);
+	assert.ok(overcast.clouds > clear.clouds);
+	assert.equal(overcast.wet, 0);
 	conditions.set("rain");
-	assert.ok(road.material.roughnessMap);
-	const rain = scene.fog;
-	assert.ok(rain instanceof T.FogExp2);
+	const rain = state();
+	assert.equal(rain.wet, 1);
+	assert.ok(rain.haze > overcast.haze);
 	conditions.set("fog");
-	assert.equal(road.material, dry);
-	assert.ok(scene.fog instanceof T.FogExp2 && scene.fog.density > rain.density);
+	const fog = state();
+	assert.equal(fog.wet, 0);
+	assert.ok(fog.haze > 3 * rain.haze);
 	conditions.set("clear");
-	assert.equal(scene.fog, day);
-	assert.equal(sky.material, oldSky);
-	assert.equal(sun.intensity, 2.38);
-	assert.equal(ambient.intensity, 1.68);
-	assert.equal(sun.color.getHex(), 0xffeed3);
-	assert.equal(ambient.groundColor.getHex(), 0xd1bb93);
+	assert.deepEqual(state(), clear);
+});
+
+test("land fades into the colour of the horizon, and open country has clearer air", () => {
+	const { scene, conditions } = fixture();
+	for (const weather of [
+		"clear",
+		"overcast",
+		"rain",
+		"fog",
+		"night",
+	] as const) {
+		conditions.set(weather);
+		assert.ok(scene.fog);
+		assert.equal(
+			scene.fog.color.getHex(),
+			conditions.sky.dome.material.uniforms.horizon.value.getHex(),
+		);
+	}
+	conditions.set("clear");
+	const street = haze(scene);
+	conditions.enter(undefined, 0, 2);
+	assert.equal(haze(scene), street / 2);
+	conditions.set("rain");
+	conditions.set("clear");
+	assert.equal(haze(scene), street / 2);
 });
 
 test("night beams follow the car, and changing roads resets grade, sky and shadow camera", () => {
-	const { scene, sky, sun, conditions } = fixture();
+	const { scene, conditions } = fixture();
+	const { sky } = conditions;
 	const streets = new T.Group(),
 		pole = new T.Group();
 	pole.name = "Street lamp";
@@ -59,9 +84,10 @@ test("night beams follow the car, and changing roads resets grade, sky and shado
 	streets.add(pole);
 	scene.add(streets);
 	conditions.set("night");
-	conditions.location(170, 5, streets);
-	assert.equal(sky.position.x, 170);
-	assert.equal(sun.target.position.x, 170);
+	conditions.enter(streets, 5);
+	sky.follow(new T.Vector3(170, 0, 0));
+	assert.ok(sky.dome.rotation.x < 0);
+	assert.ok(sky.sun.target.position.distanceTo(new T.Vector3(170, 0, 0)) < 0.1);
 	assert.ok(Math.abs(pole.getWorldPosition(new T.Vector3()).z + 0.35) < 1e-8);
 	const beam = scene.getObjectByName("Left dipped beam");
 	assert.ok(beam instanceof T.SpotLight);
@@ -69,22 +95,51 @@ test("night beams follow the car, and changing roads resets grade, sky and shado
 		trailer = new T.Group();
 	car.position.set(170, 0, 0);
 	car.rotation.y = Math.PI / 2;
+	const rig = {
+		bonnet: car,
+		boxTrailer: trailer,
+		beams: [new T.Vector3(-0.8, 0.7, -3.3), new T.Vector3(0.8, 0.7, -3.3)],
+	};
 	const lamps = dark();
-	conditions.lighting.update(lamps, car, trailer, standard, true);
+	conditions.lighting.update(lamps, rig, standard, true);
 	assert.equal(beam.intensity, 0);
 	lamps.beam = true;
-	conditions.lighting.update(lamps, car, trailer, standard, true);
+	conditions.lighting.update(lamps, rig, standard, true);
 	assert.ok(beam.intensity > 0 && beam.map);
-	assert.ok(
-		beam.target.position.x < beam.position.x - 20 &&
-			beam.target.position.y < beam.position.y,
-	);
+	assert.ok(beam.target.position.x < beam.position.x - 20);
 	conditions.set("clear");
-	conditions.location(0, 0, streets);
-	assert.equal(sky.position.x, 0);
-	assert.equal(sun.target.position.x, 0);
+	conditions.enter(streets, 0);
+	sky.follow(new T.Vector3());
+	assert.ok(sky.dome.rotation.x === 0);
+	assert.equal(sky.sun.target.position.length(), 0);
 	assert.equal(conditions.lighting.active, false);
 	assert.equal(pole.getWorldPosition(new T.Vector3()).z, 0);
+});
+
+test("shadows follow the car in whole texels, also far away from the origin", () => {
+	const { sky } = fixture().conditions;
+	const { sun } = sky;
+	const texel = (2 * sun.shadow.camera.right) / sun.shadow.mapSize.x;
+	const offset = (focus: T.Vector3) => {
+		sky.follow(focus);
+		const ray = sun.position.clone().sub(sun.target.position);
+		// The car never leaves the middle of the box.
+		assert.ok(sun.target.position.distanceTo(focus) < 2 * texel);
+		return { ray, centre: sun.target.position.clone() };
+	};
+	for (const focus of [
+		new T.Vector3(3, 0, -7),
+		new T.Vector3(1400, 38, -400),
+		new T.Vector3(2100, 12, 1800),
+	]) {
+		const a = offset(focus);
+		const b = offset(focus.clone().add(new T.Vector3(0.7, 0.02, -1.3)));
+		assert.ok(a.ray.distanceTo(b.ray) < 1e-6);
+		// Any two centres differ by a whole number of texels across the map.
+		const across = new T.Vector3(0, 1, 0).cross(a.ray).normalize();
+		const steps = b.centre.clone().sub(a.centre).dot(across) / texel;
+		assert.ok(Math.abs(steps - Math.round(steps)) < 1e-4, String(steps));
+	}
 });
 
 test("rain on the two side windows is visible to the driver, without contaminating reflected views", () => {
@@ -92,7 +147,7 @@ test("rain on the two side windows is visible to the driver, without contaminati
 	const bonnet = new T.Group(),
 		driver = new T.PerspectiveCamera(),
 		mirror = new T.PerspectiveCamera();
-	conditions.mountWindshield(bonnet, 2.73);
+	conditions.mountWindshield(bonnet, eye, 2.73);
 	const sides = bonnet.getObjectByName("Side window rain");
 	assert.ok(sides);
 	conditions.set("rain");
@@ -117,7 +172,7 @@ test("Only the driver sees the wipers and the window stays fixed during a head t
 	const mirror = new T.PerspectiveCamera();
 	const bonnet = new T.Group();
 	scene.add(bonnet);
-	conditions.mountWindshield(bonnet, 2.73);
+	conditions.mountWindshield(bonnet, eye, 2.73);
 	const windshield = bonnet.children.find(
 		(o) => o instanceof T.Mesh && o.geometry instanceof T.PlaneGeometry,
 	);
@@ -161,7 +216,7 @@ test("the wiper sweep for audio turns, parks and restarts with the glass", () =>
 test("manual switch finishes a moving stroke, parks and accumulates water until a fresh wipe", () => {
 	const { conditions } = fixture();
 	const bonnet = new T.Group();
-	conditions.mountWindshield(bonnet, 2.73);
+	conditions.mountWindshield(bonnet, eye, 2.73);
 	const pane = bonnet.children[0];
 	assert.ok(
 		pane instanceof T.Mesh && pane.material instanceof T.ShaderMaterial,
@@ -198,7 +253,7 @@ test("continuous wiping shortens the parked interval and replay restores glass a
 	for (const mode of ["intermittent", "continuous"] as const) {
 		const { conditions } = fixture();
 		const bonnet = new T.Group();
-		conditions.mountWindshield(bonnet, 2.73);
+		conditions.mountWindshield(bonnet, eye, 2.73);
 		const pane = bonnet.children[0];
 		assert.ok(
 			pane instanceof T.Mesh && pane.material instanceof T.ShaderMaterial,

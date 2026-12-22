@@ -1,4 +1,5 @@
 import * as T from "three";
+import { decimal, t } from "./language.ts";
 import { rad } from "./rig.ts";
 import { box, canvasTexture, group, panel } from "./shapes.ts";
 
@@ -207,7 +208,7 @@ export function driveDisplay(centre: T.Group, sport: boolean) {
 	const accent = sport ? "#ff7355" : "#acdfff";
 	let previous = "";
 	return (speed: number, gear: string, bend: number | null) => {
-		const kmh = Math.abs(speed * 3.6).toFixed(1);
+		const kmh = decimal(Math.abs(speed * 3.6), 1);
 		const angle = bend === null ? null : Math.round(bend / rad);
 		const key = [kmh, gear, angle].join();
 		if (previous === key) return;
@@ -312,21 +313,21 @@ export function instruments(root: T.Group, sport: boolean) {
 			dial(c, 600, true, rev, true);
 			text(c, gear, 600, 182, 104, "#ffcd68");
 			text(c, "SPORT", 600, 260, 26);
-			text(c, kmh.toFixed(1), 303, 208, 88);
+			text(c, decimal(kmh, 1), 303, 208, 88);
 			text(c, "km/h", 303, 274, 30, "#d7c8c0");
 			text(c, String(indicated), 890, 208, 66);
-			text(c, "rpm", 890, 274, 30, "#d7c8c0");
+			text(c, t("rpm"), 890, 274, 30, "#d7c8c0");
 		} else {
 			dial(c, 289, true, rev);
 			dial(c, 911, false, kmh / 240);
-			text(c, kmh.toFixed(1), 600, 167, 102);
+			text(c, decimal(kmh, 1), 600, 167, 102);
 			text(c, "km/h", 600, 237, 32, "#b7d0de", false);
 			c.fillStyle = "#2c3b48";
 			c.fillRect(478, 273, 244, 3);
 			text(c, gear, 600, 328, 66, "#ffca65");
 		}
 		telltales(c, indicator, lowBeam, fog, sport);
-		if (!indicated) text(c, "ENGINE STOPPED", 600, 401, 36, "#ff6a41");
+		if (!indicated) text(c, t("ENGINE STOPPED"), 600, 401, 36, "#ff6a41");
 		if (parkingBrake)
 			text(c, "(P)", sport ? 406 : 600, sport ? 328 : 70, 42, "#ff4936");
 		tex.needsUpdate = true;

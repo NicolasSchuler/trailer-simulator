@@ -1,10 +1,11 @@
 import * as T from "three";
+import { coffeeGlass } from "./coffee.ts";
+import { weld } from "./finishes.ts";
 import { driverHands } from "./hands.ts";
 import { steeringColumn, wheelRadius } from "./head.ts";
 import { driveDisplay, instruments } from "./instruments.ts";
 import type { Paint } from "./shapes.ts";
 import {
-	batch,
 	box,
 	canvasTexture,
 	cylinder,
@@ -427,7 +428,7 @@ function wheel(parent: T.Group, sport: boolean) {
 		bevel(w, graphite, outline, 0.002, 0.019, 0.011);
 		emblem(w, false, 0.032);
 	}
-	batch(w);
+	weld(w, { spinning: true });
 	return w;
 }
 function vent(
@@ -667,7 +668,7 @@ function pedals(scene: T.Scene, sport: boolean) {
 		const rows = i === 2 ? 4 : 2;
 		for (let j = -rows; j <= rows; j++)
 			box(pedal, shadow, 0, j * 0.013, 0.009, width - 0.013, 0.007, 0.004);
-		batch(lever);
+		weld(lever, { spinning: true });
 		return lever;
 	});
 	return (
@@ -681,6 +682,41 @@ function pedals(scene: T.Scene, sport: boolean) {
 		levers[1].rotation.x = braking ? 0.19 : 0;
 		levers[2].rotation.x = 0.25 * throttle;
 	};
+}
+
+// The seat beside the driver fills the view to the right.
+function passengerSeat(root: T.Group, sport: boolean) {
+	const seat = group(root, 0.77, -0.7, 0.18);
+	const seam = sport ? "#ce4435" : "#989899";
+	box(seat, black, 0, -0.2, -0.16, 0.42, 0.26, 0.42, 0.04);
+	box(seat, leather, 0, 0, -0.22, 0.44, 0.13, 0.54, 0.055);
+	const back = group(seat, 0, 0.02, 0.06);
+	back.rotation.x = 0.4;
+	box(back, leather, 0, 0.32, 0, 0.42, 0.66, 0.1, 0.045);
+	for (const side of [-1, 1]) {
+		box(seat, grip, side * 0.225, 0.03, -0.2, 0.08, 0.13, 0.48, 0.038);
+		box(back, grip, side * 0.215, 0.3, -0.045, 0.08, 0.54, 0.13, 0.038);
+		rod(
+			back,
+			chrome,
+			vec(side * 0.07, 0.6, 0),
+			vec(side * 0.07, 0.72, 0),
+			6e-3,
+		);
+		stitched(
+			seat,
+			seam,
+			[vec(side * 0.18, 0.064, -0.44), vec(side * 0.18, 0.066, 0.02)],
+			0.012,
+		);
+		stitched(
+			back,
+			seam,
+			[vec(side * 0.17, 0.08, -0.052), vec(side * 0.17, 0.6, -0.051)],
+			0.012,
+		);
+	}
+	box(back, leather, 0, 0.77, -0.012, 0.25, 0.17, 0.09, 0.042);
 }
 
 function frame(root: T.Group, sport: boolean) {
@@ -712,6 +748,7 @@ function frame(root: T.Group, sport: boolean) {
 			b.clone().add(vec(0.009 * side, -0.053, 0)),
 			0.026,
 		);
+		box(root, shadow, x, -0.95, 0, 0.13, 0.2, 2.58);
 		box(root, black, x, -0.57, 0.14, 0.164, 0.617, 2.52, 0.045);
 		box(root, grip, x, -0.379, 0.17, 0.182, 0.148, 2.54, 0.038);
 		box(
@@ -831,8 +868,8 @@ export function cabin(sport = false) {
 	scene.environmentIntensity = 0.67;
 	const display = dashboard(root, sport);
 	frame(root, sport);
+	passengerSeat(root, sport);
 	const gauges = instruments(root, sport);
-	batch(root);
 	// Illuminated beltline inserts follow the colour of the instrument pack.
 	const trim = new T.MeshStandardMaterial({
 		color: sport ? 0x9d180e : 0x537387,
@@ -847,6 +884,7 @@ export function cabin(sport = false) {
 		box(root, trim, x, -0.486, -0.681, width, 0.0025, 0.005);
 		box(root, trim, sign < 0 ? -0.427 : 1.197, -0.439, 0.17, 0.008, 0.003, 2.4);
 	}
+	weld(root, { live: [trim], spinning: true });
 	const footwell = pedals(scene, sport);
 	const lighting = (night: boolean, beam: boolean) => {
 		skylight.intensity = night ? 0.48 : 1.36;
@@ -859,5 +897,15 @@ export function cabin(sport = false) {
 	};
 	const rim = wheel(group(scene), sport);
 	const hands = driverHands(rim, sport);
-	return { scene, wheel: rim, gauges, display, hands, lighting, footwell };
+	const coffee = coffeeGlass(scene);
+	return {
+		scene,
+		wheel: rim,
+		gauges,
+		display,
+		hands,
+		lighting,
+		footwell,
+		coffee,
+	};
 }

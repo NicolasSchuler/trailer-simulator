@@ -1,15 +1,18 @@
-import { cornerRadius, endRoad, halfRoad, straightCones } from "./course.ts";
+import { cornerRadius, endRoad, halfRoad } from "./course.ts";
 import {
 	ballRadius,
 	ballTrailerGap,
 	drawbar,
+	jackknifed,
 	mirrors,
 	overlaps,
+	straightCones,
 } from "./parking.ts";
 import {
 	ball,
 	body,
-	carWidth,
+	carOf,
+	carOutline,
 	clamp,
 	offset,
 	outline,
@@ -79,13 +82,13 @@ export function clearance(s: Session, actors: readonly Actor[] = []) {
 	if (s.inspecting) return { distance: null, target: "" };
 	// The attempted crossing stops the session at the last free pose.
 	// Report the collision rather than its tiny remaining integration gap.
-	if (s.contact && s.contact !== "Hitch angle limit")
+	if (s.contact && s.contact !== jackknifed)
 		return { distance: 0, target: s.contact };
 	const d = s.d,
 		p = s.pose,
 		a = s.parked,
 		b = body(d);
-	const car = outline(p, carWidth, b.carFront, b.carBack);
+	const car = carOutline(p, d);
 	const box = outline(a, d.width, b.boxFront, b.boxBack);
 	const bodies = s.attached ? [car, box] : [car];
 	let distance = Infinity,
@@ -108,7 +111,7 @@ export function clearance(s: Session, actors: readonly Actor[] = []) {
 		// on each local axis for the cones.
 		const carMargin = outline(
 			p,
-			carWidth + 0.36,
+			carOf(d).width + 0.36,
 			b.carFront + 0.18,
 			b.carBack + 0.18,
 		);
@@ -171,9 +174,8 @@ export function clearance(s: Session, actors: readonly Actor[] = []) {
 			for (const part of frame) consider(gap(part, tip), "cone");
 		}
 	}
-	const parked = body(standard);
 	function carDistance(other: Pose, label: string) {
-		const obstacle = outline(other, carWidth, parked.carFront, parked.carBack);
+		const obstacle = carOutline(other, standard);
 		const otherWings = mirrors(other, standard);
 		const otherTow = ball(other, standard);
 		for (const part of [...bodies, wings])

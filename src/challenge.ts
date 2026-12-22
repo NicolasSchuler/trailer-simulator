@@ -1,8 +1,10 @@
-import type { Route, Sample } from "./course.ts";
+import { type Route, type Sample, sampleStep } from "./course.ts";
+import { t } from "./language.ts";
 import {
 	blocked,
 	drawbar,
 	hitchContact,
+	jackknifed,
 	mirrors,
 	overlaps,
 } from "./parking.ts";
@@ -11,7 +13,8 @@ import {
 	angle,
 	axle,
 	body,
-	carWidth,
+	carOutline,
+	clamp,
 	type Dimensions,
 	dt,
 	outline,
@@ -23,8 +26,14 @@ import {
 import type { Session } from "./session.ts";
 import { randomSource } from "./shapes.ts";
 import { type Actor, actorFootprint } from "./traffic.ts";
-
-export { openChallenges } from "./challenge-menu.ts";
+import {
+	beforeTheStart,
+	goingForward,
+	offTheLine,
+	reverseAgain,
+	wayOut,
+} from "./way-out.ts";
+import { about, capital } from "./words.ts";
 
 export const sites = {
 	driveway: {
@@ -74,7 +83,7 @@ export const bayEnd = -24.25;
 export const entrance = -13;
 const roadLength = 28;
 const stop = -21.2;
-const step = 0.02;
+const lawnHeight = 0.085;
 
 // Invert the articulated bicycle model. For reverse travel q, trailer bend b
 // and rear-axle curvature k, b' = ((L + h cos b) k + sin b) / L.
@@ -86,7 +95,7 @@ function example(plan: ChallengePlan, d: Dimensions, side: number): Route {
 	const yaw = 0.126 + 0.068 * vary();
 	const startBend = 0.054 * vary();
 	const x = 0.975 + 0.51 * vary();
-	const entry = Math.round((5.1 + 2.6 * vary()) / step);
+	const entry = Math.round((5.1 + 2.6 * vary()) / sampleStep);
 	const peak =
 		Math.asin(d.drawbar / plan.radius) + Math.atan(d.overhang / plan.radius);
 	const curve = (bend: number, rate: number) =>
@@ -98,7 +107,7 @@ function example(plan: ChallengePlan, d: Dimensions, side: number): Route {
 			const t = (i + 0.5) / count;
 			return {
 				aim: smooth(i / count),
-				k: curve(smooth(t), ((b - a) * 6 * t * (1 - t)) / (count * step)),
+				k: curve(smooth(t), ((b - a) * 6 * t * (1 - t)) / (count * sampleStep)),
 			};
 		});
 	}
@@ -106,8 +115,11 @@ function example(plan: ChallengePlan, d: Dimensions, side: number): Route {
 	const up = ramp(210, startBend, peak),
 		down = ramp(390, peak, 0);
 	const arc = curve(peak, 0);
-	const swept = [...lead, ...up, ...down].reduce((a, c) => a - step * c.k, 0);
-	const hold = Math.round((yaw + swept - Math.PI / 2) / (arc * step));
+	const swept = [...lead, ...up, ...down].reduce(
+		(a, c) => a - sampleStep * c.k,
+		0,
+	);
+	const hold = Math.round((yaw + swept - Math.PI / 2) / (arc * sampleStep));
 	const profile = [...lead, ...up, ...ramp(hold, peak, peak), ...down];
 	const path: Sample[] = [];
 	let p: Rig = { x, z: 0, yaw, trailer: yaw + startBend };
@@ -121,10 +133,11 @@ function example(plan: ChallengePlan, d: Dimensions, side: number): Route {
 		);
 		// A shuffled approach may already need slight countersteering.
 		// Follow starts when the driver unwinds after the main turn-in.
-		if (i >= entry + up.length / 2 && !follow && steer < 0) follow = i * step;
-		path.push({ ...p, steer, distance: i * step });
+		if (i >= entry + up.length / 2 && !follow && steer < 0)
+			follow = i * sampleStep;
+		path.push({ ...p, steer, distance: i * sampleStep });
 		if (i >= profile.length && axle(p, d).x <= stop) break;
-		p = advance(p, steer, -step, d);
+		p = advance(p, steer, -sampleStep, d);
 	}
 	const last = path[path.length - 1];
 	const endZ = axle(last, d).z;
@@ -140,9 +153,9 @@ function example(plan: ChallengePlan, d: Dimensions, side: number): Route {
 		start: path[0],
 		target: axle(last, d),
 		direction: -1,
-		turnIn: entry * step,
+		turnIn: entry * sampleStep,
 		follow,
-		align: (entry + up.length + hold) * step,
+		align: (entry + up.length + hold) * sampleStep,
 	};
 }
 
@@ -154,10 +167,7 @@ interface Obstacle {
 function footprint(p: Rig, d: Dimensions) {
 	const b = body(d),
 		a = axle(p, d);
-	const panels = [
-		outline(p, carWidth, b.carFront, b.carBack),
-		outline(a, d.width, b.boxFront, b.boxBack),
-	];
+	const panels = [carOutline(p, d), outline(a, d.width, b.boxFront, b.boxBack)];
 	const all = [
 		...panels,
 		mirrors(p, d),
@@ -199,8 +209,10 @@ export class Challenge {
 		const site = sites[plan.site];
 		this.title = site.title;
 		this.description =
-			site.description +
-			" Stop with the trailer axle in the green box and both vehicles parallel.";
+			`${t(site.description)} ` +
+			t(
+				"Stop with the trailer axle in the green box and both vehicles parallel.",
+			);
 		this.side = plan.site === "blind" ? -1 : 1;
 		this.centre = { x: streetX - 9 * this.side, z: -10 };
 		this.route = example(plan, d, this.side);
@@ -309,7 +321,7 @@ export class Challenge {
 		return streetX + local * this.side;
 	}
 	contact(p: Rig, actors: readonly Actor[] = []): string {
-		if (hitchContact(p, this.d)) return "Hitch angle limit";
+		if (hitchContact(p, this.d)) return jackknifed;
 		const { panels, all } = footprint(p, this.d);
 		for (const obstacle of this.obstacles) {
 			const parts = obstacle.low ? panels : all;
@@ -362,18 +374,21 @@ export class Challenge {
 					)
 				: 0;
 		const next = Math.min(length, travel + speed * dt);
+		const z = sign * (length / 2 - next);
+		const y = lawnHeight * clamp((Math.abs(z) - width / 2) / 0.3, 0, 1);
 		const actor: Actor = {
 			kind,
 			travel: next,
 			speed: next === length ? 0 : speed,
 			x: this.worldX(-9.8),
-			z: sign * (length / 2 - next),
+			z,
+			y,
 			yaw: sign > 0 ? 0 : Math.PI,
 		};
 		enc.actors = [actor];
 		enc.moving = actor.speed > 0;
 		enc.advice = enc.moving
-			? `Stop and let the ${kind} cross behind the trailer. Check both mirrors before resuming.`
+			? t`Stop and let the ${kind} cross behind the trailer. Check both mirrors before resuming.`
 			: "";
 		if (hitsActor(actor, footprint(s.pose, this.d).all)) {
 			s.strikes++;
@@ -389,67 +404,67 @@ export class Challenge {
 			part: number,
 			aim: number | null = null,
 		) => ({ title, detail, part, aim });
+		const brake = (title: string, detail: string, part: number) => ({
+			...stage(title, detail, part),
+			stop: true,
+		});
 		if (s.encounter.advice)
-			return stage("Crossing behind you", s.encounter.advice, 1);
+			return brake("Crossing behind you", s.encounter.advice, 1);
 		const result = s.result;
 		if (result.done)
-			return stage(
+			return brake(
 				"Stop in the bay",
 				"Brake and hold the rig still to finish.",
 				3,
 			);
 		const a = s.parked,
-			t = s.sample,
-			aim = s.steeringFor(t);
+			now = s.sample,
+			aim = s.steeringFor(now);
 		const remaining = this.side * (a.x - this.route.target.x);
 		if (remaining < -0.7)
-			return stage(
-				"Past the marker",
-				"Check ahead and pull forward a little to bring the axle back into the green box.",
-				-1,
-			);
+			return {
+				...stage(
+					"Past the marker",
+					"Pull forward {with forward} until the trailer's wheel is in the green box.",
+					-1,
+					s.steeringFor(now, 1),
+				),
+				way: 1,
+			};
+		if (s.speed > 0) return goingForward(s);
 		if (remaining < 1.6 && !result.parallel)
-			return stage(
-				"Check the alignment",
-				"Pull forward to straighten and try the final metres again.",
-				-1,
-			);
-		if (s.speed > 0)
-			return stage(
-				"Repositioning",
-				"Check the front swing. Stop before reversing again.",
-				-1,
-			);
+			return wayOut("Check the alignment", s);
 		if (
-			Math.hypot(t.x - s.pose.x, t.z - s.pose.z) > 1.3 ||
-			Math.abs(angle(s.bend - (t.trailer - t.yaw))) > 13 * rad
+			offTheLine(s) > 1.3 ||
+			Math.abs(angle(s.bend - (now.trailer - now.yaw))) > 13 * rad
 		)
-			return stage(
-				"Reset the approach",
-				"Stop and check the view. Pull forward to line up or try the approach again.",
-				-1,
-			);
+			return wayOut("Reset the approach", s);
+		const { turnIn, follow, align } = this.route;
+		const part = [turnIn, follow, align].filter((end) => now.distance >= end);
+		const again = reverseAgain(s, part.length);
+		if (again) return again;
 		const side = this.side > 0 ? "left" : "right";
-		const mirror = this.side > 0 ? "Q" : "E";
-		const sideCue = `Use ${mirror} to check the ${side} mirror.`;
-		if (t.distance < this.route.turnIn)
+		const sideCue = t`Check the ${side} mirror {with mirror${capital(side)}}.`;
+		if (now.distance < turnIn) {
+			const way = about(turnIn - now.distance + beforeTheStart(s));
 			return stage(
 				this.title,
-				`Reverse slowly for ${(this.route.turnIn - t.distance).toFixed(1)} m. ${sideCue}`,
+				t`Reverse slowly {with reverse} for ${way}. ${sideCue}`,
 				0,
 				aim,
 			);
-		if (t.distance < this.route.follow)
+		}
+		if (now.distance < follow)
 			return stage(
 				"Point the trailer",
-				`Watch the trailer swing ${side}. ${sideCue}`,
+				t`Watch the trailer swing ${side}. ${sideCue}`,
 				1,
 				aim,
 			);
-		if (t.distance < this.route.align)
+		if (now.distance < align)
 			return stage(
 				"Follow the trailer",
-				`Steer ${side} to follow it around the bend. Check the car’s front swing.`,
+				t`Steer ${side} to follow it around the bend. Check the car’s front swing.`,
 				2,
 				aim,
 			);
@@ -460,15 +475,10 @@ export class Challenge {
 				3,
 				aim,
 			);
-		if (remaining <= 0.7 && !result.clear)
-			return stage(
-				"Off centre",
-				"Check clearance. Pull forward and aim towards the middle of the bay.",
-				-1,
-			);
+		if (remaining <= 0.7 && !result.clear) return wayOut("Off centre", s);
 		return stage(
 			"Stop at the green mark",
-			`${Math.max(0, remaining).toFixed(1)} m to centre. Stop with the trailer axle inside the green box.`,
+			t`${capital(about(remaining))} to go. Stop with the trailer axle inside the green box.`,
 			3,
 			aim,
 		);

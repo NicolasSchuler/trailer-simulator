@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { coaching } from "../src/coaching.ts";
 import { dt, standard } from "../src/rig.ts";
-import { coaching, Session } from "../src/session.ts";
+import { Session } from "../src/session.ts";
 
 function drive(s: Session, seconds: number, pedal: number, turn = 0) {
 	for (let i = 0; i < Math.round(seconds / dt); i++)
@@ -50,6 +51,19 @@ test("Solo requires a spotter and blocks all demo and rewind paths through failu
 	assert.equal(retry.strikes, 0);
 });
 
+test("only reversing without a spotter is refused, so that the app can say why", () => {
+	const idle = { pedal: 0, turn: 0, slow: false, brake: false };
+	const back = { ...idle, pedal: -0.5 };
+	const solo = new Session("corner", standard, "clear", true);
+	assert.equal(solo.unwatched(back), true);
+	assert.equal(solo.unwatched({ ...idle, pedal: 0.5 }), false);
+	assert.equal(solo.unwatched(idle), false);
+	solo.spotterRequested = true;
+	assert.equal(solo.unwatched(back), false);
+	const guided = new Session("corner", standard);
+	assert.equal(guided.unwatched(back), false);
+});
+
 test("the car settles after a Solo impact even if pedals remain held", () => {
 	const solo = new Session("straight", standard, "clear", true);
 	drive(solo, 0.15, -1, 1);
@@ -65,26 +79,52 @@ test("the car settles after a Solo impact even if pedals remain held", () => {
 	assert.equal(solo.outcome, outcome);
 });
 
-test("only an open Guided reverse-left attempt can run a demo", () => {
-	const guided = new Session("corner", standard);
-	assert.ok(guided.canDemo);
-	guided.pauseAt("follow");
-	assert.ok(guided.watching);
-	guided.takeOver();
-	guided.fail("Fourth forward correction");
-	assertTrainingBlocked(guided);
+test("a demo runs in Guided, in the three exercises with an example, until they end", () => {
+	for (const id of ["corner", "forward", "couple"] as const) {
+		const guided = new Session(id, standard);
+		assert.ok(guided.canDemo, id);
+		guided.pauseAt("turnIn");
+		assert.ok(guided.watching, id);
+		guided.takeOver();
+		guided.fail("Fourth forward correction");
+		assertTrainingBlocked(guided);
+		assertTrainingBlocked(new Session(id, standard, "clear", true));
+	}
 	for (const id of [
 		"drive",
 		"straight",
-		"forward",
 		"prepare",
 		"point",
 		"recover",
 		"uncouple",
-		"couple",
 	] as const) {
 		assertTrainingBlocked(new Session(id, standard));
 	}
+});
+
+test("only an example that stands at the target is done", () => {
+	const s = new Session("forward", standard);
+	assert.equal(s.exampleDone, false);
+	s.demo(s.end - 20);
+	assert.equal(s.exampleDone, false);
+	s.playing = true;
+	while (s.playing) s.tick({ pedal: 0, turn: 0, slow: false, brake: false });
+	assert.ok(s.exampleDone);
+	s.takeOver();
+	assert.equal(s.exampleDone, false);
+});
+
+test("the example of the approach ends where the driver steps out, and not later", () => {
+	const s = new Session("couple", standard);
+	s.demo(s.end);
+	assert.equal(s.stepOut(), false); // it is not the learner's car yet
+	s.takeOver();
+	assert.ok(s.nearHitch);
+	assert.ok(s.stepOut());
+	assert.equal(s.canDemo, false);
+	s.rigWork = false;
+	s.attached = true;
+	assert.equal(s.canDemo, false);
 });
 
 test("Solo ends on cone contact even outside Reverse left", () => {
@@ -129,7 +169,7 @@ test("driving into the socket cannot start coupling or a brake check", () => {
 		assert.equal(s.contact, "Drawbar reached");
 		assert.equal(s.failed, solo);
 		assert.equal(s.stepOut(), false);
-		assert.equal(coaching(s).aim, null);
+		if (!solo) assert.match(coaching(s).detail, /pull forward/);
 		for (const item of s.procedure.stages.flat()) s.handleProcedure(item);
 		assert.equal(s.attached, false);
 		assert.equal(s.brakeTest, false);

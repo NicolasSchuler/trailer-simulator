@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { coaching } from "../src/coaching.ts";
 import {
 	advance,
 	axle,
 	ball,
-	carHalfTrack,
+	carOf,
 	type Dimensions,
 	dt,
 	handwheelDegrees,
@@ -16,7 +17,7 @@ import {
 	trailerHalfTrack,
 	wheelTravel,
 } from "../src/rig.ts";
-import { coaching, Session } from "../src/session.ts";
+import { Session } from "../src/session.ts";
 
 const sizes: Dimensions[] = [standard];
 for (const wheelbase of [2.4, 3.05])
@@ -91,7 +92,7 @@ test("steady bends share a turn centre and all six tyres roll their own arcs", (
 				const a = axle(p, d);
 				close(Math.hypot(a.x - centreX, a.z), axleRadius);
 				for (const [index, tyreSide] of [-1, 1].entries()) {
-					const rear = radius - tyreSide * side * carHalfTrack;
+					const rear = radius - tyreSide * side * carOf(standard).halfTrack;
 					const front = Math.hypot(rear, d.wheelbase);
 					const trailer = axleRadius - tyreSide * side * trailerHalfTrack(d);
 					close(wheels.car[2 * index], rear * sweep);

@@ -3,102 +3,115 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#111519">
+  <meta name="theme-color" content="#181f25">
   <title>Rangierplatz · Trailer simulator</title>
-  <meta name="description" content="Practise reversing with a trailer from the driver's seat. Learn the left turn with mirrors, guided drills and instant replay, then try a five-stage mock exam.">
+  <meta name="description" content="Learn to drive with a trailer from the driver's seat. Understand the left reverse with mirrors, clear pictures and instant replay, then take the rig out on a country road and the motorway.">
   <link rel="icon" type="image/svg+xml" href="./docs/images/trailer.svg?inline">
 </head>
 <body>
 <header>
-  <div class="brand"><svg viewBox="0 0 42 27" aria-hidden="true"><path d="M2 3h26v15H2zM28 17l11 3h2" stroke="currentColor" fill="none" stroke-width="2.8" stroke-linejoin="round"/><circle cx="13" cy="20" r="5" stroke="currentColor" stroke-width="3" fill="#12171b"/><path d="M5 8h6" stroke="currentColor" stroke-width="2.5"/></svg>Rangierplatz</div>
-  <button type="button" id="choose" aria-label="Choose exercise" title="Exercises, instructor, challenges and mock exam"><i data-icon="corner"></i><span id="exercise">Reverse left</span><i data-icon="down"></i></button>
-  <fieldset id="mode" class="switch" aria-label="Training aids"><button type="button" id="guided" title="Start a guided attempt" aria-pressed="true">Guided</button><button type="button" id="solo" title="Start a new Solo attempt" aria-pressed="false">Solo</button></fieldset>
-  <div class="tools">
-    <button type="button" id="options" title="Driving controls, transmission, weather and traffic" aria-label="Practice settings"><i data-icon="sun"></i><span id="weatherLabel">Clear</span></button>
-    <button type="button" id="car" title="Cockpit and vehicle dimensions"><i data-icon="wheel"></i><span id="cockpitName">Touring</span></button>
-    <button type="button" id="review" title="Replay and practice history (P)" aria-label="Replay and practice history"><i data-icon="replay"></i><span>Review</span></button>
-    <button type="button" id="help" title="Controls and exercise guide (H)" aria-label="Controls"><i data-icon="keys"></i><span>Controls</span></button>
-    <button type="button" id="sound" title="Enable sound (N)" aria-label="Vehicle sound" aria-pressed="false"><i id="soundIcon" data-icon="mute"></i><span>Sound</span></button>
-    <button type="button" id="reset" title="Restart exercise (R)" aria-label="Restart exercise"><i data-icon="reset"></i></button>
-    <button type="button" id="pause" title="Pause (Esc)" aria-label="Pause"><i data-icon="pause"></i></button>
-  </div>
+  <button type="button" id="choose" class="quiet" title="Choose an exercise">
+    <svg viewBox="0 0 42 27" aria-hidden="true"><path d="M2 3h26v15H2zM28 17l11 3h2" stroke="currentColor" fill="none" stroke-width="2.8" stroke-linejoin="round"/><circle cx="13" cy="20" r="5" stroke="currentColor" stroke-width="3" fill="#181f25"/><path d="M5 8h6" stroke="currentColor" stroke-width="2.5"/></svg>
+    <span id="exercise">Rangierplatz</span><small id="alone" hidden>Solo</small><i data-icon="down"></i>
+  </button>
+  <fieldset id="mode" class="segmented" aria-label="Training aids">
+    <button type="button" id="guided" title="Hints, map and rewind" aria-pressed="true">Guided</button>
+    <button type="button" id="solo" title="On your own, as in the test" aria-pressed="false">Solo</button>
+  </fieldset>
+  <nav class="tools" aria-label="Windows">
+    <button type="button" id="garage" class="quiet" title="Car, trailer, seat and mirrors"><i data-icon="car"></i><span>Garage</span></button>
+    <button type="button" id="settings" class="quiet" title="Weather, controls, sound and picture"><i data-icon="sliders"></i><span>Settings</span></button>
+    <button type="button" id="help" class="quiet" title="Keys and how to read the display"><i data-icon="help"></i><span>Help</span></button>
+    <button type="button" data-action="sound" id="sound" class="quiet" title="Sound (N)" aria-label="Sound" aria-pressed="false"><i data-icon="volume"></i></button>
+    <button type="button" data-action="pause" id="pause" class="quiet" title="Pause (Esc)" aria-label="Pause"><i data-icon="pause"></i></button>
+  </nav>
 </header>
 <main id="stage">
-  <canvas id="world" aria-label="Driving view. Drag to look around or turn the rim to steer."></canvas>
+  <canvas id="world" aria-label="Driving view. Drag to look around, or turn the wheel by its rim."></canvas>
   <div id="loading">Preparing the driving course…</div>
-  <div id="readout" class="surface" hidden><b id="gear"></b><span id="speed"></span> km/h</div>
-  <button type="button" id="leftMirror" class="mirror" title="Enlarge left mirror" aria-label="Enlarge left mirror"><kbd>Q</kbd></button>
-  <button type="button" id="rightMirror" class="mirror" title="Enlarge right mirror" aria-label="Enlarge right mirror"><kbd>E</kbd></button>
-  <div id="views">
-    <button type="button" id="lean" title="Lean out and look back (Z)" aria-label="Driver's window"><i data-icon="window"></i><span>Window</span></button>
-    <button type="button" id="driver" title="Return to driver's view (F)" aria-label="Driver's view"><i data-icon="seat"></i><span>Driver</span></button>
-    <button type="button" id="orbit" title="Inspect the car and trailer (V)" aria-label="Walk around"><i data-icon="orbit"></i><span>Walk around</span></button>
+
+  <button type="button" id="leftMirror" class="mirror" title="Enlarge the left mirror" aria-label="Enlarge the left mirror"><kbd>Q</kbd><i data-icon="zoom"></i></button>
+  <button type="button" id="rightMirror" class="mirror" title="Enlarge the right mirror" aria-label="Enlarge the right mirror"><kbd>E</kbd><i data-icon="zoom"></i></button>
+
+  <div id="projection" hidden>
+    <div id="speedometer"><b id="speed">0</b><small id="unit">km/h</small></div>
+    <i class="sign" id="limit" role="img"></i>
+    <canvas id="lane" width="240" height="56" role="img" aria-label="Position of car and trailer in the lane"></canvas>
   </div>
-  <fieldset id="lightControls" class="surface" aria-label="Lighting controls">
-    <button type="button" id="signalLeft" title="Left indicator (J)" aria-label="Left indicator"><i data-icon="left"></i></button>
-    <button type="button" id="signalRight" title="Right indicator (K)" aria-label="Right indicator"><i data-icon="right"></i></button>
-    <button type="button" id="hazards" title="Hazard lights (U)" aria-label="Hazard lights"><i data-icon="warning"></i></button>
-    <button type="button" id="beam" title="Dipped headlights and position lights (L)" aria-label="Headlights"><i data-icon="beam"></i></button>
-    <button type="button" id="fog" title="Rear fog lamp (G)" aria-label="Rear fog lamp"><i data-icon="fog"></i></button>
-    <button type="button" id="wiper" hidden title="Wipers (I)" aria-label="Cycle windscreen wipers"><i data-icon="wiper"></i></button>
-    <button type="button" id="lines" title="Toggle projected wheel paths (T)" aria-label="Wheel paths"><i data-icon="path"></i></button>
-  </fieldset>
-  <div id="coach" class="surface">
-    <div id="progress"><b></b><b></b><b></b><b></b></div>
-    <h1 id="tipTitle">Approach the corner</h1>
-    <p id="tip"></p>
-  <div id="steering">
-    <div><i data-icon="wheel"></i><span id="wheelValue"></span><span id="steerAim"></span><span id="bend"></span></div>
-    <div id="scale"><b></b><em id="steerCue"></em><strong id="steerNow"></strong></div>
-  </div>
-    <div class="links">
-      <button type="button" id="watch"><i data-icon="play"></i>Watch demo</button>
-      <button type="button" id="rewind" title="Rewind three seconds (Backspace)"><i data-icon="undo"></i>Rewind</button>
-      <button type="button" id="stepOut" hidden>Step out</button>
+
+  <section id="guide" aria-label="Coach" hidden>
+    <ol id="progress" aria-hidden="true"><li></li><li></li><li></li><li></li></ol>
+    <div id="coach">
+      <i class="sign" id="cueSign"></i>
+      <div><h1 id="tipTitle">Coach</h1><p id="tip"></p></div>
     </div>
-  </div>
-  <button type="button" id="chart" class="surface" title="Expand the practice map (M)" aria-label="Practice map">
+    <p id="spoken" role="status"></p>
+    <div id="gauge" role="slider" tabindex="-1" aria-label="Steering wheel" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
+      <div id="scale"><i id="aim"></i><i id="now"></i></div>
+      <p><span id="wheelNow"></span><b id="wheelAim"></b></p>
+    </div>
+    <div class="links">
+      <button type="button" class="quiet" data-action="explain" id="why">Why? <kbd>H</kbd></button>
+      <button type="button" class="quiet" id="watch"><i data-icon="play"></i>Show me</button>
+      <button type="button" class="quiet" data-action="rewind" id="rewind" title="Rewind 3 seconds (Backspace)"><i data-icon="undo"></i>Rewind</button>
+      <button type="button" class="action" data-action="stepOut" id="stepOut" hidden>Step out <kbd id="stepOutKey">Enter</kbd></button>
+    </div>
+  </section>
+
+  <button type="button" id="chart" data-action="map" title="Enlarge the map (M)" aria-label="Map" aria-expanded="false" hidden>
     <canvas id="map" width="630" height="492"></canvas>
-    <i data-icon="expand"></i>
     <span id="mapInfo"></span>
+    <span id="cup" hidden><i data-icon="cup"></i><span id="cupLevel"></span></span>
   </button>
-  <div id="tasks" class="surface" hidden>
-    <h1 id="procedureHeading">Hitch checks</h1>
-    <p id="taskTip"></p>
-    <div id="checklist"></div>
-  </div>
-  <div class="surface" id="inspection" hidden>
-    <h1 id="inspectionTitle">Pre-drive checks</h1>
-    <p id="inspectionAction"></p>
-    <div class="links"><button type="button" id="testLamp">Test</button><button type="button" id="confirm">Confirm check</button></div>
-  </div>
+
+  <section id="tasks" class="surface" aria-labelledby="procedureHeading" hidden>
+    <h1 id="procedureHeading" tabindex="-1">Tasks at the hitch</h1>
+    <p id="memoryLine"></p>
+    <p id="taskTip" role="status"></p>
+    <p id="lampTest" hidden></p>
+    <ul id="checklist"></ul>
+  </section>
+  <section id="inspection" class="surface" aria-labelledby="inspectionTitle" hidden>
+    <div role="status">
+      <div class="row"><h1 id="inspectionTitle" tabindex="-1">Pre-drive check</h1><span id="inspectionStep"></span></div>
+      <p id="inspectionAction"></p>
+    </div>
+    <button type="button" id="testLamp"></button>
+    <div id="answers"><button type="button" id="report">Something is wrong</button><button type="button" id="confirm">Looks good</button></div>
+    <button type="button" id="goOn" class="action"></button>
+  </section>
+
   <button type="button" id="result" class="action" hidden>View result</button>
-  <button type="button" id="spotter" class="action" hidden>Request a spotter before reversing</button>
-  <div role="status" id="toast" hidden></div>
+  <button type="button" id="spotter" class="action" hidden>Ask for a spotter</button>
+  <div role="status" id="toast" hidden><i class="sign" id="toastSign"></i><span id="toastText"></span><button type="button" id="toastOffer" hidden></button></div>
+  <output id="frameRate" hidden></output>
+
+  <fieldset id="pedals" aria-label="Pedals">
+    <button type="button" data-action="creep" class="creep" id="button-creep"><span id="pedal-creep">Creep</span></button>
+    <button type="button" data-action="reverse" class="pedal"><i id="picture-reverse"></i><span id="pedal-reverse">Back</span></button>
+    <button type="button" data-action="brake" class="pedal brake" id="button-brake"><i id="picture-brake"></i><span id="pedal-brake">Brake</span></button>
+    <button type="button" data-action="forward" class="pedal"><i id="picture-forward"></i><span id="pedal-forward">Forward</span></button>
+  </fieldset>
 </main>
-  <div id="demo" class="surface" hidden>
-    <fieldset id="moments" aria-label="Pause the example at a manoeuvre">
-      <button type="button" id="atTurn">Turn in</button>
-      <button type="button" id="atFollow">Follow</button>
-      <button type="button" id="atAlign">Straighten</button>
-    </fieldset>
-    <button type="button" id="playback" aria-label="Pause or resume demonstration"><i data-icon="pause"></i></button>
-    <input type="range" min="0" max="100" step="1" value="0" id="timeline" aria-label="Demonstration position">
-    <button type="button" class="action" id="take">Take the wheel</button>
-  </div>
-<footer>
-  <div><button type="button" data-key="KeyW">W</button><button type="button" data-key="KeyS">S</button><span>Drive / reverse</span></div>
-  <div><button type="button" data-key="KeyA">A</button><button type="button" data-key="KeyD">D</button><span>Steer</span></div>
-  <div><button type="button" data-key="KeyC">C</button><span>Centre</span></div>
-  <div><button type="button" data-key="Space">Space</button><span>Brake</span></div>
-  <div><button type="button" data-key="ShiftLeft">Shift</button><span>Creep</span></div>
-  <div><button type="button" data-key="KeyB" title="Look left">B</button><button type="button" data-key="KeyX" title="Look right">X</button><span>Look</span><button type="button" data-key="KeyZ" title="Lean out and look back">Z</button><span>Lean</span></div>
-  <div><i data-icon="mouse"></i><span>Drag to look</span></div>
-</footer>
-<section id="replay" hidden aria-label="Attempt replay"></section>
+<div id="demo" hidden>
+  <p id="demoNote">Example</p>
+  <span id="demoKeys" class="keys" aria-hidden="true"><kbd id="demoLeft">A</kbd><kbd id="demoRight">D</kbd><kbd id="demoGo">S</kbd></span>
+  <button type="button" id="playback" aria-label="Pause or continue the demonstration"><i data-icon="pause"></i></button>
+  <input type="range" min="0" max="100" step="1" value="0" id="timeline" aria-label="Position in the demonstration">
+  <fieldset id="moments" class="segmented" aria-label="Go to a moment">
+    <button type="button" data-moment="turnIn">Turn in</button>
+    <button type="button" data-moment="follow">Follow</button>
+    <button type="button" data-moment="align">Straighten</button>
+  </fieldset>
+  <button type="button" class="action" id="take">Take the wheel</button>
+</div>
+<footer id="strip"></footer>
+<section id="replay" hidden aria-label="Replay"></section>
 <dialog id="dialog" aria-labelledby="modalHeading">
-  <button type="button" id="close" aria-label="Close"><i data-icon="close"></i></button>
-  <h2 id="modalHeading">Practice</h2>
+  <header>
+    <h2 id="modalHeading" tabindex="-1">Practice</h2>
+    <button type="button" id="close" class="quiet" aria-label="Close"><i data-icon="close"></i></button>
+  </header>
   <div id="content"></div>
 </dialog>
 <script type="module" src="/src/main.ts"></script>

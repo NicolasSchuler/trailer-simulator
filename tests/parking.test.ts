@@ -5,7 +5,7 @@ import type { Course } from "../src/course.ts";
 import { collision, inside, route } from "../src/course.ts";
 import { drivingRoute } from "../src/drive.ts";
 import { blocked, parkedCars } from "../src/parking.ts";
-import { axle, body, carWidth, outline, standard } from "../src/rig.ts";
+import { axle, body, carOf, outline, standard } from "../src/rig.ts";
 
 const p = { x: 0, z: 0, yaw: 0, trailer: 0 };
 
@@ -68,7 +68,11 @@ test("obstacles stay on the street and parked footprints never overlap", () => {
 		for (const traffic of ["parked", "tight"] as const) {
 			const cars = parkedCars(course, traffic);
 			for (const [i, car] of cars.entries()) {
-				assert.ok(outline(car, carWidth, b.carFront, b.carBack).every(inside));
+				assert.ok(
+					outline(car, carOf(standard).width, b.carFront, b.carBack).every(
+						inside,
+					),
+				);
 				assert.equal(
 					blocked(
 						{ ...car, trailer: car.yaw },

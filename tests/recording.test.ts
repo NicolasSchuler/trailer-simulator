@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { clearance, kerbGap } from "../src/clearance.ts";
+import { coaching } from "../src/coaching.ts";
 import { cornerRadius, halfRoad } from "../src/course.ts";
 import { dark } from "../src/lights.ts";
 import { ballTrailerGap } from "../src/parking.ts";
@@ -8,13 +9,12 @@ import { restoreSetup } from "../src/preferences.ts";
 import { Recording } from "../src/recording.ts";
 import type { View } from "../src/render.ts";
 import { dt, lock, outline, rad, standard } from "../src/rig.ts";
-import { coaching, Session } from "../src/session.ts";
+import { Session } from "../src/session.ts";
 import type { Actor } from "../src/traffic.ts";
 
 const view: View = {
 	yaw: 0,
 	pitch: 0,
-	outside: false,
 	lean: false,
 	walk: false,
 	focus: 0,
@@ -42,6 +42,21 @@ test("replay trims idle time, skips the demonstration and preserves the handover
 	assert.equal(mine.duration, dt);
 	assert.deepEqual(mine.seek(0).session.pose, start);
 	assert.ok(mine.seek(dt).session.speed < 0);
+});
+
+test("a lamp test is no drive to watch, but the first centimetre is", () => {
+	const s = new Session("prepare", standard);
+	const run = new Recording();
+	for (const beam of [false, true, true])
+		run.capture(s, view, { ...dark(), beam }, 1);
+	assert.equal(run.ready, true);
+	assert.equal(run.moved, false);
+	const drive = new Session("corner", standard);
+	const mine = new Recording();
+	mine.capture(drive, view, dark(), 0);
+	drive.tick({ ...still, pedal: -1 });
+	mine.capture(drive, view, dark(), dt, "keyboard");
+	assert.equal(mine.moved, true);
 });
 
 test("seeking restores one coherent frame, including a dark indicator phase, rain, actor and head pose", () => {
@@ -93,8 +108,10 @@ test("seeking restores one coherent frame, including a dark indicator phase, rai
 	assert.equal(playback.view.wiperPhase, 0.44);
 	assert.equal(playback.session.indicator, -1);
 	assert.equal(playback.lights.signal, 0);
-	assert.equal(run.summary.signals, 1);
-	assert.equal(run.summary.brakes, 1);
+	const seen = (kind: string) =>
+		run.events.filter((e) => e.kind === kind).length;
+	assert.equal(seen("signal"), 1);
+	assert.equal(seen("brake"), 1);
 	assert.equal(run.summary.input, "gamepad");
 	assert.ok(run.events.some((e) => e.kind === "settings"));
 	assert.ok(run.events.some((e) => e.kind === "cancel"));
@@ -132,7 +149,6 @@ test("rewind removes the old branch including corrections, signal events and con
 	run.rewind(s);
 	assert.ok(run.duration < correction.time);
 	assert.equal(run.summary.corrections, 0);
-	assert.equal(run.summary.signals, 0);
 	assert.ok(
 		!run.events.some((e) => e.kind === "correction" || e.kind === "signal"),
 	);
@@ -167,17 +183,17 @@ test("a Solo impact and a missed signal cue the preceding three seconds and free
 	town.fail("Signal right before pulling in towards the bay.");
 	road.capture(town, view, dark(), 1);
 	assert.equal(road.startTime, 4);
-	assert.equal(road.summary.checks, 2);
+	assert.equal(road.events.filter((e) => e.kind === "check").length, 2);
 	assert.equal(road.events.at(-1)?.kind, "failure");
 });
 
 test("the active hitch and checklist restore on either side of successful uncoupling", () => {
 	const s = new Session("uncouple", standard);
 	const run = new Recording();
-	run.capture(s, { ...view, outside: true }, dark(), 0);
+	run.capture(s, { ...view, walk: true }, dark(), 0);
 	while (s.rigWork) {
 		s.handleProcedure(s.procedure.available[0]);
-		run.capture(s, { ...view, outside: s.rigWork }, dark(), 1);
+		run.capture(s, { ...view, walk: s.rigWork }, dark(), 1);
 	}
 	const earlier = run.seek(2);
 	assert.ok(earlier.session.rigWork && earlier.session.attached);
@@ -190,7 +206,7 @@ test("the active hitch and checklist restore on either side of successful uncoup
 	assert.ok(s.procedure.complete);
 });
 
-test("overshoots are counted once per stable steering target and lock time only while moving", () => {
+test("overshoots are counted once per stable steering target", () => {
 	const s = new Session("point", standard);
 	const run = new Recording();
 	run.capture(s, view, dark(), 0);
@@ -201,10 +217,7 @@ test("overshoots are counted once per stable steering target and lock time only 
 	assert.equal(run.summary.overshoots, 1);
 	s.steer = lock;
 	run.capture(s, view, dark(), 0.5, "pointer");
-	assert.equal(run.summary.lockSeconds, 0);
-	s.speed = -0.42;
-	run.capture(s, view, dark(), 0.8);
-	assert.equal(run.summary.lockSeconds, 0.8);
+	assert.equal(run.summary.overshoots, 1);
 	assert.equal(run.summary.input, "mixed");
 });
 
@@ -214,7 +227,7 @@ test("recovery steering across a retired target does not count as an overshoot",
 	s.pose = { ...s.pose, trailer: s.pose.trailer - 0.125 };
 	for (const position of [266, 346]) {
 		s.steer = (position * rad) / 15;
-		assert.equal(coaching(s).aim, null);
+		assert.ok(coaching(s).part < 0);
 		run.capture(s, view, dark(), 0.15, "keyboard");
 	}
 	assert.equal(run.summary.overshoots, 0);
@@ -273,4 +286,15 @@ test("long attempts retain the exact minimum and marked events even when interme
 			last.minClearance !== null &&
 			last.clearance > last.minClearance,
 	);
+});
+
+test("branching a coupling replay preserves earlier procedure slips", () => {
+	const s = new Session("uncouple", standard);
+	const run = new Recording();
+	run.capture(s, { ...view, walk: true }, dark(), 0);
+	s.handleProcedure("Open coupling");
+	assert.equal(s.procedure.slips.length, 1);
+	run.capture(s, { ...view, walk: true }, dark(), 0.5);
+	const forked = run.branch(run.duration);
+	assert.deepEqual(forked.session.procedure.slips, s.procedure.slips);
 });

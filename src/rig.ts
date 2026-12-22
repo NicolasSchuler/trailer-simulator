@@ -1,3 +1,5 @@
+import { type CarType, cars } from "./cars.ts";
+
 // Plan view, metres, seconds and radians. Forward is -Z. Positive angles turn right.
 export interface Point {
 	x: number;
@@ -9,8 +11,17 @@ export interface Pose extends Point {
 export interface Rig extends Pose {
 	trailer: number;
 }
-export type TrailerType = "box" | "utility" | "covered" | "caravan" | "horse";
+export type TrailerType =
+	| "box"
+	| "utility"
+	| "covered"
+	| "caravan"
+	| "horse"
+	| "boat"
+	| "flatbed"
+	| "transporter";
 export interface Dimensions {
+	car?: CarType;
 	wheelbase: number;
 	overhang: number; // car rear axle to ball
 	drawbar: number; // ball to axle or centre of a balanced tandem
@@ -29,15 +40,28 @@ export const standard: Dimensions = {
 	drawbar: 3.1,
 	width: 1.98,
 };
-export const carWidth = 1.84;
-export const carHalfTrack = 0.796;
+// Fixed proportions of the tow car. The adjustable ones stay in Dimensions.
+export const carOf = (d: Dimensions) => cars[d.car ?? "estate"];
 export const trailerHalfTrack = (d: Dimensions) => d.width / 2 - 0.102;
-export const carTyreRadius = 0.329;
 export const trailerTyreRadius = 0.301;
+// Bodywork ahead of and behind the axle, and half the spacing of a tandem.
+const trailerShape: Record<
+	TrailerType,
+	{ front: number; back: number; span: number }
+> = {
+	box: { front: 1.24, back: 1.36, span: 0 },
+	utility: { front: 1.24, back: 1.04, span: 0 },
+	covered: { front: 1.24, back: 1.28, span: 0 },
+	caravan: { front: 1.24, back: 1.86, span: 0 },
+	horse: { front: 1.24, back: 1.54, span: 0.355 },
+	boat: { front: 1.05, back: 1.72, span: 0 },
+	flatbed: { front: 1.24, back: 1.78, span: 0.355 },
+	transporter: { front: 1.16, back: 1.95, span: 0.355 },
+};
+const shapeOf = (d: Dimensions) => trailerShape[d.trailerType ?? "box"];
 // Tandem tyres on the same side share longitudinal rolling distance.
 // The lateral scrub from their opposing offsets enters the force model.
-export const axleOffset = (d: Dimensions) =>
-	d.trailerType === "horse" ? 0.355 : 0;
+export const axleOffset = (d: Dimensions) => shapeOf(d).span;
 export const rad = Math.PI / 180;
 export const lock = 35 * rad;
 export const steeringRatio = 15;
@@ -111,8 +135,9 @@ export function wheelTravel(
 	attached: boolean,
 ): WheelTravel {
 	const turn = angle(after.yaw - before.yaw);
-	const left = travel + carHalfTrack * turn;
-	const right = travel - carHalfTrack * turn;
+	const { halfTrack } = carOf(d);
+	const left = travel + halfTrack * turn;
+	const right = travel - halfTrack * turn;
 	const front = (rear: number) =>
 		Math.sign(travel) * Math.hypot(rear, d.wheelbase * turn);
 	const car = [
@@ -137,20 +162,20 @@ export function wheelTravel(
 	};
 }
 
-const rearOverhang = {
-	box: 1.36,
-	utility: 1.04,
-	covered: 1.28,
-	caravan: 1.86,
-	horse: 1.54,
-};
 export function body(d: Dimensions) {
+	const { nose, tail } = carOf(d);
+	const { front, back } = shapeOf(d);
 	return {
-		carFront: d.wheelbase + 0.87,
-		carBack: d.overhang - 0.18,
-		boxFront: d.drawbar - 1.24,
-		boxBack: rearOverhang[d.trailerType ?? "box"],
+		carFront: d.wheelbase + nose,
+		carBack: d.overhang - tail,
+		boxFront: d.drawbar - front,
+		boxBack: back,
 	};
+}
+
+export function carOutline(p: Pose, d: Dimensions) {
+	const { carFront, carBack } = body(d);
+	return outline(p, carOf(d).width, carFront, carBack);
 }
 
 export function outline(p: Pose, width: number, front: number, back: number) {
