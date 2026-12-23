@@ -76,10 +76,19 @@ test("leaving the road stops the drive, and going back is possible", () => {
 	assert.equal(s.contact, "Off the road");
 	assert.equal(s.speed, 0);
 	assert.ok(road.stuck);
-	assert.match(coaching(s).detail, /^Rewind/);
+	assert.match(coaching(s).detail, /^Rewind.*steer early, in small moves\./);
 	s.rewind();
 	assert.equal(s.contact, "");
 	assert.ok(s.speed > 5);
+
+	const folded = placed(600, 1.75, 70);
+	folded.s.pose = { ...folded.s.pose, trailer: folded.s.pose.yaw + 1.2 };
+	drive(folded.s, { pedal: 0.2 }, 0.2);
+	assert.equal(folded.s.contact, "The trailer has jack-knifed");
+	assert.match(
+		coaching(folded.s).detail,
+		/^Rewind.*slow down while the road is still straight\./,
+	);
 
 	const missed = placed(slipStart - 5, 1.75, 60);
 	drive(missed.s, { pedal: 0.2, steerTo: 0, source: "wheel" }, 5);
@@ -89,6 +98,7 @@ test("leaving the road stops the drive, and going back is possible", () => {
 	drive(rail.s, { pedal: 0.4, steerTo: 0.03, source: "wheel" }, 6);
 	assert.equal(rail.s.contact, "Contact with the guard rail");
 	assert.ok(rail.s.failed);
+	assert.equal(coaching(rail.s).detail, "Restart to practise again.");
 });
 
 test("going back undoes the mistakes of these seconds and invents no new ones", () => {

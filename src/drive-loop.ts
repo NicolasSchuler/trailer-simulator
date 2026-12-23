@@ -270,10 +270,17 @@ export class DriveLoop {
 			outside && !s.inspecting && !s.rigWork && (s.assessed || !!s.road);
 		this.lag += elapsed;
 		// The car waits for the wheel only where the gauge shows the mark.
-		const aided = !s.assessed && sim.instructor.marks;
+		const aided = !s.assessed && !s.watching && sim.instructor.marks;
 		const aim = aided ? sim.cue.aim : null;
 		if (aim !== null && s.speed < 0) s.marked = true;
-		if (s.assessed && s.speed && sim.options.soloGauge && !sim.exam.run)
+		if (
+			s.assessed &&
+			!s.road &&
+			s.speed &&
+			input.hands !== "touch" &&
+			sim.options.soloGauge &&
+			!sim.exam.run
+		)
 			s.gauged = true;
 		while (this.lag >= dt) {
 			const time = now - (this.lag - dt / 2) * 1000;

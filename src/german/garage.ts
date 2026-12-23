@@ -148,6 +148,7 @@ export const garage: Entries = {
 		"Du brauchst mindestens B96, und BE, wenn beide laut Papieren zusammen mehr als {0} wiegen dürfen.",
 	"Class B is enough while the papers allow both together no more than {0}, and B96 up to {1}. Above that you need BE.":
 		"Klasse B reicht, solange beide laut Papieren zusammen höchstens {0} wiegen dürfen, B96 bis {1}. Darüber brauchst du BE.",
+	"it is too heavy for this car": "er ist zu schwer für dieses Auto",
 	"it has no brake of its own": "er hat keine eigene Bremse",
 	"it weighs less than {0}": "er wiegt weniger als {0}",
 	"it has no closed body as wide and high as the car":

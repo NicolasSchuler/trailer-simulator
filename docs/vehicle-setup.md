@@ -44,7 +44,8 @@ The wheel is held at a third of a turn to the right in this comparison, and the 
 
 The line at the bottom says **This car may tow it** or **Too heavy for this car**. It compares the loaded trailer with what the car may tow. Without a brake of its own, a trailer may weigh half as much as the car, and never more than 750 kg.
 
-You can still try a pair that is too heavy here. For a real car, look at its registration document: field O.1 for trailers with a brake, field O.2 for those without. 
+You can still try a pair that is too heavy here. For a real car, look at its registration document: field O.1 for trailers with a brake, field O.2 for those without.
+
 Below the comparison you read two more things:
 
 - **Which licence you need.** It depends on the permissible masses in the papers of both vehicles, and the app only knows what they weigh now. So it tells you where the limits are: up to 3,500 kg together for class B, up to 4,250 kg for B96, and class BE above that. A trailer whose papers allow no more than 750 kg goes with class B.

@@ -54,11 +54,12 @@ export class CoachCard {
 		const aim = training && instructor.marks && !watching ? live.aim : null;
 		const cue = this.calm(s).next(live, performance.now());
 		const { marks } = instructor;
+		const way = { ...live, detail: cue.detail };
 		this.turning =
-			training && !watching && saysTheWay(cue, s.steer, marks, this.turning);
+			training && !watching && saysTheWay(way, s.steer, marks, this.turning);
 		const advice = t(cue.detail);
 		const detail = controlWords(
-			this.turning ? `${cue.wheel} ${advice}` : advice,
+			this.turning ? `${live.wheel} ${advice}` : advice,
 		);
 		label("tipTitle", cue.title);
 		label("tip", detail);

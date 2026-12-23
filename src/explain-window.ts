@@ -21,9 +21,11 @@ function skipped(): Course[] {
 
 export function introduce(sim: Simulator, course: Course) {
 	sim.windows.close();
-	sim.start(course);
-	if (mastery(course).stars || skipped().includes(course)) return;
+	const brief = !mastery(course).stars && !skipped().includes(course);
+	sim.start(course, { quiet: brief });
+	if (!brief) return;
 	openLesson(sim);
+	sim.windows.leaving = () => sim.greet();
 }
 
 function openLesson(sim: Simulator, startLabel?: string) {
@@ -33,6 +35,7 @@ function openLesson(sim: Simulator, startLabel?: string) {
 		start: windows.close,
 		demo: sim.canWatch
 			? () => {
+					windows.leaving = undefined;
 					windows.close();
 					startAfresh(sim, () => sim.watch());
 				}

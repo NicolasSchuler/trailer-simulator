@@ -46,7 +46,7 @@ export function weightCheck(d: Loaded) {
 // The class of licence follows from the permissible masses in the papers, which
 // the garage does not know. They are never less than what the rig weighs now.
 export function licence(d: Loaded) {
-	const both = carOf(d).mass + d.mass;
+	const both = (d.carMass ?? carOf(d).mass) + d.mass;
 	if (d.mass <= withoutBrake && !d.braked)
 		return t`Class B is enough while the trailer's papers allow no more than ${kilograms(750)}.`;
 	if (both > 4250) return t("You need class BE for this pair.");
@@ -64,6 +64,7 @@ export function testRig(d: Loaded) {
 	const high = (d.height ?? 0) >= height && d.width >= width;
 	const short = carFront + d.overhang + d.drawbar + boxBack < 7.5;
 	const missing = [
+		d.mass > towLimit(d) && t("it is too heavy for this car"),
 		!d.braked && t("it has no brake of its own"),
 		d.mass < 800 && t`it weighs less than ${kilograms(800)}`,
 		!(high && closed.includes(d.trailerType ?? "box")) &&

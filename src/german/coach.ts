@@ -7,8 +7,6 @@ export const coach: Entries = {
 		"Spul zurück {with rewind} oder starte neu {with restart}.",
 	"Rewind {with rewind}. Then slow down while the road is still straight.":
 		"Spul zurück {with rewind}. Dann brems, solange die Straße noch gerade ist.",
-	"Rewind {with rewind}. Then only press the wheel lightly, and look far ahead.":
-		"Spul zurück {with rewind}. Dann drück nur leicht am Lenkrad und schau weit voraus.",
 	"Rewind {with rewind}. Then look far along the road and steer early, in small moves.":
 		"Spul zurück {with rewind}. Dann schau weit voraus und lenk früh, aber wenig.",
 	"Brake now": "Jetzt bremsen",

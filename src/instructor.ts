@@ -279,8 +279,8 @@ export class Instructor {
 			: "";
 		const cue = { ...base, title: prefix + base.title };
 		// "Stop" and the way out of a mistake need no second opinion.
-		if (base.stop || base.way) return cue;
-		if (this.warning && s.speed && !s.contact) {
+		if (base.stop || (base.way && base.part < 0)) return cue;
+		if (!base.way && this.warning && s.speed && !s.contact) {
 			const { title, detail, keepAim } = this.warning;
 			const visible =
 				keepAim &&
@@ -308,7 +308,10 @@ export class Instructor {
 					level === 1
 						? lessons[stage].cue
 						: "Try this stage by eye. Compare the trailer edges and check the kerb.";
+			else if (base.way)
+				cue.detail = "Go slowly and watch the trailer in the mirror.";
 		} else if (
+			!base.way &&
 			q > s.route.follow - 0.42 &&
 			q < s.route.follow + 0.12 &&
 			s.steer >= 0 &&
@@ -568,8 +571,10 @@ export class Instructor {
 			on: prefs.voice,
 			choose: (on: boolean) => {
 				prefs.voice = on;
-				if (on) this.say(t(cues.preview));
-				else this.silence();
+				if (on) {
+					this.clipBlocked = false;
+					this.say(t(cues.preview));
+				} else this.silence();
 				writeLocal("instructor", prefs);
 			},
 		};

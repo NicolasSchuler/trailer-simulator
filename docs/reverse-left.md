@@ -4,7 +4,7 @@
 
 You back into a side street on your left. The hard part is one question: **when do you steer to the other side?** Earlier than you think. The best place to see it is **Follow**.
 
-[Point](#point) · [Follow](#follow) · [Straighten](#straighten) · [Finish](#finish) · [Try it yourself](#try-it-yourself) · [When it goes wrong](#when-it-goes-wrong)
+[Before you move](#before-you-move) · [Point](#point) · [Follow](#follow) · [Straighten](#straighten) · [Finish](#finish) · [Try it yourself](#try-it-yourself) · [When it goes wrong](#when-it-goes-wrong)
 
 **Point it. Follow it. Straighten.**
 

@@ -63,8 +63,6 @@ export function coaching(s: Session): Cue {
 const offTheRoad: Record<string, string> = {
 	"Off the road":
 		"Rewind {with rewind}. Then look far along the road and steer early, in small moves.",
-	"Contact with the guard rail":
-		"Rewind {with rewind}. Then only press the wheel lightly, and look far ahead.",
 	"The trailer has jack-knifed":
 		"Rewind {with rewind}. Then slow down while the road is still straight.",
 };

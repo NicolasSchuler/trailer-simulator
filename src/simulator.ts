@@ -119,6 +119,7 @@ export class Simulator {
 			this.changed = true;
 		});
 		this.session = new Session(opening(), this.setup.d);
+		if (standardCorner(this.session)) this.session.spotterRequested = false;
 		this.drivetrain = new DriveControls(this.input, say, () =>
 			this.setUpWheel(),
 		);
@@ -274,7 +275,7 @@ export class Simulator {
 		return !quiet && this.greet(s);
 	}
 	// What the driver has to know at the start. Returns whether there was any.
-	private greet(s: Session) {
+	greet(s = this.session) {
 		const dim = !this.lamps.beam && ["rain", "fog"].includes(this.weather);
 		if (!this.setup.d.braked && s.d.braked)
 			say("Equipment checks use the braked school box.");

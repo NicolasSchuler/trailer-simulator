@@ -410,7 +410,7 @@ export class Session {
 			this.counter.tick(this.route.direction * 0.01);
 			// Whoever joins on the way finds everything in place.
 			this.spotterRequested = this.seenLeft = this.seenRight = true;
-		}
+		} else this.marked = false;
 		this.reversed = Math.max(0, -this.distance);
 		this.driven = this.playhead > 0 ? "partly" : "whole";
 		this.watching = false;

@@ -65,6 +65,10 @@ test("the garage names the licence a pair needs and what the BE test asks for", 
 	assert.match(licence(school), /^Class B is enough while .* 3,500 kg/);
 	assert.match(licence({ ...school, mass: 2000 }), /^You need B96 at least/);
 	assert.match(licence({ ...school, mass: 2700 }), /^You need class BE/);
+	assert.match(
+		licence({ ...school, carMass: 2800, mass: 1500 }),
+		/^You need class BE/,
+	);
 	const small = { ...school, mass: 600, braked: false };
 	assert.match(licence(small), /no more than 750 kg/);
 	// The school's own pair has to be one that the test accepts.
@@ -74,6 +78,7 @@ test("the garage names the licence a pair needs and what the BE test asks for", 
 		/no brake of its own, it weighs less than 800 kg/,
 	);
 	assert.match(testRig(pair("estate", "boat")), /no closed body/);
+	assert.match(testRig(pair("hatch", "horse")), /too heavy for this car/);
 });
 
 test("the comparison names what a learner notices first", () => {

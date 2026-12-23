@@ -83,7 +83,7 @@ export class Hud {
 		useHands(sim.watching ? "wheel" : hands);
 		show("pedals", working && !sim.watching);
 		const steering = touch && !sim.watching;
-		const asked = solo && sim.options.soloGauge && !exam.run;
+		const asked = solo && !s.road && sim.options.soloGauge && !exam.run;
 		const gauge = working && (steering || asked);
 		show("guide", guided || gauge);
 		attribute("guide", "data-silent", String(!guided));

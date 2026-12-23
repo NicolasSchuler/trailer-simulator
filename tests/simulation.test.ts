@@ -219,6 +219,14 @@ test("the left reverse begins with a spotter and a look to both sides", () => {
 		drive(run, { pedal: -1 }, 12);
 		assert.equal(run.noticed.includes(slip), !looks);
 	}
+
+	// Taking over a demonstration from the very start counts as a fresh run.
+	const fresh = new Session("corner", standard);
+	fresh.marked = true;
+	fresh.demo(0);
+	fresh.takeOver();
+	assert.equal(fresh.driven, "whole");
+	assert.equal(fresh.marked, false);
 });
 
 test("a contact ends solo reverse, guided practice can move away or rewind", () => {

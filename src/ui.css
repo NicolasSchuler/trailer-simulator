@@ -239,12 +239,14 @@ body:not(.banner) #guide:has(#stepOut:not([hidden])) #gauge {
 #gauge p {
 	display: flex;
 	justify-content: space-between;
+	gap: var(--s2);
 	font-size: var(--caption);
 	font-weight: 600;
 	color: var(--text);
 }
 #wheelAim {
 	font-weight: 650;
+	text-align: right;
 	color: var(--amber);
 }
 #scale {
@@ -851,6 +853,9 @@ body:not(.banner) #guide:has(#stepOut:not([hidden])) #gauge {
 	.mirror {
 		width: min(36cqw, 51.5cqh);
 	}
+	#guide {
+		--mirror: calc(42.5cqh + min(9.3cqw, 13.3cqh));
+	}
 	#stage .mirror[aria-pressed="true"] {
 		width: min(84cqw, 107cqh);
 	}
@@ -1262,10 +1267,10 @@ body:not(.banner) #guide:has(#stepOut:not([hidden])) #gauge {
 /* The same buttons have longer names in German. */
 @media (max-height: 30rem) and (min-width: 40.01rem) {
 	.banner:lang(de) #coach {
-		padding-right: 18rem;
+		padding-right: 19rem;
 	}
 	.banner:lang(de) #coach:not(:has(~ .links #watch:not([hidden]))) {
-		padding-right: 11.75rem;
+		padding-right: 12.75rem;
 	}
 	.banner:lang(de) #coach:has(~ .links #stepOut:not([hidden])) {
 		padding-right: 19.25rem;

@@ -299,6 +299,48 @@ test("ten-repetition flow fades guidance, ends without a course score and restor
 	assert.ok(!teacher.marks);
 });
 
+test("after fading, reversing again after a forward correction does not bring back the amber mark", (t) => {
+	const { teacher } = ui(t);
+	writeLocal(
+		"drillHistory",
+		Array(2).fill({ turnIn: true, follow: true, align: true }),
+	);
+	const faded = new Instructor({
+		popup() {},
+		interrupt() {},
+		drills() {},
+		leaving() {},
+		close() {},
+		brake() {},
+		rewind() {},
+		start: () => follow(),
+		join() {},
+		introduce() {},
+	});
+	// Mid-corner after pulling forward: going forward keeps recovery aim, reversing again hides the mark.
+	const mid = follow();
+	mid.speed = 0.4;
+	const pulling = faded.cue(mid, coaching(mid));
+	assert.equal(pulling.way, 1);
+	assert.notEqual(pulling.aim, null);
+	mid.speed = 0;
+	mid.reversedAgain = 0;
+	const baseMid = coaching(mid);
+	assert.equal(baseMid.title, "Reverse again");
+	assert.equal(faded.cue(mid, baseMid).aim, null);
+	// During the approach as well, reversing again avoids referring to a hidden mark.
+	const early = new Session("corner", standard);
+	early.pose = { ...early.route.path[20] };
+	early.reversedAgain = 0;
+	const baseEarly = coaching(early);
+	assert.equal(baseEarly.title, "Reverse again");
+	const fadedEarly = faded.cue(early, baseEarly);
+	assert.equal(fadedEarly.aim, null);
+	assert.match(fadedEarly.detail, /^Go slowly/);
+	// Confirm the live instructor in the same test respects unfaded runs.
+	assert.notEqual(teacher.cue(mid, baseMid).aim, null);
+});
+
 test("after the second forward correction the instructor names the cause, once per attempt", (t) => {
 	const { teacher, s, dialogs, record, node } = ui(t);
 	const forward = { ...reverse, pedal: 1 };
