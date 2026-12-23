@@ -31,11 +31,11 @@ Leave **Turn the trailer** selected and choose **Start**. A short introduction e
 The trailer should go to the **left**. To get it there, you turn the wheel to the **right**. This is the one thing in reversing that feels wrong at first.
 
 1. **Turn the wheel.** The car stands still. Tap <kbd>D</kbd> until the white mark meets the amber one. That is about a third of a turn to the right.
-2. **Look at the bottom of the wheel.** It has moved to the left, and that is where the tail of the trailer will go.
+2. **Look at the bottom of the wheel.** It has moved to the left, and that is where the tail of the trailer will go. If the car hardly moves later on, the gauge says **The car waits for the wheel**: steer first.
 3. **Reverse.** Hold <kbd>S</kbd>. In this lesson the car only crawls, so you have time to look. Watch the left mirror. You see more and more of the side of the trailer.
 4. **Stop.** When the coach says **Stop at the cones**, press <kbd>Space</kbd> and hold it until you stand.
 
-<img src="images/steering-cue.webp" width="320" alt="The coach says Turn the trailer left. On the gauge below, the white mark stands in the middle and says Straight. The amber mark to its right says Aim: one third of a turn to the right.">
+<img src="images/steering-cue.webp" width="320" alt="The card of the coach. On the gauge at its top, the white mark stands in the middle and says Straight. The amber mark to its right says Aim: one third of a turn to the right. Below it the coach says: Point the trailer.">
 
 White is your wheel, amber is where the coach would steer. When both meet, the gauge turns green and says **Hold it there**.
 
@@ -49,7 +49,8 @@ Now choose **Watch my drive**. Find the moment when the trailer begins to turn, 
 
 1. **[Pull forward](exercises.md#pull-forward)** shows how every bend disappears again. You need it whenever a reverse goes wrong.
 2. **[Reverse straight](exercises.md#reverse-straight)** teaches small and early corrections.
-3. **[Reverse left](reverse-left.md)** puts everything together. Watch the demo first.
+3. **Follow the trailer** is a [drill](instructor.md): ten short tries at the hardest moment of the next exercise.
+4. **[Reverse left](reverse-left.md)** puts everything together. Watch the demo first.
 
 Practise for a few minutes on several days. That helps more than one long evening.
 

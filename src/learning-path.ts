@@ -16,4 +16,7 @@ export const chapters: readonly Chapter[] = texts([
 		courses: ["drive", "country", "motorway", "tour"],
 	},
 ]);
+// Following the trailer in time decides about Reverse left. So ten short tries
+// of that one moment come before the whole manoeuvre.
+export const rehearsal = { stage: "follow", before: "corner" } as const;
 export const learningPath = chapters.flatMap((chapter) => chapter.courses);

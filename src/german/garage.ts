@@ -41,7 +41,7 @@ export const garage: Entries = {
 		"Nach 3 m rückwärts, Lenkrad auf 120° gehalten",
 	"Measurements and weights": "Maße und Gewichte",
 	"Match the rig of your driving school. Both hitch lengths end at the middle of the tow ball.":
-		"Stell das Gespann deiner Fahrschule nach. Beide Längen zur Kupplung enden in der Mitte des Kugelkopfs.",
+		"Stell das Gespann deiner Fahrschule nach. Beide Längen enden in der Mitte des Kugelkopfs.",
 	"Then compare the figures above with the real rig on a practice ground. They are estimates for a level, {0} road: the outer front tyre at full lock, half a second on the reverse pedal, and braking without reaction time.":
 		"Vergleich dann die Werte oben auf einem Übungsplatz mit dem echten Gespann. Es sind Schätzungen für eine ebene, {0:wet=nasse|dry=trockene} Straße: der äußere Vorderreifen bei vollem Einschlag, eine halbe Sekunde Gas rückwärts und Bremsen ohne Reaktionszeit.",
 	"Save as my driving school's rig": "Als Gespann meiner Fahrschule speichern",
@@ -117,9 +117,9 @@ export const garage: Entries = {
 
 	// preferences.ts
 	"Car wheelbase": "Radstand des Autos",
-	"Rear axle to hitch": "Hinterachse bis Kupplung",
-	"Hitch to axle midpoint": "Kupplung bis Achsmitte",
-	"Hitch to axle": "Kupplung bis Achse",
+	"Rear axle to hitch": "Hinterachse bis Kugelkopf",
+	"Hitch to axle midpoint": "Kugelkopf bis Achsmitte",
+	"Hitch to axle": "Kugelkopf bis Achse",
 	"Overall width": "Gesamtbreite",
 	"Sideboard height": "Höhe der Bordwand",
 	"Roof height": "Dachhöhe",
@@ -135,11 +135,27 @@ export const garage: Entries = {
 	"Wider view": "Weitwinkel",
 
 	// towing.ts
-	"Allowed on the road": "Auf der Straße erlaubt",
+	"This car may tow it": "Anhängelast passt",
 	"{0}. This car may tow {1}.": "{0}. Dieses Auto darf {1} ziehen.",
 	"{0}. Without a brake it may weigh {1}.":
 		"{0}. Ohne Bremse darf er {1} wiegen.",
-	"Too heavy for the road": "Zu schwer für die Straße",
+	"Too heavy for this car": "Zu schwer für dieses Auto",
+	"Class B is enough while the trailer's papers allow no more than {0}.":
+		"Klasse B reicht, solange der Anhänger laut Papieren höchstens {0} wiegen darf.",
+	"You need class BE for this pair.":
+		"Für dieses Gespann brauchst du Klasse BE.",
+	"You need B96 at least, and BE if the papers allow both together more than {0}.":
+		"Du brauchst mindestens B96, und BE, wenn beide laut Papieren zusammen mehr als {0} wiegen dürfen.",
+	"Class B is enough while the papers allow both together no more than {0}, and B96 up to {1}. Above that you need BE.":
+		"Klasse B reicht, solange beide laut Papieren zusammen höchstens {0} wiegen dürfen, B96 bis {1}. Darüber brauchst du BE.",
+	"it has no brake of its own": "er hat keine eigene Bremse",
+	"it weighs less than {0}": "er wiegt weniger als {0}",
+	"it has no closed body as wide and high as the car":
+		"er hat keinen Kasten, der so breit und hoch wie das Auto ist",
+	"the rig is shorter than 7.5 m": "das Gespann ist kürzer als 7,5 m",
+	"Not for the BE test: {0}.": "Nichts für die BE-Prüfung: {0}.",
+	"Right for the BE test if the trailer's papers allow at least {0} and the pair needs class BE.":
+		"Passt für die BE-Prüfung, wenn der Anhänger laut Papieren mindestens {0} wiegen darf und das Gespann Klasse BE braucht.",
 	"{0} is {1} more than {2}. You can still try it here.":
 		"{0} sind {1} mehr, als {2:this car may tow (field O.1 of its registration document)=dieses Auto ziehen darf (Feld O.1 im Fahrzeugschein)|it may weigh without a brake (field O.2 of the car's registration document)=er ohne Bremse wiegen darf (Feld O.2 im Fahrzeugschein des Autos)}. Hier kannst du es trotzdem ausprobieren.",
 	"Bends faster than {0}. Steer less and correct sooner.":

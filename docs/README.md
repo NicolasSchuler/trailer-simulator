@@ -33,6 +33,10 @@ Learn to reverse with a trailer, then take it out on the road.
 | Feel the steering pull back on a Mac | [Mac app with steering spring](../native/README.md) |
 | Solve a problem | [Troubleshooting](troubleshooting.md) |
 
+## Auf Deutsch
+
+[Rückwärts links](de/reverse-left.md) · [Fahrzeug, Papiere und Blick](de/vehicle-setup.md) · [Probeprüfung](de/mock-exam.md)
+
 ## Look behind the scenes
 
 - [How the simulation works](simulation.md), what it leaves out and where the rules come from.

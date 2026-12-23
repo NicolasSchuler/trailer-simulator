@@ -99,6 +99,8 @@ test("the car waits for a wheel that is far from the visible mark", () => {
 			s.tick(pace.follow(s, { ...idle, pedal: -1 }, aim));
 			s.outcome = "";
 		}
+		// Whoever wonders why the car is so slow can read it in the gauge.
+		assert.equal(pace.waiting, seen && gap > 8);
 		return Math.abs(s.speed);
 	};
 	const usual = rolls(0);

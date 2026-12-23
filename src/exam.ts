@@ -22,6 +22,14 @@ const brief: Record<Stage, string> = texts({
 	drive: "Stop at the line, watch the crossing, turn left and park",
 	uncouple: "Secure both vehicles and disconnect the trailer",
 });
+const differences = texts([
+	"In the test you may repeat the reverse once. Here you may repeat every part.",
+	"The examiner picks two points of the safety check on the trailer. Here you go through all of them.",
+	"The test drive takes at least 30 minutes, about half of it outside towns. Here it is a single junction.",
+	"The examiner sees whether you look round and watch the traffic. The app only notices that you turned your view.",
+]);
+const realTest = () =>
+	`<details><summary>${t("How the real test differs")}</summary><ul class="differences">${differences.map((text) => `<li>${text}</li>`).join("")}</ul></details>`;
 interface Mark {
 	course: Stage;
 	status: "complete" | "retry" | "skipped";
@@ -105,11 +113,12 @@ export function report(rows: Mark[]) {
 			.join(" · ");
 	return `<p>${t`You finished ${complete} of ${rows.length} parts, ${rows.filter(clean).length} of them on the first try, in ${minutes(seconds)} min.`}</p>
 	<ol class="steps">${rows.map((r, i) => part(r.course, r.status === "complete" ? "done" : "again", facts(r), i)).join("")}</ol>
+	${realTest()}
 	<p class="footnote">${t("This is practice. Only your examiner can judge whether you are ready for the road.")}</p>
 	<div class="row"><button type="button" id="leaveReport">${t("All exercises")}</button>${
 		review
 			? `<button type="button" id="retryPart" class="action" data-part="${review.course}" autofocus>${t`Practise: ${courses[review.course].title}`}</button>`
-			: `<button type="button" class="action" id="repeatExam" autofocus>${t("Once more")}</button>`
+			: `<button type="button" class="action" id="repeatExam" autofocus>${t("Repeat the exam")}</button>`
 	}</div>`;
 }
 function savedReport(): Mark[] | undefined {
@@ -213,6 +222,7 @@ export class ExamDesk {
 				: "Mock exam",
 			`<p>${t(current ? "You drive on your own. The report comes at the end." : "Five parts in a row, on your own: no hints, no map, no rewind. You can repeat a part, but the report will show it.")}</p>
 			<ol class="steps">${listing.join("")}</ol>
+			${current ? "" : realTest()}
 			${braked ? "" : `<p class="footnote">${t("The exam uses the braked box trailer of the driving school.")}</p>`}
 			<div class="row">${buttons}</div>`,
 		);

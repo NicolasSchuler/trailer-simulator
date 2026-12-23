@@ -14,6 +14,7 @@ test("stored options come back unchanged", () => {
 		roadUsers: "off",
 		paths: true,
 		hints: "always",
+		soloGauge: true,
 		sound: false,
 		volume: 0.2,
 		quality: "low",

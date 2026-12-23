@@ -73,9 +73,10 @@ export function openSettings(
 	)}
 	${tabPanel(
 		"aids",
-		`<p>${t("These help you in Guided. In Solo only the key hints stay.")}</p>
+		`<p>${t("These help you in Guided. In Solo only the last two stay.")}</p>
 		${instructor.aids(`${check("paths", options.paths, "Show where the wheels will go", "Mint lines on the road, orange near an obstacle.")}
 		${check("laneHelp", options.laneHelp, "Help me stay in my lane", "Gentle steering support on the open road.")}`)}
+		${check("soloGauge", options.soloGauge, "Show the steering gauge in Solo", "Without the amber mark. The drive then counts like one in Guided.")}
 		${radios("hints", "Key hints below the view", choices("hints"), options.hints)}`,
 	)}
 	<div class="row"><button type="submit" class="action">${t("Done")}</button></div></form>`,
@@ -121,6 +122,7 @@ export function openSettings(
 			sound: values.has("sound"),
 			paths: values.has("paths"),
 			laneHelp: values.has("laneHelp"),
+			soloGauge: values.has("soloGauge"),
 			frameRate: values.has("frameRate"),
 		});
 		sim.startSound();

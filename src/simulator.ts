@@ -1,3 +1,4 @@
+import { keyFor } from "./actions.ts";
 import { Engine } from "./audio.ts";
 import type { ChallengePlan } from "./challenge.ts";
 import { drawFaults, Inspection } from "./checks.ts";
@@ -10,6 +11,7 @@ import { anywhere } from "./gestures.ts";
 import { Input } from "./input.ts";
 import { Instructor } from "./instructor.ts";
 import { t } from "./language.ts";
+import { learningPath } from "./learning-path.ts";
 import { restoreOptions } from "./options.ts";
 import { el } from "./page.ts";
 import {
@@ -19,11 +21,11 @@ import {
 	writeLocal,
 } from "./preferences.ts";
 import { carDimensions, trailerProfiles } from "./profile.ts";
-import { nextUp, type Reward } from "./progress.ts";
+import { mastery, nextUp, type Reward } from "./progress.ts";
 import { Recording, type Summary } from "./recording.ts";
 import { Renderer } from "./render.ts";
 import { Replay } from "./replay.ts";
-import type { Stage } from "./replay-analysis.ts";
+import { type Stage, standardCorner } from "./replay-analysis.ts";
 import { type Dimensions, rad } from "./rig.ts";
 import { isRoad } from "./road-drive.ts";
 import { RoadDynamics } from "./road-dynamics.ts";
@@ -59,6 +61,9 @@ function opening(): Course {
 	const next = nextUp();
 	return isRoad(next) || equipment.includes(next) ? "corner" : next;
 }
+
+const firstRoad = () =>
+	learningPath.every((course) => !isRoad(course) || !mastery(course).stars);
 
 // Everything that runs together: the current attempt, the machines that draw,
 // sound and steer it, and the choices around it. Windows and displays read it
@@ -97,6 +102,7 @@ export class Simulator {
 	reward?: Reward; // what the last attempt has earned
 	earlier?: Summary; // the drive before under the same conditions
 	changed = true; // draw once more although nothing moves
+	waiting = false; // the car crawls until the wheel is near the mark
 
 	// Set by main.ts, because the windows need the simulator first.
 	showMenu: (chosen?: Course) => void = () => {};
@@ -136,6 +142,7 @@ export class Simulator {
 				this.session.demo(sample);
 				this.takeOver();
 			},
+			introduce: (course) => this.begin(course),
 		});
 		this.exam = new ExamDesk({
 			popup,
@@ -249,6 +256,7 @@ export class Simulator {
 			this.crooked = -this.crooked;
 			s.startOn(route(course, d, this.crooked));
 		}
+		if (standardCorner(s)) s.spotterRequested = false;
 		s.steering.setup = this.keyboard;
 		drivetrain.configure(s);
 		this.applyGrip();
@@ -274,8 +282,18 @@ export class Simulator {
 			say(
 				"Switch on your lights {with beam}. Automatic lights only see the dark.",
 			);
+		else if (s.road && this.brakesWithReverse && firstRoad())
+			say(
+				t`Out here ${keyFor("reverse")} is the brake, just like Space. The car does not reverse on the road.`,
+			);
 		else return this.instructor.announceFading(s);
 		return true;
+	}
+	// In the yard that key drives backwards.
+	private get brakesWithReverse() {
+		return (
+			this.input.hands === "keys" && this.drivetrain.hints.reverse === "Brake"
+		);
 	}
 	restart(plan = this.session.challenge?.plan) {
 		const { course } = this.session;

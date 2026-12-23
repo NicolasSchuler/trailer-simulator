@@ -19,7 +19,7 @@ import {
 } from "./instructor-training.ts";
 import { decimal, inGerman, shown, t } from "./language.ts";
 import { cueFor, cues } from "./local-cues.ts";
-import { mistakeIn } from "./mistakes.ts";
+import { firstMistake, mistakeIn } from "./mistakes.ts";
 import { el, label, on } from "./page.ts";
 import { readLocal, writeLocal } from "./preferences.ts";
 import type { Recording } from "./recording.ts";
@@ -55,6 +55,8 @@ interface Controls {
 	start(course?: Course): Session;
 	// Take over the example at one of its samples.
 	join(sample: number): void;
+	// Start an exercise with its introduction, if it is new to the learner.
+	introduce(course: Course): void;
 	// Back to the choice of drills, with the result of the last one.
 	drills(stage: Stage, result: string): void;
 }
@@ -131,6 +133,7 @@ export class Instructor {
 	private voiceTime = -Infinity;
 	private scanTime = -Infinity;
 	private pausedRisk?: string;
+	private explained = false; // why this attempt needs so many corrections
 	private stops = new Map<string, number>(); // windows in this attempt
 	private over?: { cue: Cue; at: number; open: () => void }; // a drill
 	private speaking = false;
@@ -227,6 +230,7 @@ export class Instructor {
 		this.drill = undefined;
 		this.over = undefined;
 		this.stops.clear();
+		this.explained = false;
 		this.clearAlerts();
 	}
 	// Say it once when the amber mark goes away. Without a word it looks like a
@@ -311,7 +315,7 @@ export class Instructor {
 			base.aim < s.steer
 		) {
 			cue.detail =
-				"Unwind towards the left. With a bend already in place, straight wheels still let it grow.";
+				"Steer left {with steerLeft}, through the centre. The bend keeps growing even with straight wheels.";
 		}
 		return cue;
 	}
@@ -331,7 +335,8 @@ export class Instructor {
 		const turn = kept.includes(wheel) ? "" : wheel;
 		let text = this.warning?.voice ?? `${turn} ${t(cue.detail)}`.trim();
 		if (!urgent && standardCorner(s) && this.prefs.help === "quiet") return;
-		if (!urgent && standardCorner(s) && cue.aim !== null) {
+		const looking = cue.title === "Look round first";
+		if (!urgent && !looking && standardCorner(s) && cue.aim !== null) {
 			const q = s.sample.distance;
 			const level = this.level(this.drill?.stage ?? phase(s.route, q));
 			if (level === 2) return;
@@ -404,7 +409,28 @@ export class Instructor {
 			);
 			return;
 		}
+		const stuck = standardCorner(s) && !this.drill && s.corrections >= 2;
+		if (stuck && !s.speed && this.prefs.pause && !this.explained)
+			return this.controls.interrupt(() => this.secondCorrection(record));
 		if (s.speed || s.contact || this.voiced) this.speakCue(s);
+	}
+
+	// Pulling forward twice is allowed. But then the cause lies further back, and
+	// another try would only repeat it.
+	private secondCorrection(record: Recording) {
+		const { controls } = this;
+		const mistake = record.ready ? firstMistake(record) : undefined;
+		this.explained = true;
+		controls.popup(
+			"Pulled forward twice",
+			`<p>${mistake ? t(mistake.seen) : t("That is allowed, and one more is too. Mostly the bend got too big because the wheel went left too late.")}</p>
+			<p class="remember">${t(mistake?.next ?? "Steer left as soon as you see the side of the trailer in the left mirror.")}</p>
+			<div class="row"><button type="button" id="lessonResume">${t("Carry on")}</button><button type="button" id="practise" class="action" autofocus>${t("Practise this moment")}</button></div>`,
+			"small",
+		);
+		controls.leaving(controls.brake);
+		on("practise", () => this.begin(mistake?.stage ?? "follow"));
+		on("lessonResume", controls.close);
 	}
 
 	private warningDialog(s: Session, risk: Alert, ready: boolean) {
@@ -503,10 +529,8 @@ export class Instructor {
 			<div class="row"><button type="button" id="endDrill">${t("Stop here [button]")}</button><button type="button" id="nextRep" class="action" autofocus>${done ? t("Now the whole corner") : t`Try ${scores.length + 1} of ${setLength}`}</button></div>`,
 			);
 			on("nextRep", () => {
-				if (done) {
-					controls.close();
-					controls.start("corner");
-				} else this.begin(stage, scores);
+				if (done) controls.introduce("corner");
+				else this.begin(stage, scores);
 			});
 			on("endDrill", () => {
 				controls.close();
@@ -536,9 +560,27 @@ export class Instructor {
 		const [, name] = helpLevels.find(([id]) => id === this.prefs.help) ?? [];
 		return lower(t(name ?? ""));
 	}
+	// The choice to have the advice read aloud, where this device can do it.
+	get voice() {
+		if (!localVoice() && !bank?.preview) return undefined;
+		const { prefs } = this;
+		return {
+			on: prefs.voice,
+			choose: (on: boolean) => {
+				prefs.voice = on;
+				if (on) this.say(t(cues.preview));
+				else this.silence();
+				writeLocal("instructor", prefs);
+			},
+		};
+	}
 	// Whether the steering gauge shows the coach's angle at all.
 	get marks() {
 		return this.prefs.help !== "quiet";
+	}
+	// Whether it goes away for somebody who can do without it.
+	get fades() {
+		return this.prefs.help === "adaptive";
 	}
 	// Other aids may stand in the same list.
 	aids(others: string) {

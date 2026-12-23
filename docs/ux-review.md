@@ -83,7 +83,7 @@ The third reviewer took one point more off because the way back after a mistake 
 
 - **Learners.** Watch five of them drive the first three lessons. Do they read the coach while they roll? Do they notice the mirrors?
 - **Real devices.** Phones were only simulated in the browser, and steering wheels only with scripted devices. No screen reader has read the app aloud.
-- **The guides in German.** The app speaks German, but its guides are only in English.
+- **The guides in German.** Three of them are translated: [reverse left, vehicle and mock exam](README.md#auf-deutsch). The others are only in English.
 - **Small things.** With the low sport seat, the dashboard of the estate and the hatchback hides the nearest metres of the road. Parked cars all have the same shape, and the other cars look simple from close by. On a phone on its side, an enlarged mirror reaches a little under the coach's banner.
 
 [Practice guide](README.md) · [How to build and change the app](development.md)

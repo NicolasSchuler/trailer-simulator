@@ -66,7 +66,7 @@ export function wheelWay(current: number, aim: number) {
 		return t(straight ? "Keep the wheel straight." : "Hold the wheel there.");
 	if (straight) return t("Ease the wheel to centre.");
 	const side = aim > 0 ? "right" : "left";
-	if (current * aim < 0) return t`Unwind through centre and steer ${side}.`;
+	if (current * aim < 0) return t`Steer ${side}, through the centre.`;
 	if (Math.abs(current) > Math.abs(aim))
 		return t("Ease the wheel back towards centre.");
 	return t`Steer ${side}.`;

@@ -38,8 +38,13 @@ const bar = ({ from, next }: Level, points: number, words: string) =>
 	`<progress class="bar" aria-label="${t("Way to the next level")}" max="${next ? next - from : 1}" value="${next ? points - from : 1}"></progress>
 	<p class="legendLine"><span>${words}</span><span>${next ? t`${counted(next - points, "point")} to ${levelAt(next).name}` : t("The highest level")}</span></p>`;
 
-const medal = ({ icon: name, title }: Badge, text: string, earned: boolean) =>
-	`<li data-earned="${earned}"><i>${icon(name)}</i><p><b>${title}</b> <span>${text}</span></p></li>`;
+const medal = (
+	{ icon: name, title }: Badge,
+	text: string,
+	earned: boolean,
+	heading = title,
+) =>
+	`<li data-earned="${earned}"><i>${icon(name)}</i><p><b>${heading}</b> <span>${text}</span></p></li>`;
 
 // ----------------------------------------------------- After a finished run ---
 
@@ -78,7 +83,7 @@ export function rewardPanel(reward: Reward, seen?: Reward) {
 		.join("")}</ol>
 	<div class="standing">${levelUp ? `<p class="levelUp">${t`New level: ${level.name}`}</p>` : ""}<p>${gained}</p>
 	${bar(level, total, levelUp ? counted(total, "point") : level.name)}</div>
-	${reward.badges.length ? `<ul class="medals">${reward.badges.map((badge) => medal(badge, badge.praise, true)).join("")}</ul>` : ""}
+	${reward.badges.length ? `<ul class="medals">${reward.badges.map((badge) => medal(badge, badge.praise, true, t`New badge: ${badge.title}`)).join("")}</ul>` : ""}
 	${praise.length ? `<p class="praise">${praise.join(" ")}</p>` : ""}
 	</section>`;
 }

@@ -15,7 +15,7 @@ import { type SignName, sign } from "./signs.ts";
 import type { Simulator } from "./simulator.ts";
 import { lessons as taught } from "./teaching.ts";
 
-const looks: Record<Stage, { sign: SignName; scene: Scene }> = {
+export const looks: Record<Stage, { sign: SignName; scene: Scene }> = {
 	turnIn: { sign: "steerRight", scene: "point" },
 	follow: { sign: "steerLeft", scene: "catch" },
 	align: { sign: "centre", scene: "lineUp" },

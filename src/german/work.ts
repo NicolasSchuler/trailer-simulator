@@ -29,12 +29,12 @@ export const work: Entries = {
 		"Die Reifen sind prall, und der Anhänger steht gerade.",
 	"Nothing was wrong with the tyres and doors":
 		"Reifen und Türen waren in Ordnung",
-	"Hitch and cables": "Kupplung und Kabel",
+	"Hitch and cables": "Anhängekupplung und Kabel",
 	"Is the lock closed, the cable on, the plug in and the jockey wheel up?":
 		"Ist das Schloss zu, das Seil dran, der Stecker drin und das Stützrad oben?",
 	"The lock is closed, the cable is on, the plug is in and the jockey wheel is up.":
 		"Das Schloss ist zu, das Seil ist dran, der Stecker ist drin und das Stützrad oben.",
-	"Nothing was wrong with the hitch": "Die Kupplung war in Ordnung",
+	"Nothing was wrong with the hitch": "Die Anhängekupplung war in Ordnung",
 	"Front lights": "Licht vorn",
 	"Both headlamps have to burn, and the white position lights too.":
 		"Beide Scheinwerfer müssen brennen, auch das weiße Standlicht.",

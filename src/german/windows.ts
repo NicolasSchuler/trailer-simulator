@@ -3,6 +3,10 @@ import type { Entries } from "../language.ts";
 export const windows: Entries = {
 	// menu-window.ts
 	"Next up": "Jetzt",
+	"Part of the BE test": "Teil der BE-Prüfung",
+	"The trailer already turns in, and you take over there. Steer left in time, so that the car follows. Ten short tries of the moment that decides about Reverse left.":
+		"Der Anhänger schwenkt schon ein, und du übernimmst genau dort. Lenk rechtzeitig nach links, damit das Auto nachfährt. Zehn kurze Versuche für den Moment, der über „Rückwärts links“ entscheidet.",
+	"Ten short tries": "Zehn kurze Versuche",
 	"Learn to drive with a trailer": "Mit Anhänger fahren lernen",
 	"More practice": "Mehr Übungen",
 	"Drills with the instructor": "Kurzübungen mit Coach",
@@ -32,6 +36,7 @@ export const windows: Entries = {
 	"Do this instead": "Besser so",
 	"Skip this introduction next time":
 		"Diese Einführung nächstes Mal überspringen",
+	"Read the advice aloud": "Hinweise vorlesen",
 	"Watch the demo": "Vorführung",
 	"Do you know why?": "Weißt du, warum?",
 	Skip: "Überspringen",
@@ -124,8 +129,8 @@ export const windows: Entries = {
 	"Picture quality": "Bildqualität",
 	"Show the frame rate": "Bildrate anzeigen",
 	Language: "Sprache",
-	"These help you in Guided. In Solo only the key hints stay.":
-		"Diese Hilfen gibt es in „Geführt“. In „Solo“ bleiben nur die Tastenhinweise.",
+	"These help you in Guided. In Solo only the last two stay.":
+		"Das hilft dir in „Geführt“. In „Solo“ bleiben nur die letzten beiden.",
 	"Show where the wheels will go": "Zeig mir, wohin die Räder rollen",
 	"Mint lines on the road, orange near an obstacle.":
 		"Mintgrüne Linien auf der Straße, orange nahe an einem Hindernis.",
@@ -133,6 +138,9 @@ export const windows: Entries = {
 	"Gentle steering support on the open road.":
 		"Sanfte Lenkhilfe auf freier Strecke.",
 	"Key hints below the view": "Tastenhinweise unter dem Bild",
+	"Without the amber mark. The drive then counts like one in Guided.":
+		"Ohne gelbe Marke. Die Fahrt zählt dann wie eine in „Geführt“.",
+	"Show the steering gauge in Solo": "Lenkanzeige auch in „Solo“ zeigen",
 	Done: "Fertig",
 	"{0} is not set up yet": "{0} ist noch nicht eingerichtet",
 	"{0} is connected": "{0} ist verbunden",

@@ -5,6 +5,13 @@ export const results: Entries = {
 	"9 to 17°": "9 bis 17°",
 	"up to 3°": "bis 3°",
 	"Your bend: {0}°. Good is {1}. ": "Dein Knick: {0}°. Gut: {1}. ",
+	"New badge: {0}": "Neues Abzeichen: {0}",
+	"The amber mark showed you how far to steer. After two good tries it stays away.":
+		"Die gelbe Marke hat dir gezeigt, wie weit du lenkst. Nach zwei guten Versuchen bleibt sie weg.",
+	"The amber mark showed you how far to steer.":
+		"Die gelbe Marke hat dir gezeigt, wie weit du lenkst.",
+	"You had the steering gauge in sight, so this counts like Guided.":
+		"Du hattest die Lenkanzeige im Blick, also zählt das wie „Geführt“.",
 	"{0} km in {1} min": "{0} km in {1} min",
 	"{0}% of the coffee left": "noch {0}\u00a0% Kaffee im Becher",
 	"no remarks": "keine Anmerkungen",
@@ -36,7 +43,7 @@ export const results: Entries = {
 	"Record and go on": "Eintragen und weiter",
 	"Next part": "Nächster Teil",
 	Progress: "Zwischenstand",
-	"Try again": "Noch einmal",
+	"Try again": "Neu starten",
 	"Drive it from the start": "Von Anfang an selbst fahren",
 	"Next: {0}": "Weiter: {0}",
 	"That is how it looks": "So sieht es aus",
@@ -64,10 +71,12 @@ export const results: Entries = {
 		"Keine Berührung, und vor dem Abbiegen geblinkt",
 	"No contact, at most one forward correction":
 		"Keine Berührung, höchstens ein Korrekturzug",
+	"No contact, a look round, at most one forward correction, and all that without the amber mark":
+		"Keine Berührung, umgesehen, höchstens ein Korrekturzug, und das alles ohne die gelbe Marke",
 	"No contact": "Keine Berührung",
 	Finished: "Geschafft",
-	"Clean, and you know why it works. Or clean in Solo":
-		"Sauber, und du weißt, warum es klappt. Oder sauber in „Solo“",
+	"Clean in Solo, or clean with the right answer to “Do you know why?”":
+		"Sauber in „Solo“, oder sauber und richtig geantwortet auf „Weißt du, warum?“",
 	"coffee {0}% full": "Kaffee zu {0}\u00a0% voll",
 	"every step right the first time": "jeder Schritt auf Anhieb richtig",
 	"wheel turned too far {0}":
@@ -96,16 +105,16 @@ export const results: Entries = {
 	"First clean reverse": "Sauber zurück",
 	"Reverse to the target without a contact.":
 		"Fahr ohne Berührung rückwärts ins Ziel.",
-	"A slow car and early corrections. That is the whole secret.":
-		"Langsam fahren und früh korrigieren. Das ist das ganze Geheimnis.",
+	"You have brought a trailer to its target in reverse, and nothing was touched.":
+		"Du hast einen Anhänger rückwärts ins Ziel gebracht und nichts berührt.",
 	"Five L's": "Fünf S",
 	"Couple the trailer with every step right the first time.":
 		"Kupple den Anhänger an, jeder Schritt auf Anhieb richtig.",
 	"Lock, leash, legs, lead, lights. You know them by heart.":
 		"Schloss, Seil, Stützen, Stecker, Signale. Du kannst sie auswendig.",
 	"One take": "In einem Zug",
-	"Finish the left reverse without pulling forward.":
-		"Schaff „Rückwärts links“, ohne vorzuziehen.",
+	"Finish the left reverse without pulling forward and without the amber mark.":
+		"Schaff „Rückwärts links“, ohne vorzuziehen und ohne die gelbe Marke.",
 	"You turned in at the right moment and followed in time.":
 		"Du hast im richtigen Moment angeknickt und bist rechtzeitig nachgefahren.",
 	"Pull forward, try again": "Vorziehen, noch mal",
@@ -233,6 +242,15 @@ export const results: Entries = {
 		"Um das Gespann gehen, Lampen testen, Sitz und Spiegel einstellen",
 	"Ask for a spotter, reverse into the side street, stop at the kerb":
 		"Einweisen lassen, rückwärts in die Seitenstraße, am Bordstein halten",
+	"In the test you may repeat the reverse once. Here you may repeat every part.":
+		"In der Prüfung darfst du das Rückwärtsfahren einmal wiederholen. Hier darfst du jeden Teil wiederholen.",
+	"The examiner picks two points of the safety check on the trailer. Here you go through all of them.":
+		"In der Prüfung werden zwei Punkte der Sicherheitskontrolle am Anhänger herausgegriffen. Hier gehst du alle durch.",
+	"The test drive takes at least 30 minutes, about half of it outside towns. Here it is a single junction.":
+		"Die Prüfungsfahrt dauert mindestens 30 Minuten, etwa die Hälfte davon außerorts. Hier ist es nur eine Kreuzung.",
+	"The examiner sees whether you look round and watch the traffic. The app only notices that you turned your view.":
+		"In der Prüfung sieht jemand, ob du dich umschaust und auf den Verkehr achtest. Die App merkt nur, dass du den Blick gedreht hast.",
+	"How the real test differs": "Was in der echten Prüfung anders ist",
 	"Stop at the line, watch the crossing, turn left and park":
 		"An der Linie halten, Querverkehr beachten, links abbiegen und parken",
 	"Secure both vehicles and disconnect the trailer":
@@ -247,7 +265,7 @@ export const results: Entries = {
 	"This is practice. Only your examiner can judge whether you are ready for the road.":
 		"Das hier ist Übung. Ob du bereit für die Straße bist, entscheidet nur die echte Prüfung.",
 	"Practise: {0}": "Üben: {0}",
-	"Once more": "Noch einmal",
+	"Repeat the exam": "Prüfung wiederholen",
 	"Your mock exam": "Deine Probeprüfung",
 	"This browser cannot save the report.":
 		"Dieser Browser kann den Bericht nicht speichern.",
@@ -270,5 +288,5 @@ export const results: Entries = {
 	Stay: "Bleiben",
 
 	// Names that the program puts together or looks up
-	"{0} bend left at the hitch": "noch {0} Knick an der Kupplung",
+	"{0} bend left at the hitch": "noch {0} Knick zwischen Auto und Anhänger",
 };

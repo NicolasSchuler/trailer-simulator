@@ -46,7 +46,8 @@ export function coaching(s: Session): Cue {
 		return s.contact
 			? warning(
 					s.contact,
-					"Rewind {with rewind}, or start again {with restart}.",
+					offTheRoad[s.contact] ??
+						"Rewind {with rewind}, or start again {with restart}.",
 				)
 			: s.road.coach(s);
 	if (s.contact) return afterContact(s);
@@ -57,6 +58,16 @@ export function coaching(s: Session): Cue {
 	if (s.course === "drive") return town(place);
 	return s.attached ? lane(place) : coupling(place);
 }
+
+// What to do differently on the second try.
+const offTheRoad: Record<string, string> = {
+	"Off the road":
+		"Rewind {with rewind}. Then look far along the road and steer early, in small moves.",
+	"Contact with the guard rail":
+		"Rewind {with rewind}. Then only press the wheel lightly, and look far ahead.",
+	"The trailer has jack-knifed":
+		"Rewind {with rewind}. Then slow down while the road is still straight.",
+};
 
 function brakeCheck(s: Session): Cue {
 	const kmh = 3.6 * s.speed;
@@ -105,13 +116,27 @@ const retryTurn = () =>
 		"Stop and check all around. Rewind to practise the turn from the approach.",
 	);
 
+// The wrong way round shows in the wheel long before it shows at the trailer.
+// Said at once, nothing has gone wrong yet.
+const wrongSide = ({ s, aim, bend }: Place) =>
+	aim > 0 && s.steer < -2 * onAim && bend < 4;
+const otherSide = (aim: number): Cue => ({
+	...warning(
+		"Wrong way round",
+		"To send the trailer left, first steer right {with steerRight}.",
+	),
+	aim,
+	way: -1,
+});
+
 type Tip = ReturnType<typeof yardAdvice>;
 const steered = (tip: Tip, aim: number): Cue => ({
 	...tip,
 	stop: tip.done,
 	aim: tip.done || tip.part < 0 ? null : aim,
 });
-function yard({ s, aim }: Place) {
+function yard(place: Place) {
+	const { s, aim } = place;
 	const tip = yardAdvice(s.course, s.pose, s.d, s.route);
 	if (s.course === "recover" || tip.done) return steered(tip, aim);
 	if (s.speed > 0) return goingForward(s);
@@ -124,12 +149,13 @@ function yard({ s, aim }: Place) {
 			0,
 			aim,
 		);
+	if (!tip.part && s.speed && wrongSide(place)) return otherSide(aim);
 	// First the wheel, then the pedal. A little off is good enough.
 	const past = s.steer - aim;
 	const close = Math.abs(past) < 2 * onAim;
 	if (close && !tip.part)
 		tip.detail =
-			"Now reverse {with reverse} and watch the left mirror. The tail goes left, like the bottom of the wheel.";
+			"Now reverse {with reverse} and watch the left mirror. The trailer's tail goes left.";
 	else if (!close && past > 0)
 		tip.detail =
 			"That was a little too far. Turn the wheel back to the left {with steerLeft}.";
@@ -177,14 +203,33 @@ function coupling({ s, aim, turned, beside }: Place) {
 			? "exactly in line"
 			: off < 0.14
 				? `a little to the ${side}`
-				: `too far to the ${side}`;
+				: `to the ${side}`;
+	// Where the coupling is does not say what to do. While the wheel is still
+	// straight, the next turn of it does.
+	const next = Math.abs(aim) < onAim && off >= 0.14 ? steersSoon(s) : 0;
 	return cue(
 		"Line up the hitch",
-		t`The coupling is ${closeBy(back)} behind you, ${place}. Stop just before it.`,
+		t`The coupling is ${closeBy(back)} behind you, ${place}. ${t(
+			next < 0
+				? "Roll back {with reverse}, then steer left."
+				: next > 0
+					? "Roll back {with reverse}, then steer right."
+					: "Stop just before it.",
+		)}`,
 		1,
 		aim,
 		wheelWay(s.steer, aim),
 	);
+}
+// Which way the example turns the wheel within the next metre.
+function steersSoon({ route: { path }, sample }: Session) {
+	const soon = path.find(
+		({ distance, steer }) =>
+			distance > sample.distance && Math.abs(steer) > 4 * rad,
+	);
+	return soon && soon.distance < sample.distance + 1
+		? Math.sign(soon.steer)
+		: 0;
 }
 
 // The exercises with a line to follow: straight back, right and round the
@@ -238,7 +283,7 @@ function straight({ s, aim, bend }: Place) {
 	return cue(
 		"Reverse straight",
 		Math.abs(bend) > 1.5
-			? t`More trailer in the ${bend > 0 ? "left" : "right"} mirror. Steer a little towards that mirror.`
+			? t`More trailer in the ${bend > 0 ? "left" : "right"} mirror means: steer a little to the ${bend > 0 ? "left" : "right"}.`
 			: t`Reverse {with reverse} and compare both mirrors. ${capital(about(remaining))} to the stop mark.`,
 		1,
 		aim,
@@ -289,15 +334,30 @@ function forward(place: Place) {
 	);
 }
 
+const lastLook = 1.5; // m before the opening, then the distance counts
 function corner(place: Place) {
 	const { s, example, aim, bend } = place;
 	const { turnIn, follow, align } = s.route;
 	if (s.speed > 0) return goingForward(s);
 	const step = [follow, align].filter((end) => example.distance >= end).length;
+	if (!s.spotterRequested && !s.watching)
+		return cue(
+			"Ask for a spotter",
+			"You cannot see behind the trailer. Let somebody stand there before you reverse. If you lose sight of them, stop.",
+			0,
+		);
 	const first = offTheExample(place) ?? reverseAgain(s, 1 + step);
 	if (first) return first;
 	const wheel = wheelWay(s.steer, aim);
 	const way = turnIn - example.distance + beforeTheStart(s);
+	if (way > lastLook && !s.watching && !(s.seenLeft && s.seenRight))
+		return cue(
+			"Look round first",
+			t`Look ${t(s.seenLeft ? "right {with lookRight}" : s.seenRight ? "left {with lookLeft}" : "left {with lookLeft} and right {with lookRight}")}. When you turn in, the nose of the car swings out into the road.`,
+			0,
+			aim,
+			wheel,
+		);
 	if (way > 0.04)
 		return cue(
 			"Approach the corner",
@@ -308,6 +368,7 @@ function corner(place: Place) {
 			aim,
 			wheel,
 		);
+	if (example.distance < follow && wrongSide(place)) return otherSide(aim);
 	if (example.distance < align && s.pose.trailer < 1.27)
 		return turning(place, wheel);
 	if (Math.abs(bend) > 3) return straightening(place, wheel);
@@ -368,17 +429,17 @@ function turning(place: Place, wheel: string) {
 				"Set off like this, then ease the wheel off to the left {with steerLeft}. Watch the trailer's wheel enter the side street.";
 		else if (bend < 4 && aim > 0 && s.steer <= aim)
 			detail =
-				"Turn right {with steerRight}, so the bottom of the wheel moves left. Watch the trailer's wheel at the opening.";
+				"Steer right {with steerRight}, and the trailer goes left. Watch its wheel at the opening.";
 		else if (next > 0)
 			detail =
-				"Add a little more right steering as you reverse. Watch the trailer start to turn left.";
+				"Steer a little further right as you reverse. Watch the trailer start to turn left.";
 		return cue("Point the trailer", detail, 1, aim, wheel);
 	}
 	return cue(
 		"Follow the trailer",
 		next < 0 && aim <= 0
 			? "As you reverse, steer left {with steerLeft} after the trailer. Watch its inside wheel and the car's nose."
-			: "The car has to come round behind the trailer. Watch the trailer's inside wheel and the car's nose.",
+			: "Watch the trailer's inside wheel, then the car's nose.",
 		2,
 		aim,
 		wheel,
@@ -390,9 +451,9 @@ function straightening(place: Place, wheel: string) {
 	const next = aim < 0 ? nextTurn(place) : 0;
 	const detail =
 		next < 0
-			? "Add a little left steering as you reverse to bring the car in line. Watch the hitch angle shrink."
+			? "Steer a little further left as you reverse, until the car is in line. Watch the bend shrink."
 			: next > 0
 				? "Ease the wheel back towards centre as you reverse. Compare the trailer edges in both mirrors."
 				: "Watch the bend shrink until the trailer stands parallel to the kerb.";
-	return cue("Bring the car in line", detail, 3, aim, wheel);
+	return cue("Straighten the rig", detail, 3, aim, wheel);
 }

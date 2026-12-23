@@ -40,10 +40,10 @@ export const display: Entries = {
 	"Preparing the driving course…": "Der Übungsplatz wird vorbereitet…",
 	"Why?": "Warum?",
 	"Show me": "Zeig mal",
-	Rewind: "Noch mal",
+	"Back 3 s": "3 s zurück",
 	"Step out": "Aussteigen",
 	Enter: "Enter",
-	"Tasks at the hitch": "Aufgaben an der Kupplung",
+	"Tasks at the hitch": "Aufgaben an der Anhängekupplung",
 	"Pre-drive check": "Abfahrkontrolle",
 	"Something is wrong": "Etwas stimmt nicht",
 	"Looks good": "Alles in Ordnung",
@@ -52,7 +52,7 @@ export const display: Entries = {
 	Creep: "Langsam",
 	Back: "Zurück",
 	Example: "Beispiel",
-	"Turn in": "Anknicken",
+	Point: "Anknicken",
 	Follow: "Nachfahren",
 	Straighten: "Strecken",
 	"Take the wheel": "Selbst fahren",
@@ -68,8 +68,9 @@ export const display: Entries = {
 	"{0} driven": "{0} gefahren",
 	"Axle to target {0} m": "Achse bis Ziel {0} m",
 	"Kerb gap {0} m": "Zum Bordstein {0} m",
-	"Hitch {0} behind you": "Kupplung {0} hinter dir",
-	"Bend {0}°": "Knick {0}°",
+	"Hitch {0} behind you": "Deichsel {0} hinter dir",
+	"Bend {0}° {1}": "Knick {0}° {1:left=links|right=rechts}",
+	"Bend 0°": "Knick 0°",
 	"km/h held": "km/h gehalten",
 	"Limit {0} km/h": "Höchstens {0} km/h",
 	"The instructor is driving.": "Der Coach fährt.",
@@ -113,7 +114,7 @@ export const display: Entries = {
 	"Walk around the rig": "Um das Gespann gehen",
 	"Expand the map": "Karte vergrößern",
 	"Show wheel paths": "Radspuren zeigen",
-	"Step out at the hitch": "An der Kupplung aussteigen",
+	"Step out at the hitch": "An der Anhängekupplung aussteigen",
 	"Explain this step": "Diesen Schritt erklären",
 	"Rewind a few seconds": "Ein paar Sekunden zurückspulen",
 	Backspace: "Rücktaste",
@@ -126,6 +127,8 @@ export const display: Entries = {
 	// simulator.ts
 	"Equipment checks use the braked school box.":
 		"Die Kontrollen übst du am gebremsten Kofferanhänger.",
+	"Out here {0} is the brake, just like Space. The car does not reverse on the road.":
+		"Hier draußen ist {0} die Bremse, genau wie die Leertaste. Rückwärts fährt das Auto auf der Straße nicht.",
 	"Switch on your lights {with beam}. Automatic lights only see the dark.":
 		"Schalte das Licht ein {with beam}. Die Automatik erkennt nur Dunkelheit.",
 	"{0}. New\u00a0start.": "{0}. Neuer\u00a0Start.",
@@ -146,7 +149,7 @@ export const display: Entries = {
 	// drive-loop.ts
 	"Forward correction · {0} of 3": "Korrekturzug · {0} von 3",
 	"Ask for a spotter first. Nobody can see behind the trailer yet.":
-		"Lass dich erst einweisen. Hinten passt noch niemand auf.",
+		"Lass dich erst einweisen. Hinter dem Anhänger passt noch niemand auf.",
 
 	// drive-hud.ts
 	Gears: "Gänge",
@@ -241,8 +244,8 @@ export const display: Entries = {
 	// main.ts
 	"The 3D picture could not start. Turn on WebGL 2 and hardware acceleration in the browser, then reload the page.":
 		"Das 3D-Bild konnte nicht starten. Schalte im Browser WebGL 2 und Hardwarebeschleunigung ein, dann lade die Seite neu.",
-	"The spotter is there. Keep them in sight.":
-		"Jemand weist dich ein. Behalte die Person im Blick.",
+	"The spotter is there. If you lose sight of them, stop.":
+		"Jetzt passt hinten jemand auf. Siehst du die Person nicht mehr, halt an.",
 
 	// audio.ts
 	"Choose a mono or stereo engine recording.":

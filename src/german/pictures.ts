@@ -45,7 +45,7 @@ export const pictures: Entries = {
 	"A person walks once around car and trailer and looks at every wheel. Then they check the hitch, look at each lamp in turn, and sit down in the driver's seat.":
 		"Jemand geht einmal um Auto und Anhänger und schaut jedes Rad an. Dann kommt die Kupplung, danach jede Lampe und zuletzt der Fahrersitz.",
 	"one lap: wheels, load, doors": "eine Runde: Räder, Ladung, Türen",
-	"stop at the hitch": "an der Kupplung stehen bleiben",
+	"stop at the hitch": "an der Anhängekupplung stehen bleiben",
 	"{0}: on, then look": "{0}: an, dann hinsehen",
 	"seat, mirrors, belt": "Sitz, Spiegel, Gurt",
 	"A trailer from the side. With the load behind the wheels its front lifts. When the load moves over the wheels, the front presses lightly on the tow ball.":

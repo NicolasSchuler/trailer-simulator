@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { saysTheWay } from "../src/coach-card.ts";
 import { coaching } from "../src/coaching.ts";
 import { dt, handwheelDegrees, lock, rad, standard } from "../src/rig.ts";
 import { Session } from "../src/session.ts";
@@ -145,9 +146,59 @@ test("the beginner drill holds the same small right angle through a six-degree b
 
 test("the first lesson turns the wheel first, then reverses", () => {
 	const s = new Session("point", standard);
-	assert.match(coaching(s).detail, /^Turn the wheel a little right/);
+	assert.match(coaching(s).detail, /^Steer a little right/);
 	s.steer = coaching(s).aim ?? 0;
 	assert.match(coaching(s).detail, /^Now reverse/);
+});
+
+test("a wheel turned the wrong way is named before the trailer follows it", () => {
+	const corner = new Session("corner", standard);
+	reverse(corner, 6.2);
+	const point = new Session("point", standard);
+	reverse(point, 1);
+	for (const s of [corner, point]) {
+		assert.notEqual(coaching(s).title, "Wrong way round", s.course);
+		reverse(s, 0.3, -1);
+		const cue = coaching(s);
+		assert.equal(cue.title, "Wrong way round", s.course);
+		assert.match(cue.detail, /first steer right {with steerRight}/);
+		assert.ok(Math.abs(s.bend) < 3 * rad, `${s.course}: ${s.bend / rad}°`);
+		assert.ok(cue.aim !== null && cue.aim > 0, "the gauge shows the way");
+		s.steer = cue.aim;
+		assert.notEqual(coaching(s).title, "Wrong way round", s.course);
+	}
+});
+
+test("the card says which way to turn as long as the wheel is far off", () => {
+	const s = new Session("corner", standard);
+	const follow = s.route.path.find((x) => x.distance > s.route.follow + 1);
+	assert.ok(follow && follow.steer < 0);
+	s.pose = { ...follow };
+	s.steer = 8 * rad;
+	const cue = coaching(s);
+	assert.equal(cue.title, "Follow the trailer");
+	assert.match(cue.wheel ?? "", /^Steer left/);
+	assert.ok(saysTheWay(cue, s.steer, true, false));
+	const { aim } = cue;
+	assert.ok(aim !== null);
+	assert.ok(!saysTheWay(cue, aim + 3 * rad, true, false), "nearly there");
+	assert.ok(saysTheWay(cue, aim + 3 * rad, true, true), "it does not flicker");
+	assert.ok(!saysTheWay(cue, aim, true, true));
+	assert.ok(saysTheWay(cue, aim, false, false), "without the mark: hold it");
+	const told = { ...cue, detail: "Steer left {with steerLeft}." };
+	assert.ok(!saysTheWay(told, s.steer, true, true), "once is enough");
+});
+
+test("at the hitch the card says where the drawbar is and what to do about it", () => {
+	const s = new Session("couple", standard);
+	assert.match(
+		coaching(s).detail,
+		/to the right\. Roll back {with reverse}, then steer right\./,
+	);
+	const last = s.route.path.findLast((x) => x.distance < 6.6);
+	assert.ok(last);
+	s.pose = { ...last };
+	assert.match(coaching(s).detail, /in line\. Stop just before it\./);
 });
 
 test("in every step of the first lesson, a wheel that is nearly right is right", () => {
@@ -192,9 +243,9 @@ test("every handover keeps the exact reference and explains what the wheel does 
 	for (const drawbar of [2.4, 3.1, 3.9]) {
 		const s = new Session("corner", { ...standard, drawbar });
 		for (const [moment, instruction] of [
-			["turnIn", /turn right/i],
+			["turnIn", /steer right/i],
 			["follow", /steer left/i],
-			["align", /add a little left/i],
+			["align", /further left/i],
 		] as const) {
 			s.pauseAt(moment);
 			const here = s.sample;

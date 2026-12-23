@@ -19,21 +19,21 @@ export const stages: readonly Stage[] = ["turnIn", "follow", "align"];
 
 export const lessons = texts({
 	turnIn: {
-		title: "Start the bend",
+		title: "Point the trailer",
 		when: "The trailer reaches the opening",
-		cue: "Find the opening in the left mirror. A little right steering swings the hitch out and points the trailer left.",
+		cue: "Steer a little right, and the trailer goes left. Find the opening in the left mirror.",
 		duration: 2,
 	},
 	follow: {
-		title: "Catch the trailer",
+		title: "Follow the trailer",
 		when: "The trailer turns in, and the car has to follow",
-		cue: "Watch the inside wheel. Unwind through centre and steer left so the car follows the bend.",
+		cue: "Steer left, through the centre, and follow the trailer. Watch its inside wheel.",
 		duration: 2.2,
 	},
 	align: {
-		title: "Straighten the pair",
+		title: "Straighten the rig",
 		when: "The trailer is in the side street, the car not yet",
-		cue: "Watch the trailer edge. Bring the car into line and ease towards centre as the bend closes.",
+		cue: "Stay left until both are in line, then centre the wheel. Watch the trailer's edge.",
 		duration: 6.8,
 	},
 });

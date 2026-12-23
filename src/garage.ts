@@ -21,7 +21,9 @@ import {
 	type Behaviour,
 	fromAbove,
 	kilograms,
+	licence,
 	manner,
+	testRig,
 	towLimit,
 	weightCheck,
 } from "./towing.ts";
@@ -80,6 +82,8 @@ function weigh(d: Rig) {
 	picture("weightSign", name, () => sign(name));
 	label("weightTitle", title);
 	label("weightText", text);
+	label("licence", licence(d));
+	label("testRig", testRig(d));
 	el("load").style.width = `${100 * share}%`;
 }
 

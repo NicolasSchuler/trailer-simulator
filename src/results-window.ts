@@ -1,11 +1,12 @@
 import { explain, openCheck, playPictures } from "./briefing.ts";
 import { shuffle } from "./challenge-window.ts";
-import { type Course, courses } from "./course.ts";
+import type { Course } from "./course.ts";
 import { stages } from "./exam.ts";
 import { archive, readings } from "./history.ts";
 import { decimal, t, texts } from "./language.ts";
 import { rewardPanel } from "./logbook.ts";
 import { firstMistake } from "./mistakes.ts";
+import { nextStep } from "./next-step.ts";
 import { on } from "./page.ts";
 import { judge, recordAnswer } from "./progress.ts";
 import type { Recording, Summary } from "./recording.ts";
@@ -26,7 +27,7 @@ const good: Partial<Record<Course, string>> = {
 };
 
 // What a passenger would say about the drive, in one sentence.
-function describeRun(s: Session, record: Recording) {
+function describeRun({ session: s, record, instructor }: Simulator) {
 	const { road } = s;
 	const facts: string[] = [];
 	const target = good[s.course];
@@ -50,7 +51,17 @@ function describeRun(s: Session, record: Recording) {
 	}
 	if (s.procedureErrors) facts.push(counted(s.procedureErrors, "wrong step"));
 	if (s.strikes) facts.push(counted(s.strikes, "contact") + whereIn(record));
-	return verdict + (facts.length ? `${capital(facts.join(", "))}.` : "");
+	const figures = facts.length ? `${capital(facts.join(", "))}. ` : "";
+	const help = s.gauged
+		? t("You had the steering gauge in sight, so this counts like Guided.")
+		: s.marked && !s.failed
+			? t(
+					standardCorner(s) && instructor.fades
+						? "The amber mark showed you how far to steer. After two good tries it stays away."
+						: "The amber mark showed you how far to steer.",
+				)
+			: "";
+	return `${verdict}${figures}${help}`.trim();
 }
 // What the rig has touched, each part once.
 function whereIn(record: Recording) {
@@ -150,7 +161,8 @@ const main = (id: string, text: string) =>
 
 // One thing to do next stands out: go on in the exam, try again, answer why it
 // worked, or move on to the next exercise.
-function buttonsFor({ session: s, exam, reward }: Simulator, asked: boolean) {
+function buttonsFor(sim: Simulator, asked: boolean) {
+	const { session: s, exam, reward } = sim;
 	const { run } = exam;
 	if (run) {
 		const last = run.rows.length === stages.length - 1;
@@ -170,7 +182,7 @@ function buttonsFor({ session: s, exam, reward }: Simulator, asked: boolean) {
 	if (reward?.question && !asked)
 		return `${all}${button("again", "Try again")}${main("askWhy", "Do you know why?")}`;
 	if (next && next !== s.course)
-		return `${all}${button("again", "Try again")}${main("next", t`Next: ${courses[next].title}`)}`;
+		return `${all}${button("again", "Try again")}${main("next", t`Next: ${nextStep(sim, next).title}`)}`;
 	return `${all}${main("again", "Try again")}`;
 }
 
@@ -181,15 +193,15 @@ export function openResult(sim: Simulator, asked = false, seen = sim.reward) {
 	settle(sim, summary);
 	const { reward } = sim;
 	const { run } = exam;
-	const facts = noStars[s.driven] + describeRun(s, record);
+	const facts = noStars[s.driven] + describeRun(sim);
 	const lesson = s.road ? undefined : lessonOf(sim);
 	const remarks = lesson?.text ?? remarksOf(s);
 	windows.popup(
 		s.driven === "demonstration" ? "That is how it looks" : s.outcome,
 		`${s.failed && !run ? explain(s.course, s.outcome) : ""}
-		${reward ? rewardPanel(reward, seen) : ""}
 		${facts ? `<p>${facts}</p>` : ""}
 		${s.driven === "demonstration" ? "" : remarks}
+		${reward ? rewardPanel(reward, seen) : ""}
 		${reward?.question && asked && !run ? button("askWhy", "Do you know why?") : ""}
 		${record.moved ? `<button type="button" id="watchRun">${t("Watch my drive")}</button><details><summary>${t("All readings")}</summary>${readings(summary, sim.earlier)}</details>` : ""}
 		${s.challenge && !run ? button("shuffle", "Try another starting position") : ""}
@@ -216,7 +228,7 @@ export function openResult(sim: Simulator, asked = false, seen = sim.reward) {
 		sim.restart();
 	});
 	on("next", () => {
-		if (reward?.next) sim.begin(reward.next);
+		if (reward?.next) nextStep(sim, reward.next).begin();
 	});
 	on("nextStage", () => exam.advance());
 	on("shuffle", () => shuffle(sim));

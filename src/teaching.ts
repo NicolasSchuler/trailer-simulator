@@ -83,7 +83,7 @@ export const lessons = together<Record<Course, Lesson>>({
 				sign: "stop",
 			},
 		],
-		why: "The tow ball sits behind the car's rear wheels. When you steer right in reverse, the ball moves right and takes the trailer's nose with it. The trailer turns on its own wheels like a seesaw, so its tail goes left.",
+		why: "The tow ball sits behind the car's rear wheels. When you steer right in reverse, the ball moves right and takes the trailer's nose with it. The trailer turns on its own wheels like a compass needle, so its tail goes left.",
 		remember: "Hand left, tail left. Hand right, tail right.",
 		mistake: {
 			slip: "Too much steering, too much speed",
@@ -410,14 +410,14 @@ export const lessons = together<Record<Course, Lesson>>({
 		because: "leash",
 	},
 	corner: {
-		goal: "Reverse round the corner to the left. Stop parallel, less than 1 m from the right kerb.",
+		goal: "Ask for a spotter and look round. Then reverse round the corner to the left and stop parallel, less than 1 m from the right kerb.",
 		picture: {
 			title: "A pocket knife",
 			text: "Car and trailer fold like a pocket knife. A little steering starts to fold it, and steering after the trailer holds it half open. If you wait too long, it closes, and only pulling forward opens it again.",
 		},
 		steps: [
 			{
-				act: "Point it: steer right, your hand at the bottom goes left.",
+				act: "Point it: steer right, and the trailer goes left.",
 				look: "Left mirror: the tail moves into the opening.",
 				sign: "steerRight",
 			},
@@ -789,6 +789,10 @@ const closingKnife: Reason = {
 	hook: "A closing knife only opens forwards.",
 	scene: "knife",
 };
+const aroundTheCar: Reason = {
+	why: "While the trailer turns in, the front of the car swings out to the other side. A car or a cyclist may be passing right there.",
+	hook: "The tail goes in, the nose comes out.",
+};
 const sameDecision: Reason = {
 	why: "The example no longer fits where you are, so its advice would mislead you. Rewind, and you get the same decision once more.",
 	hook: "Same spot, second try.",
@@ -867,8 +871,7 @@ const everywhere: Reasons = {
 	},
 
 	// Turn the trailer and Pull forward, in the yard
-	"Turn the trailer left": startIt,
-	"Start the bend": startIt,
+	"Wrong way round": startIt,
 	"Watch the left mirror": {
 		why: "The tail is moving left, so the left mirror shows more and more of the trailer's side. You see the bend there long before you feel it.",
 		hook: "More side in the mirror, more bend.",
@@ -926,19 +929,23 @@ const everywhere: Reasons = {
 
 	// Reverse left and the challenge sites. The blind-side site turns right,
 	// so these reasons speak of the opening and never of a side.
+	"Ask for a spotter": {
+		why: "No mirror shows what is right behind the trailer. In reverse you have to rule out any danger, so somebody stands where you cannot see.",
+		hook: "If you lose sight of them, stop.",
+	},
+	"Look round first": aroundTheCar,
+	"Turned in without looking round": aroundTheCar,
 	"Approach the corner": {
 		why: "Start the turn with a straight trailer. An old bend adds to the new one, and then every turn looks different.",
 		hook: "Start straight, turn once.",
 	},
 	"Point the trailer": {
-		why: "In reverse the trailer goes first, so you aim it first. Move the bottom of the wheel towards the opening, and the tail goes the same way.",
+		why: "In reverse the trailer goes first, so you aim it first. Steer away from the opening, and the tail swings into it.",
 		hook: "Your hand is the trailer's tail.",
 		scene: "hand",
 	},
 	"Follow the trailer": followIt,
-	"Catch the trailer": followIt,
-	"Bring the car in line": lineUp,
-	"Straighten the pair": lineUp,
+	"Straighten the rig": lineUp,
 	"Finish parallel": {
 		why: "Car and trailer both have to stand straight. When both mirrors show the same strip of trailer, they do.",
 		hook: "Same strip left and right means straight.",
@@ -948,7 +955,7 @@ const everywhere: Reasons = {
 		hook: "Sideways costs metres.",
 	},
 	"Trailer turning right": {
-		why: "The bottom of the wheel went right, so the tail went right too. In reverse it does not come back by itself.",
+		why: "The wheel went left first, so the tail went right. In reverse it does not come back by itself.",
 		hook: "Hand left, tail left.",
 		scene: "hand",
 	},

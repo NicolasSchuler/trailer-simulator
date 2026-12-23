@@ -12,6 +12,7 @@ import {
 } from "./lights.ts";
 import { Pace } from "./pace.ts";
 import type { View } from "./render.ts";
+import { standardCorner } from "./replay-analysis.ts";
 import { dt } from "./rig.ts";
 import { RoadDynamics } from "./road-dynamics.ts";
 import type { Command, Session } from "./session.ts";
@@ -50,6 +51,7 @@ export class DriveLoop {
 	private lastHud = 0;
 	private replayWeather?: Weather;
 	private due?: { session: Session; at: number }; // the result window
+	private grown?: Session; // the mirror of this drive has grown by itself
 	private rolling = 0; // when the car set off behind an enlarged mirror
 	private refused = false; // the car waits, although a pedal is pressed
 
@@ -136,6 +138,7 @@ export class DriveLoop {
 			sim.input.focus = 0;
 			sim.changed = true;
 		}
+		this.growMirror(s);
 		const wasRestless = this.restless;
 		const before = {
 			speed: s.speed,
@@ -194,6 +197,21 @@ export class DriveLoop {
 		sim.instructor.update(s, sim.record);
 		this.sound(s, view, elapsed > 0 ? (s.steer - before.steer) / elapsed : 0);
 		if (s.outcome && !sim.instructor.holdsResult(s)) this.conclude(s, now);
+	}
+	// On a phone the mirrors are small. So the one that counts comes closer when
+	// the turn begins, once per drive. A tap sends it back.
+	private growMirror(s: Session) {
+		const { sim } = this;
+		const small = Math.min(window.innerWidth, window.innerHeight) < 480;
+		if (this.grown === s || !small || sim.input.hands !== "touch") return;
+		const { distance } = s.sample;
+		const turning = standardCorner(s) && distance > s.route.turnIn - 1;
+		if (s.speed >= 0 || s.watching || !(s.course === "point" || turning))
+			return;
+		this.grown = s;
+		if (sim.place !== "seat" || sim.input.focus || sim.mapOpen) return;
+		sim.input.focus = -1;
+		sim.changed = true;
 	}
 	private conclude(s: Session, now: number) {
 		const { sim, due, events } = this;
@@ -254,6 +272,9 @@ export class DriveLoop {
 		// The car waits for the wheel only where the gauge shows the mark.
 		const aided = !s.assessed && sim.instructor.marks;
 		const aim = aided ? sim.cue.aim : null;
+		if (aim !== null && s.speed < 0) s.marked = true;
+		if (s.assessed && s.speed && sim.options.soloGauge && !sim.exam.run)
+			s.gauged = true;
 		while (this.lag >= dt) {
 			const time = now - (this.lag - dt / 2) * 1000;
 			const learner = input.command(time, s.instructorBrake);
@@ -267,6 +288,7 @@ export class DriveLoop {
 			else s.tick(this.command);
 			this.lag -= dt;
 		}
+		sim.waiting = this.pace.waiting;
 		sim.spring.update(
 			now,
 			input,
@@ -302,7 +324,7 @@ export class DriveLoop {
 		)
 			sim.changed = true;
 		render.lights = lights;
-		render.requested = s.spotterRequested;
+		render.requested = s.spotterRequested || s.watching;
 		render.showLines =
 			sim.options.paths &&
 			!s.assessed &&

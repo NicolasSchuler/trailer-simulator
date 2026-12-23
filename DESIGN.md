@@ -211,9 +211,9 @@ Rounded rectangles with 0.5rem for controls and 0.875rem for cards and windows. 
 
 One sign, one instruction of two or three sentences, one gauge. The gauge shows the wheel as a white bar and the suggestion as an amber frame, which turns green when they meet. No degrees. "Why?" opens the reason with its picture and the line to remember.
 
-**The Calm Voice Rule.** Words stay long enough to be read, because the eyes belong in the mirrors. A sentence stands for 2.5 s before the same step gets a new one, and for 0.9 s before the next step. "Stop" and warnings come at once and stay for 1.5 s. Only the gauge moves without delay.
+**The Calm Voice Rule.** Words stay long enough to be read, because the eyes belong in the mirrors. A sentence stands for 3 s before the same step gets a new one, and for 0.9 s before the next step. "Stop" and warnings come at once and stay for 1.5 s. Only the gauge moves without delay.
 
-**The One Voice Rule.** The gauge says how to turn the wheel, the words say what for. They repeat the gauge only when its mark is switched off, and they use the same tolerance. Distances sound like a passenger: 5 m, then ½ m. Just before the hitch the coach and the map count in steps of 10 cm.
+**The One Voice Rule.** The gauge says how to turn the wheel, the words say what for. They name the direction as long as the wheel is far from the mark, and always when the mark is switched off. They use the same tolerance. Distances sound like a passenger: 5 m, then ½ m. Just before the hitch the coach and the map count in steps of 10 cm.
 
 **The Way Out Rule.** Whenever the coach says that something went wrong, it also says how to put it right, and the gauge shows the wheel for that. Somebody who only does what the card says must arrive, also when they read each new title for a second first.
 

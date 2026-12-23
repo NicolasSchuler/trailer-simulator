@@ -1,13 +1,14 @@
 // Fixed phrases for a personal offline build when the browser exposes no
 // local speech synthesizer. Dynamic distances stay in the written coach.
 export const cues = {
-	preview: "Watch the trailer wheel. Unwind and follow the trailer.",
+	preview: "Steer left and follow the trailer. Watch its wheel.",
 	approach: "Hold a straight line. Find the opening in the left mirror.",
 	opening: "The trailer axle is nearing the opening.",
-	unwind: "Unwind. The bend keeps growing with straight wheels.",
-	point: "Right steering swings the hitch out and points the trailer left.",
-	follow: "Follow the trailer. Check the inside wheel and the front swing.",
-	straighten: "Bring both vehicles parallel. Watch the bend shrink.",
+	unwind: "Steer left. The bend keeps growing with straight wheels.",
+	point: "Steer right, and the trailer goes left.",
+	follow:
+		"Steer left, after the trailer. Check the inside wheel and the front swing.",
+	straighten: "Stay left until both are in line, then centre the wheel.",
 	limit: "Stop. The trailer is about to jack-knife.",
 	obstacle: "Stop. This line leads to contact.",
 	missed: "Pause. The trailer is still straight at the opening.",

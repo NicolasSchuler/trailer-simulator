@@ -89,6 +89,13 @@ test("stars go to finished, clean and mastered drives", () => {
 		[{ course: "tour", errors: 2 }, 2],
 		[{ course: "motorway", errors: 0, assessed: true }, 3],
 		[{ site: "garage", assessed: true }, 3],
+		// With the mark the simulator has steered along. Only the plain corner
+		// can be driven without it, because there it fades.
+		[{ marked: true }, 1],
+		[{ marked: true, understood: true }, 1],
+		[{ marked: true, site: "farm" }, 2],
+		[{ marked: true, course: "straight" }, 2],
+		[{ errors: 1 }, 1], // did not look round
 	];
 	for (const [attempt, stars] of cases) {
 		const { reward, progress } = play(attempt);
@@ -430,6 +437,12 @@ test("a finished attempt becomes a result", () => {
 	assert.equal(parked.weather, "fog");
 	assert.ok(parked.kerb !== undefined && parked.kerb < 1);
 	assert.equal(parked.site, undefined);
+	// A gauge in Solo helps, so the drive counts like a guided one.
+	const eased = new Session("corner", standard, "clear", true);
+	assert.ok(runOf(eased, record, "clear").assessed);
+	eased.gauged = eased.marked = true;
+	const { assessed: alone, marked } = runOf(eased, record, "clear");
+	assert.deepEqual([alone, marked], [false, true]);
 	const { plan } = dailyChallenge(day);
 	const place = new Session("corner", standard, "clear", true, "off", plan);
 	const { site, seed, kerb, assessed } = runOf(place, record, "clear");

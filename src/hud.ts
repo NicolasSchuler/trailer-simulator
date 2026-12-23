@@ -70,7 +70,7 @@ export class Hud {
 		show("inspection", s.inspecting && !inspection.complete);
 		show("tasks", s.rigWork && !s.outcome);
 		if (testingLamps(s)) showLampTest();
-		show("spotter", !s.spotterRequested && !s.outcome && !outside);
+		show("spotter", working && !s.spotterRequested && !s.watching);
 		show("result", !!s.outcome);
 		show("strip", !sim.watching && !s.rigWork && !s.inspecting);
 		attribute("stage", "data-place", s.road ? "road" : "yard");
@@ -83,16 +83,21 @@ export class Hud {
 		useHands(sim.watching ? "wheel" : hands);
 		show("pedals", working && !sim.watching);
 		const steering = touch && !sim.watching;
-		show("guide", guided || (steering && working));
+		const asked = solo && sim.options.soloGauge && !exam.run;
+		const gauge = working && (steering || asked);
+		show("guide", guided || gauge);
 		attribute("guide", "data-silent", String(!guided));
-		show("gauge", working && (steering || !s.road));
+		show("gauge", gauge || (working && !s.road));
 		attribute("gauge", "data-guided", String(training));
 		if (touch) updatePedals(sim);
 		if (guided) this.coach.update(training);
 		else if (working) this.coach.steer(null);
 		show("chart", training);
 		if (training) this.chart(s);
-		show("projection", inSeat && !s.inspecting && !s.outcome);
+		// The dials show the speed as well. It only counts where there is a limit,
+		// other traffic or a brake to test.
+		const quick = !!s.road || s.course === "drive" || s.brakeTest;
+		show("projection", quick && inSeat && !s.inspecting && !s.outcome);
 		this.project(s);
 		this.demonstrate(s, outside);
 		show("frameRate", sim.options.frameRate);
@@ -146,7 +151,9 @@ export class Hud {
 		}
 		// Driving forward through town, the trailer follows by itself.
 		if (s.course === "drive") return "";
-		return t`Bend ${Math.abs(s.bend / rad).toFixed(0)}°`;
+		const bend = Math.round(s.bend / rad);
+		if (!bend) return t("Bend 0°");
+		return t`Bend ${Math.abs(bend)}° ${bend > 0 ? "left" : "right"}`;
 	}
 
 	// Shown in the windscreen, like the head-up display of a modern car.

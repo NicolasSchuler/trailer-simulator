@@ -470,7 +470,7 @@ export class Challenge {
 			);
 		if (Math.abs(s.bend) > 3 * rad)
 			return stage(
-				"Bring the car in line",
+				"Straighten the rig",
 				"Let the bend shrink. Compare both edges of the trailer with the entrance.",
 				3,
 				aim,

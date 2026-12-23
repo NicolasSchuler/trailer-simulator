@@ -1,3 +1,4 @@
+import type { Cue } from "./coaching.ts";
 import { controlWords } from "./control-words.ts";
 import { type CueSign, cueSign } from "./cue-sign.ts";
 import { shown, t } from "./language.ts";
@@ -15,6 +16,21 @@ const toGauge = (steer: number) =>
 	Math.sign(steer) * Math.abs(steer / lock) ** spread;
 const fromGauge = (x: number) =>
 	Math.sign(x) * Math.abs(clamp(x, -1, 1)) ** (1 / spread) * lock;
+
+// The gauge shows how far to turn the wheel, the words say which way. With the
+// mark in sight they do so while the wheel is far off, without it always.
+// Some sentences say it themselves.
+export function saysTheWay(
+	cue: Cue,
+	steer: number,
+	marks: boolean,
+	now: boolean,
+) {
+	if (cue.aim === null || !cue.wheel || /\{with steer/.test(cue.detail))
+		return false;
+	return !marks || Math.abs(cue.aim - steer) > (now ? 1 : 3) * onAim;
+}
+
 const percent = (share: number) => `${(50 + 50 * share).toFixed(1)}%`;
 
 // The coach: a road sign, one instruction, and the steering gauge. The gauge
@@ -26,6 +42,7 @@ export class CoachCard {
 	private good = false; // the wheel stands where it should
 	private steady = new SteadyCue();
 	private driven?: { session: Session; elapsed: number };
+	private turning = false; // the words say which way to turn the wheel
 	private steps = el("progress").children;
 
 	constructor(sim: Simulator) {
@@ -36,10 +53,13 @@ export class CoachCard {
 		const { session: s, instructor, canWatch, watching, cue: live } = this.sim;
 		const aim = training && instructor.marks && !watching ? live.aim : null;
 		const cue = this.calm(s).next(live, performance.now());
-		// The gauge shows where to turn the wheel. Without its mark the words do.
-		const spell = training && !instructor.marks && !watching && cue.wheel;
+		const { marks } = instructor;
+		this.turning =
+			training && !watching && saysTheWay(cue, s.steer, marks, this.turning);
 		const advice = t(cue.detail);
-		const detail = controlWords(spell ? `${cue.wheel} ${advice}` : advice);
+		const detail = controlWords(
+			this.turning ? `${cue.wheel} ${advice}` : advice,
+		);
 		label("tipTitle", cue.title);
 		label("tip", detail);
 		// A screen reader says new advice once, not every metre that goes by.
@@ -79,7 +99,12 @@ export class CoachCard {
 		el("now").style.left = percent(
 			road ? clamp((steer - road.neutral) / road.limit, -1, 1) : toGauge(steer),
 		);
-		label("wheelNow", wheelWords(steer));
+		label(
+			"wheelNow",
+			aim !== null && this.sim.waiting
+				? "The car waits for the wheel"
+				: wheelWords(steer),
+		);
 		attribute(
 			"gauge",
 			"aria-valuenow",

@@ -1,6 +1,6 @@
 import { inGerman, t } from "./language.ts";
 import type { referenceRun } from "./preferences.ts";
-import { body, carOf, type Dimensions } from "./rig.ts";
+import { body, carOf, type Dimensions, type TrailerType } from "./rig.ts";
 
 // What a car and a trailer mean for each other: the weight that the law allows
 // and how the pair behaves.
@@ -27,7 +27,7 @@ export function weightCheck(d: Loaded) {
 		return {
 			allowed: true,
 			share: d.mass / limit,
-			title: t("Allowed on the road"),
+			title: t("This car may tow it"),
 			text: d.braked
 				? t`${weight}. This car may tow ${kilograms(limit)}.`
 				: t`${weight}. Without a brake it may weigh ${kilograms(limit)}.`,
@@ -38,9 +38,41 @@ export function weightCheck(d: Loaded) {
 	return {
 		allowed: false,
 		share: 1,
-		title: t("Too heavy for the road"),
+		title: t("Too heavy for this car"),
 		text: t`${weight} is ${kilograms(d.mass - limit)} more than ${t(rule)}. You can still try it here.`,
 	};
+}
+
+// The class of licence follows from the permissible masses in the papers, which
+// the garage does not know. They are never less than what the rig weighs now.
+export function licence(d: Loaded) {
+	const both = carOf(d).mass + d.mass;
+	if (d.mass <= withoutBrake && !d.braked)
+		return t`Class B is enough while the trailer's papers allow no more than ${kilograms(750)}.`;
+	if (both > 4250) return t("You need class BE for this pair.");
+	return both > 3500
+		? t`You need B96 at least, and BE if the papers allow both together more than ${kilograms(4250)}.`
+		: t`Class B is enough while the papers allow both together no more than ${kilograms(3500)}, and B96 up to ${kilograms(4250)}. Above that you need BE.`;
+}
+
+// What a pair has to be for the practical test in class BE (FeV, Anlage 7,
+// 2.2.5). The permissible mass stands in the papers only.
+const closed: readonly TrailerType[] = ["box", "covered", "horse", "caravan"];
+export function testRig(d: Loaded) {
+	const { carFront, boxBack } = body(d);
+	const { width, height } = carOf(d);
+	const high = (d.height ?? 0) >= height && d.width >= width;
+	const short = carFront + d.overhang + d.drawbar + boxBack < 7.5;
+	const missing = [
+		!d.braked && t("it has no brake of its own"),
+		d.mass < 800 && t`it weighs less than ${kilograms(800)}`,
+		!(high && closed.includes(d.trailerType ?? "box")) &&
+			t("it has no closed body as wide and high as the car"),
+		short && t("the rig is shorter than 7.5 m"),
+	].filter((fault) => fault !== false);
+	return missing.length
+		? t`Not for the BE test: ${missing.join(", ")}.`
+		: t`Right for the BE test if the trailer's papers allow at least ${kilograms(1300)} and the pair needs class BE.`;
 }
 
 // A pair of vehicles with the results of its reference manoeuvres.

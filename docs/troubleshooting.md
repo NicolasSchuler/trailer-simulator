@@ -54,9 +54,10 @@ Brake until you stand. Hold <kbd>Shift</kbd>, press <kbd>O</kbd> and set off wit
 
 That is right in Automatic and Manual, and on the open road. Brake with <kbd>S</kbd>. When you stand, press <kbd>5</kbd> for the parking brake or choose **P**.
 
-### I cannot reverse in Solo
+### The car does not reverse
 
-- In **Reverse left**, choose **Ask for a spotter** first. You need it again for every new try.
+- In **Reverse left**, choose **Ask for a spotter** first, in Guided and in Solo. You need it again for every new try.
+- On the open road, <kbd>S</kbd> is the brake. The car does not reverse there.
 - If you are outside, press <kbd>F</kbd> to get back into your seat.
 
 ### One tap turns the wheel too far

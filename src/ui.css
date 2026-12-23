@@ -179,15 +179,18 @@ body:has(dialog[open]) #stage > :not(canvas, #loading) {
 	box-shadow: var(--shadow);
 }
 
-/* The coach: one sign, one instruction, one gauge. The lower mirror edge is at
-   most 55.8% of the way down, so the card may use what is left below it. */
+/* The coach: one gauge, one sign, one instruction. The card hangs right below
+   the left mirror, whose lower edge is at most 55.8% of the way down. The gauge
+   comes first and stays where it is, however long the words are. So the eyes
+   have one short way between the mirror and the hands. */
 #guide {
+	--mirror: calc(42.5cqh + min(6.5cqw, 13.3cqh));
 	left: var(--s4);
-	bottom: var(--s4);
+	top: calc(var(--mirror) + var(--s3));
 	display: grid;
 	gap: var(--s3);
 	width: var(--guide);
-	max-height: calc(44.2cqh - 1.75rem);
+	max-height: calc(100cqh - var(--mirror) - var(--s3) - var(--s4));
 	padding: var(--s4);
 	overflow: hidden auto;
 	scrollbar-width: none;
@@ -223,6 +226,7 @@ body:has(dialog[open]) #stage > :not(canvas, #loading) {
 	line-height: 1.42;
 }
 #gauge {
+	order: -1;
 	display: grid;
 	gap: 0.3125rem;
 	touch-action: none;
@@ -1049,8 +1053,9 @@ body:not(.banner) #guide:has(#stepOut:not([hidden])) #gauge {
 	#toast {
 	visibility: hidden;
 }
-/* On the road and in Solo the coach is silent, but the bar still steers. */
-.banner #guide[data-silent="true"] :is(#coach, .links) {
+/* On the road and in Solo the coach is silent, but the bar still steers. On a
+   big screen, whoever wants it keeps the gauge in Solo. */
+#guide[data-silent="true"] :is(#coach, .links, #progress) {
 	display: none;
 }
 .touch #pedals {
@@ -1143,8 +1148,9 @@ body:not(.banner) #guide:has(#stepOut:not([hidden])) #gauge {
 	min-width: 0;
 	padding: 0;
 }
+/* Above the buttons of the coach, which fill the same row. */
 .touch :is(#result, #spotter) {
-	bottom: var(--above);
+	bottom: calc(var(--above) + var(--target) + var(--s2));
 }
 /* An upright phone stacks them. */
 @media (max-width: 42rem) and (min-height: 30.01rem) {
@@ -1187,6 +1193,9 @@ body:not(.banner) #guide:has(#stepOut:not([hidden])) #gauge {
 /* On a phone lying on its side the mirrors reach down to the thumbs. So the
    buttons of the coach move up into its banner. */
 @media (max-height: 30rem) {
+	.touch :is(#result, #spotter) {
+		bottom: var(--above);
+	}
 	.banner {
 		--bar: var(--pedal);
 		--banner: min(46rem, 100cqw - 1rem);

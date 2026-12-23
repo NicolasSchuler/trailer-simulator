@@ -22,7 +22,7 @@ The figures fit the rig that the app starts with, an estate car with a driving-s
 
 **Your hand is the trailer's tail.** Hold the steering wheel at the very bottom. When you reverse, the trailer's tail goes the same way as your hand. Hand to the left, tail to the left.
 
-The tow ball sits behind the car's rear wheels. When you steer right in reverse, the ball moves right and takes the trailer's nose with it. The trailer turns on its own wheels like a seesaw, so its tail goes left.
+The tow ball sits behind the car's rear wheels. When you steer right in reverse, the ball moves right and takes the trailer's nose with it. The trailer turns on its own wheels like a compass needle, so its tail goes left.
 
 > **Hand left, tail left. Hand right, tail right.**
 

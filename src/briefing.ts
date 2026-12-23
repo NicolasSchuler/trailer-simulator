@@ -89,6 +89,7 @@ export interface BriefingActions {
 	skipNext(always: boolean): void;
 	skipped?: boolean; // the learner has already ticked the box
 	startLabel?: string;
+	voice?: { on: boolean; choose(on: boolean): void }; // if the device has one
 }
 
 const step = ({ act, look, sign: name }: Step, i: number) =>
@@ -104,6 +105,7 @@ export function openBriefing(
 		skipNext,
 		skipped = false,
 		startLabel = "Start",
+		voice,
 	}: BriefingActions,
 ) {
 	const lesson = lessons[course];
@@ -122,7 +124,8 @@ export function openBriefing(
 		<li><i class="sign">${sign("caution")}</i><p><b>${slip}</b> <span>${looks}</span></p></li>
 		<li><i class="sign">${sign("done")}</i><p><b>${t("Do this instead")}</b> <span>${fix}</span></p></li></ul></div>
 		</div></details>
-		<label class="line"><input type="checkbox" id="skipLesson" ${skipped ? "checked" : ""}>${t("Skip this introduction next time")}</label>
+		<div class="pair">${voice ? `<label class="line"><input type="checkbox" id="speakLesson" ${voice.on ? "checked" : ""}>${t("Read the advice aloud")}</label>` : ""}
+		<label class="line"><input type="checkbox" id="skipLesson" ${skipped ? "checked" : ""}>${t("Skip this introduction next time")}</label></div>
 		<div class="row">${demo ? `<button type="button" id="showMe"><i>${icon("play")}</i>${t("Watch the demo")}</button>` : ""}<button type="button" class="action" id="startLesson" autofocus>${t(startLabel)}</button></div>`,
 		"large",
 	);
@@ -133,6 +136,10 @@ export function openBriefing(
 	};
 	const box = el<HTMLInputElement>("skipLesson");
 	box.onchange = () => skipNext(box.checked);
+	if (voice) {
+		const speak = el<HTMLInputElement>("speakLesson");
+		speak.onchange = () => voice.choose(speak.checked);
+	}
 	if (demo) on("showMe", demo);
 	on("startLesson", start);
 	playPictures();

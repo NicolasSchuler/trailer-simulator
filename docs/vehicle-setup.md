@@ -1,12 +1,14 @@
 # Vehicle, view and conditions
 
+[Auf Deutsch](de/vehicle-setup.md)
+
 Choose a car and a trailer, set your seat and mirrors, and decide about weather, traffic, sound and help.
 
 [Car and trailer](#choose-a-car-and-a-trailer) · [Your school rig](#match-the-dimensions) · [Seat and mirrors](#drivers-view) · [Keyboard steering](#calibrate-keyboard-steering) · [Weather and streets](#weather-and-street-layout) · [Sound](#sound) · [Picture quality](#choose-the-picture-quality) · [Driving aids](#driving-aids) · [What the app remembers](#what-the-app-remembers)
 
 ## Choose a car and a trailer
 
-![The garage, open at the right side. Under each of the five cars stands how much it may tow. The SUV and the horse trailer that are chosen stand on the street beside the window. A green tick says that the rig is allowed on the road.](images/garage.webp)
+![The garage, open at the right side. Under each of the five cars stands how much it may tow. The SUV and the horse trailer that are chosen stand on the street beside the window. A green tick says that the car may tow this trailer.](images/garage.webp)
 
 1. Click **Garage** at the top. The window opens at the side, and your rig stands beside it.
 2. Choose a car and a paint under **Car**, then a trailer under **Trailer**. The rig in the picture changes at once.
@@ -40,9 +42,13 @@ The wheel is held at a third of a turn to the right in this comparison, and the 
 
 ### Check the weight
 
-The line at the bottom says **Allowed on the road** or **Too heavy for the road**. It compares the loaded trailer with what the car may tow. Without a brake of its own, a trailer may weigh half as much as the car, and never more than 750 kg.
+The line at the bottom says **This car may tow it** or **Too heavy for this car**. It compares the loaded trailer with what the car may tow. Without a brake of its own, a trailer may weigh half as much as the car, and never more than 750 kg.
 
-You can still try a pair that is too heavy here. For a real car, look at its registration document: field O.1 for trailers with a brake, field O.2 for those without. The app does not check whether your licence covers the pair.
+You can still try a pair that is too heavy here. For a real car, look at its registration document: field O.1 for trailers with a brake, field O.2 for those without. 
+Below the comparison you read two more things:
+
+- **Which licence you need.** It depends on the permissible masses in the papers of both vehicles, and the app only knows what they weigh now. So it tells you where the limits are: up to 3,500 kg together for class B, up to 4,250 kg for B96, and class BE above that. A trailer whose papers allow no more than 750 kg goes with class B.
+- **Whether the pair suits the BE test.** The trailer needs a brake, a weight of at least 800 kg, papers that allow at least 1,300 kg, and a closed body at least as wide and high as the car. The rig has to be at least 7.5 m long, and class B must not cover it ([FeV Annex 7, 2.2.5](https://www.gesetze-im-internet.de/fev_2010/anlage_7.html)). Your driving school knows whether its rig fits.
 
 ## Match the dimensions
 
@@ -145,13 +151,14 @@ If you want to choose yourself, open **Settings → Sound and picture → Pictur
 
 ## Driving aids
 
-Open **Settings → Aids**. All of them help you in **Guided**. In **Solo**, only the key hints stay.
+Open **Settings → Aids**. All of them help you in **Guided**. In **Solo**, only the key hints and, if you want it, the steering gauge stay.
 
 - **Steering hints** shows the amber mark in the gauge of the coach as needed, always or never. [What each choice does](instructor.md#change-the-amount-of-help)
 - **Stop me before a mistake** lets the instructor brake before something goes wrong. You can then [rewind three seconds](instructor.md#when-the-instructor-stops-you).
 - **Speak to me** reads the advice aloud, so your eyes can stay on the mirrors.
 - **Show where the wheels will go** draws [two lines on the road](controls.md#the-wheel-paths). <kbd>T</kbd> does the same.
 - **Help me stay in my lane** steers a little for you on the open road.
+- **Show the steering gauge in Solo** tells you how far the wheel is turned, without the amber mark. The drive then counts like one in Guided.
 - **Key hints below the view** are there until you know them, always or never.
 
 ## What the app remembers

@@ -99,7 +99,7 @@ test("the three demonstrations pause at the actual steering changes for each rig
 		for (const [cue, title] of [
 			["turnIn", "Point the trailer"],
 			["follow", "Follow the trailer"],
-			["align", "Bring the car in line"],
+			["align", "Straighten the rig"],
 		] as const) {
 			s.playing = true;
 			s.pauseAt(cue);
@@ -196,6 +196,31 @@ test("three pull-ups allowed, fourth stops the attempt and a new session resets 
 	assert.equal(s.speed, 0);
 	assert.equal(new Session("corner", standard).corrections, 0);
 });
+test("the left reverse begins with a spotter and a look to both sides", () => {
+	const s = new Session("corner", standard);
+	s.spotterRequested = false; // as the simulator starts it
+	assert.equal(coaching(s).title, "Ask for a spotter");
+	drive(s, { pedal: -1 }, 1);
+	assert.equal(s.distance, 0);
+	s.spotterRequested = true;
+	assert.equal(coaching(s).title, "Look round first");
+	s.look = -1.2;
+	s.tick(neutral);
+	assert.equal(coaching(s).title, "Look round first");
+	s.look = 1.2;
+	s.tick(neutral);
+	assert.notEqual(coaching(s).title, "Look round first");
+
+	const slip = "Turned in without looking round";
+	for (const looks of [true, false]) {
+		const run = new Session("corner", standard, "clear", true);
+		run.spotterRequested = true;
+		run.seenLeft = run.seenRight = looks;
+		drive(run, { pedal: -1 }, 12);
+		assert.equal(run.noticed.includes(slip), !looks);
+	}
+});
+
 test("a contact ends solo reverse, guided practice can move away or rewind", () => {
 	for (const assessed of [true, false]) {
 		const s = new Session("corner", standard, "clear", assessed);

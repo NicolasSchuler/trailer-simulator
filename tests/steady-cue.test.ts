@@ -19,8 +19,8 @@ test("a sentence stays long enough to be read", () => {
 	assert.equal(coach.next(approach, 0), approach);
 	const closer = say("Approach", "The turn begins in 4 m.");
 	assert.equal(coach.next(closer, 1000), approach);
-	assert.equal(coach.next(closer, 2400), approach);
-	assert.equal(coach.next(closer, 2500), closer);
+	assert.equal(coach.next(closer, 2900), approach);
+	assert.equal(coach.next(closer, 3000), closer);
 });
 
 test("the next step may cut the last one short, but not at once", () => {
@@ -30,14 +30,23 @@ test("the next step may cut the last one short, but not at once", () => {
 	assert.equal(coach.next(turn, 900), turn);
 });
 
+test("whoever wavers between two steps gets time to read each of them", () => {
+	const coach = new SteadyCue();
+	coach.next(approach, 0);
+	assert.equal(coach.next(turn, 1000), turn);
+	assert.equal(coach.next(approach, 2000), turn);
+	assert.equal(coach.next(approach, 4000), approach);
+	assert.equal(coach.next(danger, 4100), danger, "a warning never waits");
+});
+
 test("the next step does not wait for the last metres of a countdown", () => {
 	const coach = new SteadyCue();
 	const metres = (n: string) => say("Approach", `The turn begins in ${n} m.`);
 	coach.next(metres("3"), 0);
 	const last = metres("½");
-	coach.next(last, 2600);
-	assert.equal(coach.next(turn, 2700), last);
-	assert.equal(coach.next(turn, 3000), turn);
+	coach.next(last, 3100);
+	assert.equal(coach.next(turn, 3200), last);
+	assert.equal(coach.next(turn, 3500), turn);
 });
 
 test("a warning or an order to stop comes at once and stays for a moment", () => {
@@ -64,7 +73,7 @@ test("a new number in a warning is not a new warning", () => {
 	const near = say("Keep your distance", "15 m ahead.", { part: -1 });
 	coach.next(far, 0);
 	assert.equal(coach.next(near, 1600), far);
-	assert.equal(coach.next(near, 2500), near);
+	assert.equal(coach.next(near, 3000), near);
 	assert.equal(gist("In ½ m or 2.5 m"), gist("In 3 m or 10 m"));
 });
 

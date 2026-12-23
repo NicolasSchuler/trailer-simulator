@@ -1,8 +1,10 @@
 # Reverse left
 
+[Auf Deutsch](de/reverse-left.md)
+
 You back into a side street on your left. The hard part is one question: **when do you steer to the other side?** Earlier than you think. The best place to see it is **Follow**.
 
-[Turn in](#turn-in) · [Follow](#follow) · [Straighten](#straighten) · [Finish](#finish) · [Try it yourself](#try-it-yourself) · [When it goes wrong](#when-it-goes-wrong)
+[Point](#point) · [Follow](#follow) · [Straighten](#straighten) · [Finish](#finish) · [Try it yourself](#try-it-yourself) · [When it goes wrong](#when-it-goes-wrong)
 
 **Point it. Follow it. Straighten.**
 
@@ -10,12 +12,19 @@ You back into a side street on your left. The hard part is one question: **when 
 
 1. Choose **Reverse left** and **Guided**.
 2. Choose **Show me** in the card of the coach. The exercise starts again, and the instructor drives.
-3. Click **Turn in**, **Follow** or **Straighten** to stop at that moment. <kbd>Space</kbd> plays and pauses.
+3. Click **Point**, **Follow** or **Straighten** to stop at that moment. <kbd>Space</kbd> plays and pauses.
 4. At the end, choose **Now you drive**. The exercise begins again, and this time it is yours.
 
 The pictures below show these moments: the left mirror and the map at the same instant, with the box trailer of the driving school. Click a picture to see it in full size. With another trailer, seat or street, the moments lie elsewhere. So learn **what to look for**, not where to turn.
 
-## Turn in
+## Before you move
+
+1. Choose **Ask for a spotter**. You cannot see behind the trailer, so somebody stands there and watches. The car does not reverse before.
+2. Look left with <kbd>X</kbd> and right with <kbd>B</kbd>. The front of the car swings out into the road when you turn in, and somebody may be coming.
+
+In the test an examiner wants to see both. If you lose sight of the person behind the trailer, stop. The app reminds you, but it does not check it.
+
+## Point
 
 [<img src="images/turn-in-mirror.webp" width="60%" alt="The left mirror. Only a narrow strip of the trailer is visible beside the car. The opening of the side street lies beyond it.">](images/turn-in-mirror.webp) [<img src="images/turn-in-map.webp" width="38%" alt="The map. Car and trailer are in line. The amber line from the entrance meets the trailer near its wheels.">](images/turn-in-map.webp)
 
@@ -65,12 +74,10 @@ Start with the hardest moment and add the rest later.
 2. Hold <kbd>Shift</kbd> and <kbd>S</kbd> to roll back. Tap <kbd>A</kbd> to steer left until your white mark meets the amber one.
 3. Stop after two metres and look into both mirrors. Press <kbd>Backspace</kbd> and do it again.
 4. **From Straighten.** Do the same with the last part.
-5. **From Turn in.** Now link the parts.
+5. **From Point.** Now link the parts.
 6. **From the start.** Press <kbd>R</kbd> and drive the whole exercise. Only a whole drive earns stars.
 
-Do you want ten short tries in a row? Choose the drill **[Catch the trailer](instructor.md)**.
-
-In **Solo**, choose **Ask for a spotter** before you reverse. A real driver needs somebody behind the trailer too.
+Do you want ten short tries in a row? Choose the drill **[Follow the trailer](instructor.md)**. The learning path has it too, right before this exercise.
 
 ## When it goes wrong
 
@@ -81,7 +88,7 @@ In **Solo**, choose **Ask for a spotter** before you reverse. A real driver need
 | Trailer turning right | The wheel was turned to the wrong side. | Pull forward. Then turn the **bottom** of the wheel to where the tail should go. |
 | Off the example path | You are somewhere else, which can still be fine. | Compare both mirrors. Go on if you have room, or pull forward. |
 
-You may pull forward three times. A fourth time ends the drive. Standing still and turning the wheel cost nothing, and neither does thinking.
+You may pull forward three times. A fourth time ends the drive. After the second time in Guided, the instructor tells you where it began to go wrong. Standing still and turning the wheel cost nothing, and neither does thinking.
 
 The result names the first moment that went wrong. **Practise this moment** starts the drill for it.
 

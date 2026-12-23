@@ -8,7 +8,7 @@ Rangierplatz calculates 120 times a second how the car and the trailer move. Thi
 
 **It knows** where the rig is, how fast it moves, what it touches, which lamps are on and in which order you did things.
 
-**It does not know** what you really saw. In town it notices that you turned the view to both sides while you stood, and nothing more. A click on **Looks good** does not check a real trailer, and a click on **Ask for a spotter** does not replace one.
+**It does not know** what you really saw. In town and before a left reverse it notices that you turned the view to both sides, and nothing more. It does not notice when you lose sight of your spotter. A click on **Looks good** does not check a real trailer, and a click on **Ask for a spotter** does not replace one.
 
 So a good result says that this drive worked, on this course. It does not say that you would pass a test. Your driving instructor can judge that.
 

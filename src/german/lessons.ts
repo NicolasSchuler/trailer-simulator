@@ -22,8 +22,8 @@ export const lessons: Entries = {
 		"Linker Spiegel: Du siehst immer mehr von der Anhängerseite.",
 	"Stop at the cones.": "Halt an den Hütchen an.",
 	"The bend is there, but still small.": "Der Knick ist da, aber noch klein.",
-	"The tow ball sits behind the car's rear wheels. When you steer right in reverse, the ball moves right and takes the trailer's nose with it. The trailer turns on its own wheels like a seesaw, so its tail goes left.":
-		"Der Kugelkopf sitzt hinter den Hinterrädern des Autos. Lenkst du rückwärts nach rechts, geht er nach rechts und nimmt den Anhänger vorn mit. Der Anhänger dreht sich auf seinen eigenen Rädern wie eine Wippe, also geht sein Heck nach links.",
+	"The tow ball sits behind the car's rear wheels. When you steer right in reverse, the ball moves right and takes the trailer's nose with it. The trailer turns on its own wheels like a compass needle, so its tail goes left.":
+		"Der Kugelkopf sitzt hinter den Hinterrädern des Autos. Lenkst du rückwärts nach rechts, geht er nach rechts und nimmt den Anhänger vorn mit. Der Anhänger dreht sich auf seinen eigenen Rädern wie eine Kompassnadel, also geht sein Heck nach links.",
 	"Hand left, tail left. Hand right, tail right.":
 		"Hand links, Heck links. Hand rechts, Heck rechts.",
 	"Too much steering, too much speed": "Zu viel gelenkt, zu schnell gefahren",
@@ -172,7 +172,7 @@ export const lessons: Entries = {
 	"Walk round once, like a pilot before take-off.":
 		"Geh einmal herum, wie die Crew vor dem Start.",
 	"Tyres, wheel bolts, load, doors.": "Reifen, Radschrauben, Ladung, Türen.",
-	"Stop at the hitch.": "Bleib an der Kupplung stehen.",
+	"Stop at the hitch.": "Bleib an der Anhängekupplung stehen.",
 	"Lock closed, cable on, plug in, jockey wheel up.":
 		"Schloss zu, Seil dran, Stecker drin, Stützrad oben.",
 	"Switch on each lamp, then look at it.":
@@ -246,13 +246,13 @@ export const lessons: Entries = {
 		"Es sorgt dafür, dass die Anhängerlichter weiter leuchten.",
 	"That is the job of the lead. The leash is there for the brake.":
 		"Das macht das Kabel mit dem Stecker. Das Seil ist für die Bremse da.",
-	"Reverse round the corner to the left. Stop parallel, less than 1 m from the right kerb.":
-		"Fahr rückwärts nach links um die Ecke. Halt parallel an, weniger als 1 m vom rechten Bordstein.",
+	"Ask for a spotter and look round. Then reverse round the corner to the left and stop parallel, less than 1 m from the right kerb.":
+		"Lass dich einweisen und sieh dich um. Dann fahr rückwärts links um die Ecke und halt parallel, weniger als 1 m vom rechten Bordstein.",
 	"A pocket knife": "Ein Taschenmesser",
 	"Car and trailer fold like a pocket knife. A little steering starts to fold it, and steering after the trailer holds it half open. If you wait too long, it closes, and only pulling forward opens it again.":
 		"Auto und Anhänger klappen zusammen wie ein Taschenmesser. Lenkst du etwas, beginnt es zuzuklappen. Lenkst du nach, bleibt es halb offen. Wartest du zu lange, klappt es ganz zu, und nur Vorziehen öffnet es wieder.",
-	"Point it: steer right, your hand at the bottom goes left.":
-		"Anknicken: nach rechts lenken, die Hand unten geht nach links.",
+	"Point it: steer right, and the trailer goes left.":
+		"Anknicken: nach rechts lenken, dann geht der Anhänger nach links.",
 	"Left mirror: the tail moves into the opening.":
 		"Linker Spiegel: Das Heck geht in die Einmündung.",
 	"Follow it: steer left, through the middle and on.":
@@ -598,16 +598,24 @@ export const lessons: Entries = {
 	"Start the turn with a straight trailer. An old bend adds to the new one, and then every turn looks different.":
 		"Beginn die Kurve mit geradem Anhänger. Ein alter Knick kommt zum neuen dazu, und dann sieht jede Kurve anders aus.",
 	"Start straight, turn once.": "Gerade anfangen, einmal einlenken.",
-	"In reverse the trailer goes first, so you aim it first. Move the bottom of the wheel towards the opening, and the tail goes the same way.":
-		"Rückwärts fährt der Anhänger voran, also richtest du ihn zuerst aus. Beweg das Lenkrad unten zur Einmündung, und das Heck geht mit.",
+	"The tail goes in, the nose comes out.":
+		"Hinten geht es hinein, vorne schwenkt es aus.",
+	"While the trailer turns in, the front of the car swings out to the other side. A car or a cyclist may be passing right there.":
+		"Während der Anhänger einschwenkt, schwenkt die Front vom Auto zur anderen Seite aus. Genau dort kann gerade ein Auto oder ein Fahrrad vorbeifahren.",
+	"If you lose sight of them, stop.":
+		"Siehst du die Person nicht mehr, halt an.",
+	"No mirror shows what is right behind the trailer. In reverse you have to rule out any danger, so somebody stands where you cannot see.":
+		"Kein Spiegel zeigt, was direkt hinter dem Anhänger ist. Beim Rückwärtsfahren musst du jede Gefahr ausschließen, also steht jemand dort, wo du nichts siehst.",
+	"In reverse the trailer goes first, so you aim it first. Steer away from the opening, and the tail swings into it.":
+		"Rückwärts fährt der Anhänger voran, also richtest du ihn zuerst aus. Lenk von der Einmündung weg, dann schwenkt das Heck hinein.",
 	"Your hand is the trailer's tail.": "Deine Hand ist das Heck des Anhängers.",
 	"Car and trailer both have to stand straight. When both mirrors show the same strip of trailer, they do.":
 		"Auto und Anhänger müssen beide gerade stehen. Zeigen beide Spiegel denselben Streifen Anhänger, dann stehen sie gerade.",
 	"A rig cannot slide sideways. To get closer to the kerb it has to roll a few metres forward and back.":
 		"Ein Gespann kann nicht seitwärts rutschen. Um näher an den Bordstein zu kommen, muss es ein paar Meter vor und wieder zurück.",
 	"Sideways costs metres.": "Seitwärts kostet Meter.",
-	"The bottom of the wheel went right, so the tail went right too. In reverse it does not come back by itself.":
-		"Das Lenkrad ging unten nach rechts, also ging auch das Heck nach rechts. Rückwärts kommt es nicht von allein zurück.",
+	"The wheel went left first, so the tail went right. In reverse it does not come back by itself.":
+		"Das Lenkrad ging zuerst nach links, also ging das Heck nach rechts. Rückwärts kommt es nicht von allein zurück.",
 	"A trailer turns around its own wheels. They have already rolled past the corner, so the turn no longer fits into the street.":
 		"Ein Anhänger dreht sich um seine eigenen Räder. Sie sind schon an der Ecke vorbei, also passt die Kurve nicht mehr in die Straße.",
 	"The trailer's wheels are the turning point.":

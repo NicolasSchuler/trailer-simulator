@@ -27,7 +27,7 @@ export function introduce(sim: Simulator, course: Course) {
 }
 
 function openLesson(sim: Simulator, startLabel?: string) {
-	const { windows, session } = sim;
+	const { windows, session, instructor } = sim;
 	const { course } = session;
 	openBriefing(windows.popup, course, {
 		start: windows.close,
@@ -38,6 +38,8 @@ function openLesson(sim: Simulator, startLabel?: string) {
 				}
 			: undefined,
 		startLabel,
+		// Only backwards the eyes have no time for the card.
+		voice: session.route.direction < 0 ? instructor.voice : undefined,
 		skipped: skipped().includes(course),
 		skipNext: (always) => {
 			const others = skipped().filter((other) => other !== course);

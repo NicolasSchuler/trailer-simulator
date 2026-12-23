@@ -5,6 +5,12 @@ export const coach: Entries = {
 	"Restart to practise again.": "Starte neu und übe weiter.",
 	"Rewind {with rewind}, or start again {with restart}.":
 		"Spul zurück {with rewind} oder starte neu {with restart}.",
+	"Rewind {with rewind}. Then slow down while the road is still straight.":
+		"Spul zurück {with rewind}. Dann brems, solange die Straße noch gerade ist.",
+	"Rewind {with rewind}. Then only press the wheel lightly, and look far ahead.":
+		"Spul zurück {with rewind}. Dann drück nur leicht am Lenkrad und schau weit voraus.",
+	"Rewind {with rewind}. Then look far along the road and steer early, in small moves.":
+		"Spul zurück {with rewind}. Dann schau weit voraus und lenk früh, aber wenig.",
 	"Brake now": "Jetzt bremsen",
 	"Hold the brake {with brake} until you stand.":
 		"Halt die Bremse {with brake}, bis du stehst.",
@@ -19,20 +25,25 @@ export const coach: Entries = {
 	"Back to the start": "Zurück zum Start",
 	"Reverse straight {with reverse}. The lesson begins in {0}.":
 		"Gerade zurück {with reverse}. In {0} beginnt die Übung.",
-	"Now reverse {with reverse} and watch the left mirror. The tail goes left, like the bottom of the wheel.":
-		"Jetzt rückwärts {with reverse}. Schau in den linken Spiegel: Das Heck geht nach links, wie das Lenkrad unten.",
+	"Now reverse {with reverse} and watch the left mirror. The trailer's tail goes left.":
+		"Jetzt rückwärts {with reverse}. Schau in den linken Spiegel: Das Heck des Anhängers geht nach links.",
 	"That was a little too far. Turn the wheel back to the left {with steerLeft}.":
 		"Das war etwas zu weit. Dreh das Lenkrad zurück nach links {with steerLeft}.",
 	"Check the crossing": "Querverkehr prüfen",
-	"At the hitch": "An der Kupplung",
+	"At the hitch": "An der Anhängekupplung",
 	"Step out to connect the trailer.": "Steig aus und kupple den Anhänger an.",
 	"Out of line": "Nicht in Linie",
-	"Brake at the hitch": "An der Kupplung bremsen",
+	"Brake at the hitch": "Vor der Deichsel bremsen",
 	"Stop with the ball just short of the coupling, then step out.":
-		"Halt kurz vor der Kupplung an, dann steig aus.",
-	"Line up the hitch": "Kupplung anpeilen",
-	"The coupling is {0} behind you, {1}. Stop just before it.":
-		"Die Kupplung ist {0} hinter dir, {1:exactly in line=genau in der Linie|a little to the left=etwas links|a little to the right=etwas rechts|too far to the left=zu weit links|too far to the right=zu weit rechts}. Halt kurz davor an.",
+		"Halt kurz vor der Deichsel an, dann steig aus.",
+	"Line up the hitch": "Deichsel anpeilen",
+	"The coupling is {0} behind you, {1}. {2}":
+		"Die Deichsel ist {0} hinter dir, {1:exactly in line=genau in der Linie|a little to the left=etwas nach links versetzt|a little to the right=etwas nach rechts versetzt|to the left=nach links versetzt|to the right=nach rechts versetzt}. {2}",
+	"Roll back {with reverse}, then steer left.":
+		"Roll zurück {with reverse}, dann lenk nach links.",
+	"Roll back {with reverse}, then steer right.":
+		"Roll zurück {with reverse}, dann lenk nach rechts.",
+	"Stop just before it.": "Halt kurz davor an.",
 	"Check the angle": "Knick prüfen",
 	"Stop here": "Hier anhalten",
 	"{0} Brake to finish.": "{0} Brems bis zum Stand.",
@@ -49,8 +60,8 @@ export const coach: Entries = {
 	"Pull forward {with forward} until the trailer's wheel is between the cones.":
 		"Zieh vor {with forward}, bis das Anhängerrad zwischen den Hütchen steht.",
 	"Reverse straight": "Gerade zurück",
-	"More trailer in the {0} mirror. Steer a little towards that mirror.":
-		"Mehr Anhänger im {0:left=linken|right=rechten} Spiegel. Lenk etwas zu diesem Spiegel hin.",
+	"More trailer in the {0} mirror means: steer a little to the {1}.":
+		"Mehr Anhänger im {0:left=linken|right=rechten} Spiegel heißt: etwas nach {1:left=links|right=rechts} lenken.",
 	"Reverse {with reverse} and compare both mirrors. {0} to the stop mark.":
 		"Fahr zurück {with reverse} und vergleich beide Spiegel. Noch {0} bis zur Haltemarke.",
 	"Signal right first": "Erst rechts blinken",
@@ -68,6 +79,11 @@ export const coach: Entries = {
 	"Drive on until the whole trailer has cleared the junction.":
 		"Fahr weiter, bis der ganze Anhänger aus der Kreuzung heraus ist.",
 	"Approach the corner": "Auf die Ecke zu",
+	"Look {0}. When you turn in, the nose of the car swings out into the road.":
+		"Schau {0}. Beim Einlenken schwenkt die Front vom Auto in die Fahrbahn aus.",
+	"Look round first": "Erst umsehen",
+	"You cannot see behind the trailer. Let somebody stand there before you reverse. If you lose sight of them, stop.":
+		"Hinter den Anhänger siehst du nicht. Lass dort jemanden aufpassen, bevor du zurückfährst. Siehst du die Person nicht mehr, halt an.",
 	"Line up the trailer before it reaches the opening. Compare both mirrors.":
 		"Stell den Anhänger vor der Einmündung gerade. Vergleich beide Spiegel.",
 	"Reverse straight {with reverse} and watch the left mirror. The trailer's wheel reaches the opening in {0}.":
@@ -77,29 +93,32 @@ export const coach: Entries = {
 		"Roll weiter, bis du ganz um die Ecke bist, dann halt parallel zum Bordstein {with brake}.",
 	"More than 1 m to the kerb": "Mehr als 1 m zum Bordstein",
 	"Trailer turning right": "Anhänger geht nach rechts",
+	"Wrong way round": "Falsche Seite",
+	"To send the trailer left, first steer right {with steerRight}.":
+		"Soll der Anhänger nach links, lenk zuerst nach rechts {with steerRight}.",
 	"Missed the opening": "Einmündung verpasst",
 	"Too much bend": "Knick zu groß",
 	"Watch the trailer's wheel enter the side street.":
 		"Schau, wie das Anhängerrad in die Seitenstraße läuft.",
 	"Set off like this, then ease the wheel off to the left {with steerLeft}. Watch the trailer's wheel enter the side street.":
 		"Fahr so los, dann lenk langsam nach links zurück {with steerLeft}. Schau, wie das Anhängerrad in die Seitenstraße läuft.",
-	"Turn right {with steerRight}, so the bottom of the wheel moves left. Watch the trailer's wheel at the opening.":
-		"Lenk nach rechts {with steerRight}, unten geht das Lenkrad nach links. Achte auf das Anhängerrad an der Einmündung.",
-	"Add a little more right steering as you reverse. Watch the trailer start to turn left.":
-		"Lenk beim Zurückfahren etwas mehr nach rechts. Schau, wie der Anhänger nach links eindreht.",
+	"Steer right {with steerRight}, and the trailer goes left. Watch its wheel at the opening.":
+		"Lenk nach rechts {with steerRight}, dann geht der Anhänger nach links. Achte auf sein Rad an der Einmündung.",
+	"Steer a little further right as you reverse. Watch the trailer start to turn left.":
+		"Lenk beim Zurückfahren etwas weiter nach rechts. Schau, wie der Anhänger nach links eindreht.",
 	"Point the trailer": "Anhänger anknicken",
 	"Follow the trailer": "Dem Anhänger nachfahren",
 	"As you reverse, steer left {with steerLeft} after the trailer. Watch its inside wheel and the car's nose.":
 		"Lenk beim Zurückfahren nach links {with steerLeft}, dem Anhänger nach. Achte auf sein inneres Rad und die Front des Autos.",
-	"The car has to come round behind the trailer. Watch the trailer's inside wheel and the car's nose.":
-		"Das Auto muss hinter den Anhänger kommen. Achte auf das innere Anhängerrad und die Front des Autos.",
-	"Add a little left steering as you reverse to bring the car in line. Watch the hitch angle shrink.":
-		"Lenk beim Zurückfahren etwas nach links, bis das Auto in Linie steht. Der Knick wird kleiner.",
+	"Watch the trailer's inside wheel, then the car's nose.":
+		"Achte auf das innere Anhängerrad, dann auf die Front des Autos.",
+	"Steer a little further left as you reverse, until the car is in line. Watch the bend shrink.":
+		"Lenk beim Zurückfahren etwas weiter nach links, bis das Auto in Linie steht. Der Knick wird kleiner.",
 	"Ease the wheel back towards centre as you reverse. Compare the trailer edges in both mirrors.":
 		"Lenk beim Zurückfahren langsam zur Mitte. Vergleich die Anhängerkanten in beiden Spiegeln.",
 	"Watch the bend shrink until the trailer stands parallel to the kerb.":
 		"Lass den Knick kleiner werden, bis der Anhänger parallel zum Bordstein steht.",
-	"Bring the car in line": "Auto in Linie bringen",
+	"Straighten the rig": "Gespann strecken",
 
 	// way-out.ts
 	"Stop. Then pull forward until the trailer's wheel is in front of the opening again.":
@@ -158,9 +177,8 @@ export const coach: Entries = {
 	"Outside the target": "Neben dem Ziel",
 	"Rewind {with rewind} and aim for the middle of the cones.":
 		"Spul zurück {with rewind} und ziel auf die Mitte zwischen den Hütchen.",
-	"Turn the trailer left": "Anhänger nach links",
-	"Turn the wheel a little right {with steerRight}. Its bottom moves left, and so will the trailer's tail.":
-		"Lenk etwas nach rechts {with steerRight}. Unten geht das Lenkrad nach links, und dorthin geht auch das Heck.",
+	"Steer a little right {with steerRight}, and the trailer's tail goes left.":
+		"Lenk etwas nach rechts {with steerRight}, dann geht das Heck des Anhängers nach links.",
 	"Watch the left mirror": "Linker Spiegel",
 	"You see more and more of the trailer. Get ready to brake {with brake}.":
 		"Du siehst immer mehr vom Anhänger. Gleich bremsen {with brake}.",
@@ -358,18 +376,19 @@ export const coach: Entries = {
 	"Road exercise complete": "Fahrübung geschafft",
 	"Fourth forward correction": "Vierter Korrekturzug",
 	"Turned without signalling": "Ohne Blinken abgebogen",
+	"Turned in without looking round": "Ohne Umsehen eingelenkt",
 	"Brake check complete": "Bremsprobe erledigt",
 	"Target reached": "Ziel erreicht",
 
 	// words.ts
 	Straight: "Gerade",
 	"{0} {1} [wheel]":
-		"{0:A touch=Etwas|¼ turn=¼|⅓ turn=⅓|½ turn=½|⅔ turn=⅔|¾ turn=¾|1 turn=1×|1¼ turns=1¼|Full lock=Voll} {1:left=links|right=rechts}",
+		"{0:A touch=Etwas|¼ turn=¼ Umdrehung|⅓ turn=⅓ Umdrehung|½ turn=½ Umdrehung|⅔ turn=⅔ Umdrehung|¾ turn=¾ Umdrehung|1 turn=1 Umdrehung|1¼ turns=1¼ Umdrehungen|Full lock=Voll} {1:left=links|right=rechts}",
 	"Keep the wheel straight.": "Lenkrad gerade lassen.",
 	"Hold the wheel there.": "Lenkrad so halten.",
 	"Ease the wheel to centre.": "Lenkrad langsam gerade stellen.",
-	"Unwind through centre and steer {0}.":
-		"Über die Mitte nach {0:left=links|right=rechts} lenken.",
+	"Steer {0}, through the centre.":
+		"Nach {0:left=links|right=rechts} lenken, über die Mitte.",
 	"Ease the wheel back towards centre.": "Etwas zurücklenken.",
 	"Steer {0}.": "Nach {0:left=links|right=rechts} lenken.",
 
@@ -393,6 +412,7 @@ export const coach: Entries = {
 
 	// coach-card.ts
 	"Hold it there": "So halten",
+	"The car waits for the wheel": "Das Auto wartet aufs Lenkrad",
 	"Aim: {0}": "Ziel: {0}",
 
 	// instructor.ts
@@ -410,8 +430,8 @@ export const coach: Entries = {
 	"Keep it": "Behalten",
 	"Try this stage by eye. Compare the trailer edges and check the kerb.":
 		"Jetzt nach Augenmaß. Vergleich die Anhängerkanten, achte auf den Bordstein.",
-	"Unwind towards the left. With a bend already in place, straight wheels still let it grow.":
-		"Lenk zurück nach links. Der Knick wächst auch mit geraden Rädern weiter.",
+	"Steer left {with steerLeft}, through the centre. The bend keeps growing even with straight wheels.":
+		"Lenk nach links {with steerLeft}, über die Mitte. Der Knick wächst auch mit geraden Rädern weiter.",
 	"Stop for a moment": "Kurz anhalten",
 	"Practise this moment": "Diesen Moment üben",
 	"If you carry on, I hold the brake until you use a pedal.":
@@ -422,6 +442,11 @@ export const coach: Entries = {
 		"Stopp mich auch vor dem nächsten Fehler",
 	"Carry on": "Weiterfahren",
 	"Rewind 3 seconds": "3 Sekunden zurück",
+	"Pulled forward twice": "Zweimal vorgezogen",
+	"Steer left as soon as you see the side of the trailer in the left mirror.":
+		"Lenk nach links, sobald du die Seite vom Anhänger im linken Spiegel siehst.",
+	"That is allowed, and one more is too. Mostly the bend got too big because the wheel went left too late.":
+		"Das ist erlaubt, und einmal geht es noch. Meist wird der Knick zu groß, weil das Lenkrad zu spät nach links geht.",
 	"Spot on": "Passt genau",
 	"Not quite yet": "Noch nicht ganz",
 	"{0} of {1} close to the example": "{0} von {1} nah am Beispiel",
@@ -449,20 +474,17 @@ export const coach: Entries = {
 	"This device has no English voice": "Dieses Gerät hat keine deutsche Stimme",
 
 	// instructor-training.ts
-	"Start the bend": "Knick einleiten",
 	"The trailer reaches the opening": "Der Anhänger erreicht die Einmündung",
-	"Find the opening in the left mirror. A little right steering swings the hitch out and points the trailer left.":
-		"Such die Einmündung im linken Spiegel. Lenk etwas nach rechts, dann geht der Anhänger nach links.",
-	"Catch the trailer": "Anhänger abfangen",
+	"Steer a little right, and the trailer goes left. Find the opening in the left mirror.":
+		"Lenk etwas nach rechts, dann geht der Anhänger nach links. Such die Einmündung im linken Spiegel.",
 	"The trailer turns in, and the car has to follow":
 		"Der Anhänger dreht ein, das Auto muss folgen",
-	"Watch the inside wheel. Unwind through centre and steer left so the car follows the bend.":
-		"Achte auf das innere Rad. Lenk über die Mitte nach links, damit das Auto nachkommt.",
-	"Straighten the pair": "Gespann strecken",
+	"Steer left, through the centre, and follow the trailer. Watch its inside wheel.":
+		"Lenk nach links, über die Mitte, und fahr dem Anhänger nach. Achte auf sein inneres Rad.",
 	"The trailer is in the side street, the car not yet":
 		"Der Anhänger ist in der Seitenstraße, das Auto noch nicht",
-	"Watch the trailer edge. Bring the car into line and ease towards centre as the bend closes.":
-		"Achte auf die Anhängerkante. Bring das Auto in Linie und lenk zur Mitte, wenn der Knick kleiner wird.",
+	"Stay left until both are in line, then centre the wheel. Watch the trailer's edge.":
+		"Bleib links, bis beide in Linie stehen, dann lenk zur Mitte. Achte auf die Anhängerkante.",
 	"You missed a signal, stop or crossing check in {0} recent town runs. Rehearse the sequence.":
 		"In {0} Stadtfahrten fehlte zuletzt der Blinker, ein Halt oder ein Blick zur Seite. Übe den Ablauf.",
 	"You needed multiple forward corrections in {0} recent turns. Try straightening from a bend in the yard.":
@@ -553,20 +575,20 @@ export const coach: Entries = {
 		"Lass den Knick etwas länger wachsen, bevor du dem Anhänger nachfährst.",
 
 	// local-cues.ts
-	"Watch the trailer wheel. Unwind and follow the trailer.":
-		"Achte auf das Anhängerrad. Lenk zurück und fahr ihm nach.",
+	"Steer left and follow the trailer. Watch its wheel.":
+		"Lenk nach links und fahr dem Anhänger nach. Achte auf sein Rad.",
 	"Hold a straight line. Find the opening in the left mirror.":
 		"Bleib gerade. Such die Einmündung im linken Spiegel.",
 	"The trailer axle is nearing the opening.":
 		"Die Anhängerachse ist gleich an der Einmündung.",
-	"Unwind. The bend keeps growing with straight wheels.":
-		"Lenk zurück. Der Knick wächst auch mit geraden Rädern.",
-	"Right steering swings the hitch out and points the trailer left.":
+	"Steer left. The bend keeps growing with straight wheels.":
+		"Lenk nach links. Der Knick wächst auch mit geraden Rädern.",
+	"Steer right, and the trailer goes left.":
 		"Lenk nach rechts, dann geht der Anhänger nach links.",
-	"Follow the trailer. Check the inside wheel and the front swing.":
-		"Fahr dem Anhänger nach. Achte auf das innere Rad und die Front.",
-	"Bring both vehicles parallel. Watch the bend shrink.":
-		"Stell Auto und Anhänger parallel. Der Knick wird kleiner.",
+	"Steer left, after the trailer. Check the inside wheel and the front swing.":
+		"Lenk nach links, dem Anhänger nach. Achte auf das innere Rad und die Front.",
+	"Stay left until both are in line, then centre the wheel.":
+		"Bleib links, bis beide in Linie stehen, dann lenk zur Mitte.",
 	"The bend is growing. Check the inside wheel.":
 		"Der Knick wächst. Achte auf das innere Rad.",
 	"Stop. Check your surroundings.": "Stopp. Schau dich um.",
@@ -578,10 +600,6 @@ export const coach: Entries = {
 	// Names that the program puts together or looks up
 	"Drive forward at 5–8 km/h, then hold the brake until stopped.":
 		"Fahr mit 5–8 km/h vorwärts und brems dann, bis du stehst.",
-	"Turn right so the bottom of the wheel moves left. Watch the trailer wheel at the opening.":
-		"Lenk nach rechts, unten geht das Lenkrad nach links. Achte auf das Anhängerrad an der Einmündung.",
-	"The trailer finished close to the example. Notice its edge in the mirror at this point.":
-		"Der Anhänger steht nah am Beispiel. Merk dir, wo du hier im Spiegel seine Kante siehst.",
 	"left {with lookLeft}": "nach links {with lookLeft}",
 	"right {with lookRight}": "nach rechts {with lookRight}",
 	gate: "Tor",

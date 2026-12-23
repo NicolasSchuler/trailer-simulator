@@ -102,8 +102,8 @@ export function yardAdvice(course: Course, p: Rig, d: Dimensions, r: Route) {
 		if (bend < -6) return tip("Trailer turning right", "", -1);
 		if (bend < 4)
 			return tip(
-				"Turn the trailer left",
-				"Turn the wheel a little right {with steerRight}. Its bottom moves left, and so will the trailer's tail.",
+				"Point the trailer",
+				"Steer a little right {with steerRight}, and the trailer's tail goes left.",
 				0,
 			);
 		if (bend < 9)

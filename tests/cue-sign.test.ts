@@ -66,7 +66,7 @@ test("the steering sign points where the wheel has to go and does not flicker", 
 test("the arrow shows where the rig has to go, not the gear that is in", () => {
 	const s = new Session("corner", standard);
 	const { aim, title } = coaching(s);
-	assert.equal(title, "Approach the corner");
+	assert.equal(title, "Look round first");
 	s.direction = 1; // it has just rolled forward
 	assert.equal(cueSign(cue({ aim }), s), "back");
 	assert.equal(cueSign(cue({ aim: null, way: 1, part: -1 }), s), "ahead");

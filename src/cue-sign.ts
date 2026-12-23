@@ -65,6 +65,7 @@ export function cueSign(cue: Cue, s: Session, last?: CueSign): CueSign {
 	if (s.halted) return "mirrors"; // the end of a drill, one last look
 	if (s.nearHitch) return "couple";
 	if (/[Cc]rossing|main road|Risk/.test(title)) return "caution";
+	if (/spotter|Look round/.test(title)) return "look";
 	if (part < 0 && !way) return "caution";
 	if (aim !== null) {
 		const goal = s.watching ? soon(s) : aim;

@@ -36,6 +36,7 @@ export interface RunResult {
 	car: CarType;
 	trailer: TrailerType;
 	weather: Weather;
+	marked?: boolean; // the amber mark has shown how far to steer
 	smoothness?: number; // share of the coffee that is left
 	swayed?: boolean;
 	understood?: boolean;
@@ -135,15 +136,22 @@ const allowance: Partial<Record<Course, number>> = {
 	motorway: 1,
 	tour: 2,
 };
+// In the plain left reverse the amber mark goes away as soon as it can.
+const leftReverse = (run: RunResult) => run.course === "corner" && !run.site;
 const untouched = (run: RunResult) => !run.failed && !run.contacts;
 
-function cleanRule({ course }: RunResult) {
+function cleanRule(run: RunResult) {
+	const { course } = run;
 	const remarks = allowance[course];
 	if (remarks)
 		return t`No contact, at most ${remarks === 1 ? "one remark" : "two remarks"}`;
 	if (hitchWork.includes(course)) return t("Every step right the first time");
 	if (course === "forward")
 		return t("No contact, and a signal before the turn");
+	if (leftReverse(run))
+		return t(
+			"No contact, a look round, at most one forward correction, and all that without the amber mark",
+		);
 	return t(
 		course === "corner"
 			? "No contact, at most one forward correction"
@@ -155,13 +163,16 @@ function criteriaFor(run: RunResult, understood: boolean): Criterion[] {
 	const finished = !run.failed;
 	const clean =
 		untouched(run) &&
+		!(leftReverse(run) && run.marked) &&
 		run.corrections <= 1 &&
 		run.errors <= (allowance[run.course] ?? 0);
 	return [
 		{ label: t("Finished"), met: finished },
 		{ label: cleanRule(run), met: clean },
 		{
-			label: t("Clean, and you know why it works. Or clean in Solo"),
+			label: t(
+				"Clean in Solo, or clean with the right answer to “Do you know why?”",
+			),
 			met: clean && (run.assessed || understood),
 		},
 	];
@@ -375,14 +386,14 @@ const clean =
 	(wanted: (run: RunResult) => boolean): Rule["earned"] =>
 	(_, run) =>
 		!!run && untouched(run) && wanted(run);
-const leftReverse = (run: RunResult) => run.course === "corner" && !run.site;
 
 const rules = texts({
 	firstReverse: {
 		title: "First clean reverse",
 		icon: "back",
 		how: "Reverse to the target without a contact.",
-		praise: "A slow car and early corrections. That is the whole secret.",
+		praise:
+			"You have brought a trailer to its target in reverse, and nothing was touched.",
 		earned: clean(({ course }) =>
 			["point", "straight", "corner"].includes(course),
 		),
@@ -397,9 +408,9 @@ const rules = texts({
 	oneTake: {
 		title: "One take",
 		icon: "corner",
-		how: "Finish the left reverse without pulling forward.",
+		how: "Finish the left reverse without pulling forward and without the amber mark.",
 		praise: "You turned in at the right moment and followed in time.",
-		earned: clean((run) => leftReverse(run) && !run.corrections),
+		earned: clean((run) => leftReverse(run) && !run.corrections && !run.marked),
 	},
 	secondLook: {
 		title: "Pull forward, try again",
@@ -774,7 +785,7 @@ export function runOf(
 		course: s.course,
 		site: challenge?.plan.site,
 		seed: challenge?.plan.seed,
-		assessed: s.assessed,
+		assessed: s.assessed && !s.gauged,
 		failed: s.failed,
 		contacts: s.strikes,
 		corrections: s.corrections,
@@ -785,6 +796,7 @@ export function runOf(
 		car: d.car ?? "estate",
 		trailer: d.trailerType ?? "box",
 		weather,
+		marked: s.marked,
 		smoothness: road?.cup.level,
 		swayed: remarks.some(({ title }) => title === "The trailer swayed"),
 	};

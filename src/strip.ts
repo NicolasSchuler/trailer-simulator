@@ -60,6 +60,11 @@ export function buildStrip() {
 	});
 }
 
+const signals = [
+	["signalLeft", -1],
+	["signalRight", 1],
+	["hazards", 2],
+] as const;
 // Someone who has driven this often knows where the pedals are.
 const learned = 6;
 
@@ -68,6 +73,15 @@ export function updateStrip(sim: Simulator, leaning: boolean, drives: number) {
 	const { transmission } = s.dynamics;
 	attribute("strip", "data-weather", sim.weather);
 	show("tool-wipers", sim.weather === "rain");
+	// The keys work anyway. The buttons are there where a drive needs them, and
+	// as long as something is switched on.
+	const { weather } = sim;
+	const quiet = s.inYard || s.course === "straight" || s.course === "couple";
+	const bright = weather === "clear" || weather === "overcast";
+	for (const [name, side] of signals)
+		show(`tool-${name}`, !quiet || s.indicator === side);
+	show("tool-beam", !!s.road || !bright || lamps.beam);
+	show("tool-fog", weather === "fog" || lamps.fog);
 	show("tool-paths", !s.assessed && !s.road);
 	show("tool-lean", !s.road && place !== "outside");
 	show("tool-map", !s.assessed);
@@ -79,11 +93,7 @@ export function updateStrip(sim: Simulator, leaning: boolean, drives: number) {
 	pressed("tool-driverView", place === "seat" && !leaning);
 	pressed("tool-lean", leaning);
 	pressed("tool-walkAround", place === "outside");
-	for (const [name, side] of [
-		["signalLeft", -1],
-		["signalRight", 1],
-		["hazards", 2],
-	] as const) {
+	for (const [name, side] of signals) {
 		pressed(`tool-${name}`, s.indicator === side);
 		const { signal } = render.lights;
 		attribute(

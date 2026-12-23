@@ -7,6 +7,7 @@ Use the same word for the same thing in every text. [How to add a text](developm
 - Address the learner with *du*, in short main clauses. No "bitte" and no exclamation marks.
 - The coach says what to do ("Lenk nach rechts") and not what is happening. While the car rolls, two sentences are the most.
 - The switches in the settings speak with the coach: "Stopp mich vor einem Fehler", "Sprich mit mir".
+- A sentence about steering first says what the wheel does and then what the trailer does: "Lenk nach rechts, dann geht der Anhänger nach links."
 - Names of buttons and modes stand in quotation marks: in „Geführt“, mit „Vorwärts“.
 
 ## The rig
@@ -35,7 +36,7 @@ Use the same word for the same thing in every text. [How to add a text](developm
 | to sway | pendeln | |
 | to pull forward | vorziehen | |
 | forward correction | Korrekturzug | |
-| turn in, follow, straighten | Anknicken, Nachfahren, Strecken | the three moments of "Rückwärts links" |
+| point, follow, straighten | Anknicken, Nachfahren, Strecken | the three moments of "Rückwärts links" |
 | to creep | langsam fahren | the pedal: "Langsam" |
 | gap, clearance | Luft, Abstand | "Luft" in readings, "Abstand" in sentences |
 | kerb, opening of a side street | Bordstein, Einmündung | |
@@ -55,8 +56,8 @@ Use the same word for the same thing in every text. [How to add a text](developm
 | steering gauge, amber mark | Lenkanzeige, gelbe Marke | nobody says "bernsteinfarben" |
 | wheel paths | Radspuren or Spuren | |
 | replay | Wiederholung | |
-| to rewind | zurückspulen | the button: "Noch mal" |
-| spotter | jemand, der einweist | the button: "Einweisen lassen" |
+| to rewind | zurückspulen | the button: "3 s zurück" |
+| spotter | jemand, der einweist | the button: "Einweisen lassen", then "die Person" |
 | drill, mock exam | Kurzübung, Probeprüfung | |
 | harder places, challenge of the day | Schwierige Orte, Aufgabe des Tages | |
 | logbook, level, badge, star | Fahrtenbuch, Stufe, Abzeichen, Stern | |

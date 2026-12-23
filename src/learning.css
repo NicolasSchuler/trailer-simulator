@@ -69,6 +69,11 @@
 	margin: 0 calc(-1 * var(--s2));
 	list-style: none;
 }
+.differences {
+	display: grid;
+	gap: var(--s2);
+	padding-left: 1.25rem;
+}
 .steps li {
 	display: grid;
 	grid-template-columns: 2.25rem minmax(0, 1fr);

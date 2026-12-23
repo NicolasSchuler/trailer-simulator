@@ -4,7 +4,14 @@ import { type CarType, cars } from "../src/cars.ts";
 import { referenceRun } from "../src/preferences.ts";
 import { carDimensions, trailerProfiles } from "../src/profile.ts";
 import type { TrailerType } from "../src/rig.ts";
-import { fromAbove, kilograms, manner, weightCheck } from "../src/towing.ts";
+import {
+	fromAbove,
+	kilograms,
+	licence,
+	manner,
+	testRig,
+	weightCheck,
+} from "../src/towing.ts";
 
 const carTypes = Object.keys(cars) as CarType[];
 const trailerTypes = Object.keys(trailerProfiles) as TrailerType[];
@@ -51,6 +58,22 @@ test("without a brake a trailer may weigh half the car, and never over 750 kg", 
 		assert.match(text, /1 kg more than it may weigh without a brake/);
 		assert.match(text, /field O\.2/);
 	}
+});
+
+test("the garage names the licence a pair needs and what the BE test asks for", () => {
+	const school = pair("estate", "box");
+	assert.match(licence(school), /^Class B is enough while .* 3,500 kg/);
+	assert.match(licence({ ...school, mass: 2000 }), /^You need B96 at least/);
+	assert.match(licence({ ...school, mass: 2700 }), /^You need class BE/);
+	const small = { ...school, mass: 600, braked: false };
+	assert.match(licence(small), /no more than 750 kg/);
+	// The school's own pair has to be one that the test accepts.
+	assert.match(testRig(school), /^Right for the BE test if .* 1,300 kg/);
+	assert.match(
+		testRig(small),
+		/no brake of its own, it weighs less than 800 kg/,
+	);
+	assert.match(testRig(pair("estate", "boat")), /no closed body/);
 });
 
 test("the comparison names what a learner notices first", () => {

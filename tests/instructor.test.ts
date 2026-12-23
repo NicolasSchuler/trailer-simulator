@@ -228,6 +228,7 @@ function ui(t: TestContext) {
 			s.demo(sample);
 			s.takeOver();
 		},
+		introduce: (course) => choices.push(`introduce ${course}`),
 	});
 	return {
 		teacher,
@@ -274,7 +275,7 @@ test("ten-repetition flow fades guidance, ends without a course score and restor
 		);
 		node("nextRep").onclick();
 	}
-	assert.equal(hud.s.distance, 0);
+	assert.equal(hud.choices.at(-1), "introduce corner");
 	assert.equal(restoreProgress(readLocal("drillHistory")).length, 10);
 	assert.deepEqual(teacher.tries("follow"), { total: 8, misses: 0, streak: 8 });
 	// The settings window holds these choices.
@@ -296,6 +297,36 @@ test("ten-repetition flow fades guidance, ends without a course score and restor
 	form.change();
 	assert.equal(teacher.cue(s, coaching(s)).aim, null);
 	assert.ok(!teacher.marks);
+});
+
+test("after the second forward correction the instructor names the cause, once per attempt", (t) => {
+	const { teacher, s, dialogs, record, node } = ui(t);
+	const forward = { ...reverse, pedal: 1 };
+	const stand = { ...reverse, pedal: 0, brake: true };
+	const correct = (run: Session) => {
+		for (const command of [reverse, stand, forward, stand])
+			for (let i = 0; i < 1.2 / dt; i++) {
+				run.tick(command);
+				teacher.update(run, record);
+			}
+	};
+	const told = () =>
+		dialogs.filter((title) => title === "Pulled forward twice").length;
+	correct(s);
+	assert.deepEqual([s.corrections, told()], [1, 0]);
+	correct(s);
+	assert.deepEqual([s.corrections, told()], [2, 1]);
+	node("lessonResume").onclick();
+	assert.ok(s.instructorBrake);
+	s.instructorBrake = false;
+	correct(s);
+	assert.equal(told(), 1);
+	const solo = new Session("corner", standard, "clear", true);
+	solo.spotterRequested = true;
+	teacher.reset(solo, record);
+	correct(solo);
+	correct(solo);
+	assert.deepEqual([solo.corrections, told()], [2, 1]);
 });
 
 test("the instructor pauses once for a continuous risk and never intervenes in Solo", (t) => {
@@ -383,7 +414,11 @@ test("spoken guidance is opt-in and uses an installed English voice only", (t) =
 	const { teacher, s, record } = ui(t);
 	s.speed = -1;
 	s.steer = 0;
+	// The introduction offers the voice only where the device has one.
+	const offered = () => teacher.voice?.on;
+	assert.equal(offered(), undefined);
 	voices.push(installed);
+	assert.equal(offered(), false);
 	teacher.update(s, record);
 	assert.equal(lines.length, 0);
 	voices.pop();
@@ -398,6 +433,7 @@ test("spoken guidance is opt-in and uses an installed English voice only", (t) =
 		rewind() {},
 		start: () => s,
 		join() {},
+		introduce() {},
 	});
 	enabled.update(s, record);
 	assert.equal(lines.length, 0);
@@ -415,7 +451,7 @@ test("spoken guidance is opt-in and uses an installed English voice only", (t) =
 		enabled.update(next, new Recording());
 		const said = lines.at(-1)?.text ?? "";
 		assert.doesNotMatch(said, /[{}]/, course);
-		assert.match(said, /^(Ease the wheel|Turn the wheel)/, course);
+		assert.match(said, /^(Ease the wheel|Steer a little right)/, course);
 	}
 });
 

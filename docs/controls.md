@@ -118,10 +118,10 @@ If the view moves instead of the wheel, press <kbd>F</kbd> and take hold of the 
 - **Hold a pedal down.** In the yard they are **Creep**, **Back**, **Brake** and **Forward**. On the open road, and in Automatic and Manual, they are **Brake** and **Gas**, with **Clutch** in Manual. **Creep** makes the car as slow as it can go. It stays on until you tap it again or start again.
 - **Use as many fingers as you like.** Signals, mirrors and gears also work while your thumbs steer and hold a pedal.
 - **Change gear** with the buttons beside the gear that is in.
-- **Look around** by dragging the view. Outside, drag to walk round the rig and pinch to come closer. Tap a mirror to enlarge it. On a phone, the map symbol below the view opens the map. It leaves the coach, the mirrors and the pedals free, so you can drive on with it. The window symbol lets you lean out and look back.
-- **The wipers** have a button when it rains. On an upright phone, the fog lamp has one when there is fog.
+- **Look around** by dragging the view. Outside, drag to walk round the rig and pinch to come closer. Tap a mirror to enlarge it. On a phone, the left mirror gets bigger by itself once per drive when a left turn in reverse begins, and a tap makes it small again. The map symbol below the view opens the map. It leaves the coach, the mirrors and the pedals free, so you can drive on with it. The window symbol lets you lean out and look back.
+- **Buttons for lights** appear where you need them: the signals for turns and on the road, the headlights on the road and in poor light, the wipers in rain and the fog lamp in fog. On a keyboard, their keys always work.
 - **What does a symbol mean?** **Help → Mouse and touch** has the names of all symbols below the view.
-- **Turn the phone on its side** for the best view. The steering bar and the pedals then share the lower edge, and **Why?**, **Show me** and **Rewind** stand in the banner of the coach at the top.
+- **Turn the phone on its side** for the best view. The steering bar and the pedals then share the lower edge, and **Why?**, **Show me** and **Back 3 s** stand in the banner of the coach at the top.
 
 The pedals disappear as soon as you press a key on a keyboard.
 
@@ -157,30 +157,35 @@ In **Solo** the coach, the map and the wheel paths are hidden, and rewind is off
 
 ### The coach
 
-The card tells you the one thing to do next. The road sign in front of it shows what kind of advice it is.
+The card hangs below the left mirror, so your eyes have a short way. At its top is the steering gauge. Below it you read the one thing to do next. The road sign in front of it shows what kind of advice it is.
 
 | Sign | Meaning |
 | --- | --- |
 | Blue circle | Do this now. A wheel means steering, a plain arrow means driving. |
+| Blue circle with an eye | Look round, or ask somebody to look for you. |
 | Red triangle | Look out. Something needs your attention first. |
 | Stop sign | Brake until you stand still. |
 | Green circle | Reached, or well done. |
 
-**Why?** explains the advice, and **Rewind** goes back a few seconds. In **Right turn**, **Reverse left**, **Couple the trailer** and on the open road, **Show me** lets the instructor drive. Below the first three you also see the keys that it would take.
+**Why?** explains the advice, and **Back 3 s** rewinds a few seconds. In **Right turn**, **Reverse left**, **Couple the trailer** and on the open road, **Show me** lets the instructor drive. Below the first three you also see the keys that it would take.
 
 ### The steering gauge
 
-<img src="images/steering-cue.webp" width="320" alt="The coach says Turn the trailer left. On the gauge below, the white mark stands in the middle and says Straight. The amber mark to its right says Aim: one third of a turn to the right.">
+<img src="images/steering-cue.webp" width="320" alt="The card of the coach. On the gauge at its top, the white mark stands in the middle and says Straight. The amber mark to its right says Aim: one third of a turn to the right. Below it the coach says: Point the trailer.">
 
 White is your wheel, amber is the suggestion. Steer until both meet. The gauge then turns green and says **Hold it there**. The suggestion is in turns of the wheel, such as **⅓ turn right**, because nobody can feel 120 degrees.
+
+In the yard the car only crawls while your wheel is far from the amber mark. The gauge then says **The car waits for the wheel**.
 
 There is no amber mark while the coach asks you to stop. When you then pull forward out of a mistake, the mark is there again and leads car and trailer back into line. How long it helps you is your choice: [**Settings → Aids → Steering hints**](instructor.md#change-the-amount-of-help).
 
 The wheel itself has a **gold mark** on its rim. At the top, it tells you that the front wheels point straight ahead. After a full turn it is there again, so look at the gauge too.
 
+In Solo there is no gauge. If you want to see how far your wheel is turned there too, tick **Settings → Aids → Show the steering gauge in Solo**. It has no amber mark, and the drive counts like one in Guided.
+
 ### The speed
 
-Your speed and the gear stand in the windscreen. On the open road, Guided shows two more things there:
+Your speed and the gear stand on the dashboard. Where a limit or a brake test counts, you also see them in the windscreen. On the open road, Guided shows two more things there:
 
 - **Round sign:** the limit for a car with a trailer.
 - **Your lane:** the two white lines are its edges. The amber block is the car, the grey one below it the trailer. A block turns red when it sticks out of the lane.

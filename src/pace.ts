@@ -27,9 +27,11 @@ const speedUp = 0.35;
 
 export class Pace {
 	private share = lesson;
+	waiting = false; // for the hands, and the gauge says so
 
 	// The suggested angle is null when the learner has to find it.
 	follow(s: Session, c: Command, aim: number | null = null): Command {
+		this.waiting = false;
 		if (s.road || s.dynamics.gear) return c;
 		const usual = c.pedal < 0 ? back : s.course === "drive" ? 1 : ahead;
 		const free = s.inYard ? lesson : usual;
@@ -40,6 +42,7 @@ export class Pace {
 		const rolling = docking ? steering : free + (steering - free) * busy;
 		const gap = aim === null ? 0 : Math.abs(aim - s.steer);
 		const lost = clamp((gap - near) / (far - near), 0, 1);
+		this.waiting = !!c.pedal && !c.slow && lost > 0.5;
 		const goal = rolling + (Math.min(waiting, rolling) - rolling) * lost;
 		const change = goal < this.share ? easeOff : speedUp;
 		const step = (change * dt) / pedalSpeed(c.pedal);

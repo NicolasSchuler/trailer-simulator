@@ -261,6 +261,6 @@ Write numbers with `decimal`, so that German gets its comma. Address the learner
 | [Instructor](instructor.md) | [instructor-training.ts](../src/instructor-training.ts), [instructor.ts](../src/instructor.ts), [local-cues.ts](../src/local-cues.ts) |
 | [Replay](controls.md#replay-your-drive) and comparison | [replay-analysis.ts](../src/replay-analysis.ts), [replay-comparison.ts](../src/replay-comparison.ts), [clearance.ts](../src/clearance.ts) |
 
-When you change a control, an exercise or a target, update its guide and test together. Take new screenshots at the named moments of the demonstration with the default vehicle, so that the map and the mirror still match.
+When you change a control, an exercise or a target, update its guide and test together. Three guides also exist in German, in [docs/de](de/reverse-left.md). Take new screenshots at the named moments of the demonstration with the default vehicle, so that the map and the mirror still match.
 
 [Practice guide](README.md) · [Simulation and limits](simulation.md) · [Troubleshooting](troubleshooting.md)

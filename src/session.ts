@@ -70,6 +70,8 @@ interface Snapshot {
 	strikes: number;
 	noticed: string[];
 }
+const aside = 0.9; // rad, a look to the side
+
 export class Session {
 	challenge?: Challenge;
 	readonly road?: RoadDrive;
@@ -96,6 +98,10 @@ export class Session {
 	reversedAgain = Infinity; // and since the rig last went forward
 	farEnough = false; // it may stop going forward and reverse again
 	noticed: string[] = []; // faults that hurt nobody today
+	marked = false; // the amber mark has shown how far to steer
+	gauged = false; // a gauge in Solo has shown how far the wheel is turned
+	seenLeft = false; // looks to both sides before the turn into Reverse left
+	seenRight = false;
 	counter = new Corrections();
 	log = new DriveLog();
 	parkedVehicles: ReturnType<typeof parkedCars>;
@@ -400,7 +406,11 @@ export class Session {
 		if (!this.canDemo || !this.watching) return;
 		this.playing = false;
 		this.demo(this.playhead); // stand exactly on a point of the example
-		if (this.playhead > 0) this.counter.tick(this.route.direction * 0.01);
+		if (this.playhead > 0) {
+			this.counter.tick(this.route.direction * 0.01);
+			// Whoever joins on the way finds everything in place.
+			this.spotterRequested = this.seenLeft = this.seenRight = true;
+		}
 		this.reversed = Math.max(0, -this.distance);
 		this.driven = this.playhead > 0 ? "partly" : "whole";
 		this.watching = false;
@@ -485,6 +495,8 @@ export class Session {
 		const command = this.instructed(c);
 		if (this.course === "drive" && this.townRules()) return;
 		if (this.watching) return this.playDemo();
+		if (this.look < -aside || this.glance < 0) this.seenLeft = true;
+		if (this.look > aside || this.glance > 0) this.seenRight = true;
 		this.steering.step(command, this.speed);
 		this.checkStalk();
 		if (this.challenge) {
@@ -511,8 +523,8 @@ export class Session {
 			this.attached,
 		);
 	}
-	// Pedals are taken over after an instructor stop, and while Solo practice
-	// waits for the driver to be ready.
+	// Pedals are taken over after an instructor stop, and while nobody secures
+	// the way back.
 	private instructed(c: Command): Command {
 		if (this.halted)
 			return { ...c, pedal: 0, brake: true, brakePedal: 1, slow: true };
@@ -524,7 +536,7 @@ export class Session {
 			return { ...c, pedal: 0, brake: true, brakePedal: 1 };
 		return c;
 	}
-	// In Solo the car does not reverse before somebody stands behind the trailer.
+	// The car does not reverse before somebody stands behind the trailer.
 	unwatched({ pedal }: Command) {
 		return !this.spotterRequested && (pedal < 0 || !!this.dynamics.gear);
 	}
@@ -606,6 +618,7 @@ export class Session {
 			this.attached,
 		);
 		if (this.course === "forward") this.watchSignal(p);
+		if (this.course === "corner" && !this.challenge) this.watchLooks(p);
 		this.pose = p;
 		this.distance += step;
 		if (step > 0) this.reversedAgain = 0;
@@ -618,11 +631,19 @@ export class Session {
 	}
 	// Somebody behind has to know about the turn before it begins.
 	private watchSignal(next: Rig) {
-		const { route, pose, indicator } = this;
+		if (this.indicator !== 1)
+			this.noteAtTurn(next, "Turned without signalling");
+	}
+	// The nose of the car swings out into the road, and somebody may come along.
+	private watchLooks(next: Rig) {
+		if (!this.seenLeft || !this.seenRight)
+			this.noteAtTurn(next, "Turned in without looking round");
+	}
+	private noteAtTurn(next: Rig, slip: string) {
+		const { route, pose, noticed } = this;
 		const turning = (p: Rig) => nearest(p, route).distance >= route.turnIn;
-		const slip = "Turned without signalling";
-		if (indicator === 1 || !turning(next) || turning(pose)) return;
-		if (!this.noticed.includes(slip)) this.noticed.push(slip);
+		if (!noticed.includes(slip) && turning(next) && !turning(pose))
+			noticed.push(slip);
 	}
 	private touch(impact: string, direction: number) {
 		const fresh = !this.contact;

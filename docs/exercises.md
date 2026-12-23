@@ -1,6 +1,6 @@
 # The exercises
 
-Twelve exercises lead from the first metre in an empty yard to the motorway. None of them is locked, so start wherever you like.
+Twelve exercises lead from the first metre in an empty yard to the motorway. None of them is locked, so start wherever you like. The menu marks the four that are **Part of the BE test**.
 
 [How an exercise works](#how-an-exercise-works) · [Read your result](#read-your-result) · [Collect stars](#collect-stars) · [Look into your logbook](#look-into-your-logbook)
 
@@ -80,7 +80,7 @@ You learn how much room a trailer needs on the inside of a turn.
 
 You back into a side street, as in the driving test. [The guide](reverse-left.md) shows the four moments with pictures.
 
-In Solo, choose **Ask for a spotter** before you reverse.
+Before you reverse, choose **Ask for a spotter** and look to both sides. Until you have the feeling for the hardest moment, the learning path puts a [drill](instructor.md) in front: **Follow the trailer**, ten short tries.
 
 **Goal:** the whole rig stands in the side street, parallel to the road. Both ends of the wider vehicle are at most 1 m from the right kerb. You may pull forward three times.
 
@@ -152,7 +152,7 @@ The whole loop of more than nine kilometres, without a destination. Stop in a la
 
 ## Read your result
 
-After a mistake, the result first says what happened and why. After that come your stars and one sentence about the drive.
+The result first says how the drive went, in one sentence. If the amber mark showed you how far to steer, it says so. After that comes what your instructor noticed, and then your stars.
 
 In the yard you see your bend beside a good one, for example **Your bend: 13°. Good is 9 to 17°**.
 
@@ -177,8 +177,8 @@ If you have closed the result, choose **View result**. What counts as reached is
 Every exercise and every harder place has three stars.
 
 1. **Finished.** You reached the goal.
-2. **Clean.** You touched nothing. In Reverse left and in the harder places you may pull forward once. In Right turn you signal in time. At the hitch, every step is right the first time. On the open road, one remark is fine, or two in **Free drive**.
-3. **Understood.** You drive it clean in Solo, or you drive it clean in Guided and know the answer to **Do you know why?** After a wrong answer you read the reason, and the question comes back the next day.
+2. **Clean.** You touched nothing. In Reverse left and in the harder places you may pull forward once. In Reverse left you also look to both sides before you turn in, and you steer without the amber mark. It goes away by itself after two good tries. In Right turn you signal in time. At the hitch, every step is right the first time. On the open road, one remark is fine, or two in **Free drive**.
+3. **Understood.** You drive it clean in Solo, or you drive it clean in Guided and know the answer to **Do you know why?** With the [steering gauge in Solo](controls.md#the-steering-gauge), a drive counts like one in Guided. After a wrong answer you read the reason, and the question comes back the next day.
 
 Points come from good driving, not from time. A star is worth more than a repetition, and the same exercise counts once a day unless you do better. Points lead you through six levels, from **Fresh at the hitch** to **Master of the yard**.
 

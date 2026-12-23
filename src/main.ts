@@ -118,7 +118,7 @@ on("rightMirror", () => sim.enlarge(1));
 on("result", sim.showResult);
 on("spotter", () => {
 	sim.session.spotterRequested = true;
-	say("The spotter is there. Keep them in sight.");
+	say("The spotter is there. If you lose sight of them, stop.");
 });
 on("watch", () => startAfresh(sim, () => sim.watch()));
 on("playback", () => sim.play(!sim.session.playing));

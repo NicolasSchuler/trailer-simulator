@@ -67,6 +67,8 @@ const seat = `${sliders("Seat", adjustments.slice(0, 3))}
 const together = (grip: number) => `<section id="together">
 	<h3>${t("How it drives")}</h3>
 	<p id="manner"></p>
+	<p class="footnote" id="licence"></p>
+	<p class="footnote" id="testRig"></p>
 	<div class="compare"><figure><div id="fromAbove"></div><figcaption>${t("After 3 m back with the wheel held at 120°")}</figcaption></figure><dl id="benchmarks"></dl></div>
 	<details id="measured"><summary>${t("Measurements and weights")}</summary><div class="stack">
 		<p>${t("Match the rig of your driving school. Both hitch lengths end at the middle of the tow ball.")}</p>

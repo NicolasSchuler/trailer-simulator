@@ -13,6 +13,7 @@ export interface Options {
 	roadUsers: RoadUsers;
 	paths: boolean; // draw where the wheels will go
 	laneHelp: boolean;
+	soloGauge: boolean; // show in Solo how far the wheel is turned
 	hints: Hints; // key caps along the lower edge
 	sound: boolean;
 	volume: number;
@@ -26,6 +27,7 @@ export const optionDefaults: Options = {
 	roadUsers: "mixed",
 	paths: false,
 	laneHelp: true,
+	soloGauge: false,
 	hints: "auto",
 	sound: true,
 	volume: 0.7,
@@ -85,7 +87,13 @@ export function restoreOptions(data: unknown): Options {
 			typeof value === "string" && Object.hasOwn(optionChoices[name], value),
 		);
 	}
-	for (const name of ["paths", "laneHelp", "sound", "frameRate"] as const)
+	for (const name of [
+		"paths",
+		"laneHelp",
+		"soloGauge",
+		"sound",
+		"frameRate",
+	] as const)
 		keep(name, typeof saved[name] === "boolean");
 	const { volume } = saved;
 	keep("volume", typeof volume === "number" && volume >= 0 && volume <= 1);
