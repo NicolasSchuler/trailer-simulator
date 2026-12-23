@@ -1,6 +1,6 @@
 [package]
 name = "rangierplatz"
-version = "0.2.0"
+version = "0.2.1"
 description = "First-person trailer simulator for German Klasse BE learners"
 authors = ["Nicolas Schuler"]
 license = "MIT"
